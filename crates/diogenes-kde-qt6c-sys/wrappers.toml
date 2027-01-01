@@ -172,7 +172,7 @@ unit    = "libqnamespace"
 links   = ["Qt6Core"]
 feature = "core"
 because = "the enums of namespace Qt that the item model and its view speak in"
-enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute", "Qt__TextElideMode", "Qt__ShortcutContext", "Qt__Corner", "Qt__DockWidgetArea", "Qt__TextInteractionFlag", "Qt__FocusPolicy", "Qt__LayoutDirection", "Qt__Key"]
+enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute", "Qt__TextElideMode", "Qt__ShortcutContext", "Qt__Corner", "Qt__DockWidgetArea", "Qt__TextInteractionFlag", "Qt__FocusPolicy", "Qt__LayoutDirection", "Qt__Key", "Qt__ScrollBarPolicy", "Qt__KeyboardModifier"]
 
 [[wrapper]]
 unit    = "libqvariant"
@@ -727,3 +727,49 @@ unit    = "libqdebug"
 links   = ["Qt6Core"]
 feature = "core"
 because = "what a message of the log is written into; it is sent as this is deleted"
+
+[[wrapper]]
+unit      = "libqtextedit"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "a text to be read whose lines end inside a word if they have to, which no QLabel can do (0075 section 3)"
+callbacks = ["QTextEdit_OnCreateMimeDataFromSelection", "QTextEdit_OnWheelEvent"]
+
+[[wrapper]]
+unit    = "libqtextoption"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "where the lines of that text may end, which is an enum of this header"
+enums   = ["QTextOption__WrapMode"]
+
+[[wrapper]]
+unit    = "libqtextdocument"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "that such a text has no margin, and what lays it out"
+
+[[wrapper]]
+unit      = "libqabstracttextdocumentlayout"
+links     = ["Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "how high the lines of such a text are, each time that changes"
+callbacks = ["QAbstractTextDocumentLayout_Connect_DocumentSizeChanged"]
+
+[[wrapper]]
+unit    = "libqtextcursor"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "what is selected in it, character for character: what a QTextEdit copies by itself has a space for every U+00A0"
+
+[[wrapper]]
+unit    = "libqmimedata"
+links   = ["Qt6Core"]
+feature = "core"
+because = "what is copied from it"
+
+[[wrapper]]
+unit    = "libqsizepolicy"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "that such a text makes nothing wider, which is an enum of this header"
+enums   = ["QSizePolicy__Policy"]

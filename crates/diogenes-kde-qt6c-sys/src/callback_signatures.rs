@@ -374,3 +374,30 @@ unsafe extern "C" {
     /// Casts its slot to `void (*)(QDockWidget*, QEvent*)`.
     pub fn QDockWidget_OnChangeEvent(self_: *mut QDockWidget, slot: QDockWidget_ChangeEvent_Callback);
 }
+
+/// `QMimeData* (*)(const QTextEdit*)`
+#[cfg(feature = "gui")]
+pub type QTextEdit_CreateMimeDataFromSelection_Callback = unsafe extern "C" fn(*const QTextEdit) -> *mut QMimeData;
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `QMimeData* (*)(const QTextEdit*)`.
+    pub fn QTextEdit_OnCreateMimeDataFromSelection(self_: *mut QTextEdit, slot: QTextEdit_CreateMimeDataFromSelection_Callback);
+}
+
+/// `void (*)(QTextEdit*, QWheelEvent*)`
+#[cfg(feature = "gui")]
+pub type QTextEdit_WheelEvent_Callback = unsafe extern "C" fn(*mut QTextEdit, *mut QWheelEvent);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QTextEdit*, QWheelEvent*)`.
+    pub fn QTextEdit_OnWheelEvent(self_: *mut QTextEdit, slot: QTextEdit_WheelEvent_Callback);
+}
+
+/// `void (*)(QAbstractTextDocumentLayout*, QSizeF*)`
+#[cfg(feature = "gui")]
+pub type QAbstractTextDocumentLayout_Connect_DocumentSizeChanged_Callback = unsafe extern "C" fn(*mut QAbstractTextDocumentLayout, *mut QSizeF);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QAbstractTextDocumentLayout*, QSizeF*)`.
+    pub fn QAbstractTextDocumentLayout_Connect_DocumentSizeChanged(self_: *mut QAbstractTextDocumentLayout, slot: QAbstractTextDocumentLayout_Connect_DocumentSizeChanged_Callback);
+}

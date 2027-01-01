@@ -1463,6 +1463,15 @@ pub const QT_KEY_Key_Camera: Qt__Key = 17825824;
 pub const QT_KEY_Key_CameraFocus: Qt__Key = 17825825;
 pub const QT_KEY_Key_unknown: Qt__Key = 33554431;
 pub type Qt__Key = ::std::os::raw::c_uint;
+pub const QT_KEYBOARDMODIFIER_NOMODIFIER: Qt__KeyboardModifier = 0;
+pub const QT_KEYBOARDMODIFIER_SHIFTMODIFIER: Qt__KeyboardModifier = 33554432;
+pub const QT_KEYBOARDMODIFIER_CONTROLMODIFIER: Qt__KeyboardModifier = 67108864;
+pub const QT_KEYBOARDMODIFIER_ALTMODIFIER: Qt__KeyboardModifier = 134217728;
+pub const QT_KEYBOARDMODIFIER_METAMODIFIER: Qt__KeyboardModifier = 268435456;
+pub const QT_KEYBOARDMODIFIER_KEYPADMODIFIER: Qt__KeyboardModifier = 536870912;
+pub const QT_KEYBOARDMODIFIER_GROUPSWITCHMODIFIER: Qt__KeyboardModifier = 1073741824;
+pub const QT_KEYBOARDMODIFIER_KEYBOARDMODIFIERMASK: Qt__KeyboardModifier = -33554432;
+pub type Qt__KeyboardModifier = ::std::os::raw::c_int;
 pub const QT_TEXTFORMAT_PLAINTEXT: Qt__TextFormat = 0;
 pub const QT_TEXTFORMAT_RICHTEXT: Qt__TextFormat = 1;
 pub const QT_TEXTFORMAT_AUTOTEXT: Qt__TextFormat = 2;
@@ -1476,6 +1485,10 @@ pub const QT_DOCKWIDGETAREA_DOCKWIDGETAREA_MASK: Qt__DockWidgetArea = 15;
 pub const QT_DOCKWIDGETAREA_ALLDOCKWIDGETAREAS: Qt__DockWidgetArea = 15;
 pub const QT_DOCKWIDGETAREA_NODOCKWIDGETAREA: Qt__DockWidgetArea = 0;
 pub type Qt__DockWidgetArea = ::std::os::raw::c_uint;
+pub const QT_SCROLLBARPOLICY_SCROLLBARASNEEDED: Qt__ScrollBarPolicy = 0;
+pub const QT_SCROLLBARPOLICY_SCROLLBARALWAYSOFF: Qt__ScrollBarPolicy = 1;
+pub const QT_SCROLLBARPOLICY_SCROLLBARALWAYSON: Qt__ScrollBarPolicy = 2;
+pub type Qt__ScrollBarPolicy = ::std::os::raw::c_uint;
 pub const QT_CORNER_TOPLEFTCORNER: Qt__Corner = 0;
 pub const QT_CORNER_TOPRIGHTCORNER: Qt__Corner = 1;
 pub const QT_CORNER_BOTTOMLEFTCORNER: Qt__Corner = 2;
@@ -10144,6 +10157,111 @@ unsafe extern "C" {
         meta: *const QMetaObject,
         name: *const ::std::os::raw::c_char,
     ) -> *mut QDebug;
+    pub fn QMimeData_New() -> *mut QMimeData;
+    pub fn QMimeData_MetaObject(self_: *const QMimeData) -> *mut QMetaObject;
+    pub fn QMimeData_Metacast(
+        self_: *mut QMimeData,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QMimeData_Metacall(
+        self_: *mut QMimeData,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMimeData_Urls(self_: *const QMimeData) -> libqt_list;
+    pub fn QMimeData_SetUrls(self_: *mut QMimeData, urls: libqt_list);
+    pub fn QMimeData_HasUrls(self_: *const QMimeData) -> bool;
+    pub fn QMimeData_Text(self_: *const QMimeData) -> libqt_string;
+    pub fn QMimeData_SetText(self_: *mut QMimeData, text: libqt_string);
+    pub fn QMimeData_HasText(self_: *const QMimeData) -> bool;
+    pub fn QMimeData_Html(self_: *const QMimeData) -> libqt_string;
+    pub fn QMimeData_SetHtml(self_: *mut QMimeData, html: libqt_string);
+    pub fn QMimeData_HasHtml(self_: *const QMimeData) -> bool;
+    pub fn QMimeData_ImageData(self_: *const QMimeData) -> *mut QVariant;
+    pub fn QMimeData_SetImageData(self_: *mut QMimeData, image: *const QVariant);
+    pub fn QMimeData_HasImage(self_: *const QMimeData) -> bool;
+    pub fn QMimeData_ColorData(self_: *const QMimeData) -> *mut QVariant;
+    pub fn QMimeData_SetColorData(self_: *mut QMimeData, color: *const QVariant);
+    pub fn QMimeData_HasColor(self_: *const QMimeData) -> bool;
+    pub fn QMimeData_Data(
+        self_: *const QMimeData,
+        mimetype: libqt_string,
+    ) -> libqt_string;
+    pub fn QMimeData_SetData(
+        self_: *mut QMimeData,
+        mimetype: libqt_string,
+        data: libqt_string,
+    );
+    pub fn QMimeData_RemoveFormat(self_: *mut QMimeData, mimetype: libqt_string);
+    pub fn QMimeData_HasFormat(self_: *const QMimeData, mimetype: libqt_string) -> bool;
+    pub fn QMimeData_Formats(self_: *const QMimeData) -> libqt_list;
+    pub fn QMimeData_Clear(self_: *mut QMimeData);
+    pub fn QMimeData_RetrieveData(
+        self_: *const QMimeData,
+        mimetype: libqt_string,
+        preferredType: *mut QMetaType,
+    ) -> *mut QVariant;
+    pub fn QMimeData_SuperMetaObject(self_: *const QMimeData) -> *mut QMetaObject;
+    pub fn QMimeData_SuperMetacast(
+        self_: *mut QMimeData,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QMimeData_SuperMetacall(
+        self_: *mut QMimeData,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMimeData_SuperHasFormat(
+        self_: *const QMimeData,
+        mimetype: libqt_string,
+    ) -> bool;
+    pub fn QMimeData_SuperFormats(self_: *const QMimeData) -> libqt_list;
+    pub fn QMimeData_SuperRetrieveData(
+        self_: *const QMimeData,
+        mimetype: libqt_string,
+        preferredType: *mut QMetaType,
+    ) -> *mut QVariant;
+    pub fn QMimeData_Event(self_: *mut QMimeData, event: *mut QEvent) -> bool;
+    pub fn QMimeData_SuperEvent(self_: *mut QMimeData, event: *mut QEvent) -> bool;
+    pub fn QMimeData_EventFilter(
+        self_: *mut QMimeData,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QMimeData_SuperEventFilter(
+        self_: *mut QMimeData,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QMimeData_TimerEvent(self_: *mut QMimeData, event: *mut QTimerEvent);
+    pub fn QMimeData_SuperTimerEvent(self_: *mut QMimeData, event: *mut QTimerEvent);
+    pub fn QMimeData_ChildEvent(self_: *mut QMimeData, event: *mut QChildEvent);
+    pub fn QMimeData_SuperChildEvent(self_: *mut QMimeData, event: *mut QChildEvent);
+    pub fn QMimeData_CustomEvent(self_: *mut QMimeData, event: *mut QEvent);
+    pub fn QMimeData_SuperCustomEvent(self_: *mut QMimeData, event: *mut QEvent);
+    pub fn QMimeData_ConnectNotify(self_: *mut QMimeData, signal: *const QMetaMethod);
+    pub fn QMimeData_SuperConnectNotify(
+        self_: *mut QMimeData,
+        signal: *const QMetaMethod,
+    );
+    pub fn QMimeData_DisconnectNotify(self_: *mut QMimeData, signal: *const QMetaMethod);
+    pub fn QMimeData_SuperDisconnectNotify(
+        self_: *mut QMimeData,
+        signal: *const QMetaMethod,
+    );
+    pub fn QMimeData_Sender(self_: *const QMimeData) -> *mut QObject;
+    pub fn QMimeData_SenderSignalIndex(self_: *const QMimeData) -> ::std::os::raw::c_int;
+    pub fn QMimeData_Receivers(
+        self_: *const QMimeData,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMimeData_IsSignalConnected(
+        self_: *const QMimeData,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QMimeData_Delete(self_: *mut QMimeData);
 }
 
 /// The units that link a GUI library (0004 D2.8).
@@ -10702,6 +10820,26 @@ pub struct QAbstractSlider {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QAbstractTextDocumentLayout {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAbstractTextDocumentLayout__PaintContext {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAbstractTextDocumentLayout__Selection {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAbstractUndoItem {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QAccessible {
     _unused: [u8; 0],
 }
@@ -11077,6 +11215,11 @@ pub struct QMovie {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QPagedPaintDevice {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QPaintDevice {
     _unused: [u8; 0],
 }
@@ -11312,12 +11455,107 @@ pub struct QTabWidget {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QTextBlock {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextBlockFormat {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextCharFormat {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QTextCursor {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QTextDocument {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextDocumentFragment {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextEdit {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextEdit__ExtraSelection {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextFormat {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextFrame {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextFrameFormat {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextImageFormat {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextInlineObject {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextList {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextListFormat {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextObject {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextObjectInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QTextOption {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextOption__Tab {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextTable {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextTableFormat {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -11736,6 +11974,20 @@ pub const QFRAME_SHAPE_HLINE: QFrame__Shape = 4;
 pub const QFRAME_SHAPE_VLINE: QFrame__Shape = 5;
 pub const QFRAME_SHAPE_STYLEDPANEL: QFrame__Shape = 6;
 pub type QFrame__Shape = ::std::os::raw::c_uint;
+pub const QTEXTOPTION_WRAPMODE_NOWRAP: QTextOption__WrapMode = 0;
+pub const QTEXTOPTION_WRAPMODE_WORDWRAP: QTextOption__WrapMode = 1;
+pub const QTEXTOPTION_WRAPMODE_MANUALWRAP: QTextOption__WrapMode = 2;
+pub const QTEXTOPTION_WRAPMODE_WRAPANYWHERE: QTextOption__WrapMode = 3;
+pub const QTEXTOPTION_WRAPMODE_WRAPATWORDBOUNDARYORANYWHERE: QTextOption__WrapMode = 4;
+pub type QTextOption__WrapMode = ::std::os::raw::c_uint;
+pub const QSIZEPOLICY_POLICY_FIXED: QSizePolicy__Policy = 0;
+pub const QSIZEPOLICY_POLICY_MINIMUM: QSizePolicy__Policy = 1;
+pub const QSIZEPOLICY_POLICY_MAXIMUM: QSizePolicy__Policy = 4;
+pub const QSIZEPOLICY_POLICY_PREFERRED: QSizePolicy__Policy = 5;
+pub const QSIZEPOLICY_POLICY_MINIMUMEXPANDING: QSizePolicy__Policy = 3;
+pub const QSIZEPOLICY_POLICY_EXPANDING: QSizePolicy__Policy = 7;
+pub const QSIZEPOLICY_POLICY_IGNORED: QSizePolicy__Policy = 13;
+pub type QSizePolicy__Policy = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn QInputEvent_New(
         type_: ::std::os::raw::c_int,
@@ -38477,5 +38729,1517 @@ unsafe extern "C" {
     ) -> *mut KJobUiDelegate;
     pub fn KIO_DefaultJobUiDelegateFactory() -> *mut KIO__JobUiDelegateFactory;
     pub fn KIO_SetDefaultJobUiDelegateFactory(factory: *mut KIO__JobUiDelegateFactory);
+    pub fn QTextEdit_New(parent: *mut QWidget) -> *mut QTextEdit;
+    pub fn QTextEdit_New2() -> *mut QTextEdit;
+    pub fn QTextEdit_New3(text: libqt_string) -> *mut QTextEdit;
+    pub fn QTextEdit_New4(text: libqt_string, parent: *mut QWidget) -> *mut QTextEdit;
+    pub fn QTextEdit_MetaObject(self_: *const QTextEdit) -> *mut QMetaObject;
+    pub fn QTextEdit_Metacast(
+        self_: *mut QTextEdit,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QTextEdit_Metacall(
+        self_: *mut QTextEdit,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SetDocument(self_: *mut QTextEdit, document: *mut QTextDocument);
+    pub fn QTextEdit_Document(self_: *const QTextEdit) -> *mut QTextDocument;
+    pub fn QTextEdit_SetPlaceholderText(
+        self_: *mut QTextEdit,
+        placeholderText: libqt_string,
+    );
+    pub fn QTextEdit_PlaceholderText(self_: *const QTextEdit) -> libqt_string;
+    pub fn QTextEdit_SetTextCursor(self_: *mut QTextEdit, cursor: *const QTextCursor);
+    pub fn QTextEdit_TextCursor(self_: *const QTextEdit) -> *mut QTextCursor;
+    pub fn QTextEdit_IsReadOnly(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_SetReadOnly(self_: *mut QTextEdit, ro: bool);
+    pub fn QTextEdit_SetTextInteractionFlags(
+        self_: *mut QTextEdit,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QTextEdit_TextInteractionFlags(
+        self_: *const QTextEdit,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_FontPointSize(self_: *const QTextEdit) -> f64;
+    pub fn QTextEdit_FontFamily(self_: *const QTextEdit) -> libqt_string;
+    pub fn QTextEdit_FontWeight(self_: *const QTextEdit) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_FontUnderline(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_FontItalic(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_TextColor(self_: *const QTextEdit) -> *mut QColor;
+    pub fn QTextEdit_TextBackgroundColor(self_: *const QTextEdit) -> *mut QColor;
+    pub fn QTextEdit_CurrentFont(self_: *const QTextEdit) -> *mut QFont;
+    pub fn QTextEdit_Alignment(self_: *const QTextEdit) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_MergeCurrentCharFormat(
+        self_: *mut QTextEdit,
+        modifier: *const QTextCharFormat,
+    );
+    pub fn QTextEdit_SetCurrentCharFormat(
+        self_: *mut QTextEdit,
+        format: *const QTextCharFormat,
+    );
+    pub fn QTextEdit_CurrentCharFormat(self_: *const QTextEdit) -> *mut QTextCharFormat;
+    pub fn QTextEdit_AutoFormatting(self_: *const QTextEdit) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SetAutoFormatting(
+        self_: *mut QTextEdit,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QTextEdit_TabChangesFocus(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_SetTabChangesFocus(self_: *mut QTextEdit, b: bool);
+    pub fn QTextEdit_SetDocumentTitle(self_: *mut QTextEdit, title: libqt_string);
+    pub fn QTextEdit_DocumentTitle(self_: *const QTextEdit) -> libqt_string;
+    pub fn QTextEdit_IsUndoRedoEnabled(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_SetUndoRedoEnabled(self_: *mut QTextEdit, enable: bool);
+    pub fn QTextEdit_LineWrapMode(self_: *const QTextEdit) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SetLineWrapMode(self_: *mut QTextEdit, mode: ::std::os::raw::c_int);
+    pub fn QTextEdit_LineWrapColumnOrWidth(
+        self_: *const QTextEdit,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SetLineWrapColumnOrWidth(
+        self_: *mut QTextEdit,
+        w: ::std::os::raw::c_int,
+    );
+    pub fn QTextEdit_WordWrapMode(self_: *const QTextEdit) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SetWordWrapMode(
+        self_: *mut QTextEdit,
+        policy: ::std::os::raw::c_int,
+    );
+    pub fn QTextEdit_Find(self_: *mut QTextEdit, exp: libqt_string) -> bool;
+    pub fn QTextEdit_Find2(
+        self_: *mut QTextEdit,
+        exp: *const QRegularExpression,
+    ) -> bool;
+    pub fn QTextEdit_ToPlainText(self_: *const QTextEdit) -> libqt_string;
+    pub fn QTextEdit_ToHtml(self_: *const QTextEdit) -> libqt_string;
+    pub fn QTextEdit_ToMarkdown(self_: *const QTextEdit) -> libqt_string;
+    pub fn QTextEdit_EnsureCursorVisible(self_: *mut QTextEdit);
+    pub fn QTextEdit_LoadResource(
+        self_: *mut QTextEdit,
+        type_: ::std::os::raw::c_int,
+        name: *const QUrl,
+    ) -> *mut QVariant;
+    pub fn QTextEdit_CreateStandardContextMenu(self_: *mut QTextEdit) -> *mut QMenu;
+    pub fn QTextEdit_CreateStandardContextMenu2(
+        self_: *mut QTextEdit,
+        position: *const QPoint,
+    ) -> *mut QMenu;
+    pub fn QTextEdit_CursorForPosition(
+        self_: *const QTextEdit,
+        pos: *const QPoint,
+    ) -> *mut QTextCursor;
+    pub fn QTextEdit_CursorRect(
+        self_: *const QTextEdit,
+        cursor: *const QTextCursor,
+    ) -> *mut QRect;
+    pub fn QTextEdit_CursorRect2(self_: *const QTextEdit) -> *mut QRect;
+    pub fn QTextEdit_AnchorAt(
+        self_: *const QTextEdit,
+        pos: *const QPoint,
+    ) -> libqt_string;
+    pub fn QTextEdit_OverwriteMode(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_SetOverwriteMode(self_: *mut QTextEdit, overwrite: bool);
+    pub fn QTextEdit_TabStopDistance(self_: *const QTextEdit) -> f64;
+    pub fn QTextEdit_SetTabStopDistance(self_: *mut QTextEdit, distance: f64);
+    pub fn QTextEdit_CursorWidth(self_: *const QTextEdit) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SetCursorWidth(self_: *mut QTextEdit, width: ::std::os::raw::c_int);
+    pub fn QTextEdit_AcceptRichText(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_SetAcceptRichText(self_: *mut QTextEdit, accept: bool);
+    pub fn QTextEdit_SetExtraSelections(self_: *mut QTextEdit, selections: libqt_list);
+    pub fn QTextEdit_ExtraSelections(self_: *const QTextEdit) -> libqt_list;
+    pub fn QTextEdit_MoveCursor(self_: *mut QTextEdit, operation: ::std::os::raw::c_int);
+    pub fn QTextEdit_CanPaste(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_Print(self_: *const QTextEdit, printer: *mut QPagedPaintDevice);
+    pub fn QTextEdit_InputMethodQuery(
+        self_: *const QTextEdit,
+        property: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QTextEdit_InputMethodQuery2(
+        self_: *const QTextEdit,
+        query: ::std::os::raw::c_int,
+        argument: *mut QVariant,
+    ) -> *mut QVariant;
+    pub fn QTextEdit_SetFontPointSize(self_: *mut QTextEdit, s: f64);
+    pub fn QTextEdit_SetFontFamily(self_: *mut QTextEdit, fontFamily: libqt_string);
+    pub fn QTextEdit_SetFontWeight(self_: *mut QTextEdit, w: ::std::os::raw::c_int);
+    pub fn QTextEdit_SetFontUnderline(self_: *mut QTextEdit, b: bool);
+    pub fn QTextEdit_SetFontItalic(self_: *mut QTextEdit, b: bool);
+    pub fn QTextEdit_SetTextColor(self_: *mut QTextEdit, c: *const QColor);
+    pub fn QTextEdit_SetTextBackgroundColor(self_: *mut QTextEdit, c: *const QColor);
+    pub fn QTextEdit_SetCurrentFont(self_: *mut QTextEdit, f: *const QFont);
+    pub fn QTextEdit_SetAlignment(self_: *mut QTextEdit, a: ::std::os::raw::c_int);
+    pub fn QTextEdit_SetPlainText(self_: *mut QTextEdit, text: libqt_string);
+    pub fn QTextEdit_SetHtml(self_: *mut QTextEdit, text: libqt_string);
+    pub fn QTextEdit_SetMarkdown(self_: *mut QTextEdit, markdown: libqt_string);
+    pub fn QTextEdit_SetText(self_: *mut QTextEdit, text: libqt_string);
+    pub fn QTextEdit_Cut(self_: *mut QTextEdit);
+    pub fn QTextEdit_Copy(self_: *mut QTextEdit);
+    pub fn QTextEdit_Paste(self_: *mut QTextEdit);
+    pub fn QTextEdit_Undo(self_: *mut QTextEdit);
+    pub fn QTextEdit_Redo(self_: *mut QTextEdit);
+    pub fn QTextEdit_Clear(self_: *mut QTextEdit);
+    pub fn QTextEdit_SelectAll(self_: *mut QTextEdit);
+    pub fn QTextEdit_InsertPlainText(self_: *mut QTextEdit, text: libqt_string);
+    pub fn QTextEdit_InsertHtml(self_: *mut QTextEdit, text: libqt_string);
+    pub fn QTextEdit_Append(self_: *mut QTextEdit, text: libqt_string);
+    pub fn QTextEdit_ScrollToAnchor(self_: *mut QTextEdit, name: libqt_string);
+    pub fn QTextEdit_ZoomIn(self_: *mut QTextEdit);
+    pub fn QTextEdit_ZoomOut(self_: *mut QTextEdit);
+    pub fn QTextEdit_TextChanged(self_: *mut QTextEdit);
+    pub fn QTextEdit_UndoAvailable(self_: *mut QTextEdit, b: bool);
+    pub fn QTextEdit_RedoAvailable(self_: *mut QTextEdit, b: bool);
+    pub fn QTextEdit_CurrentCharFormatChanged(
+        self_: *mut QTextEdit,
+        format: *const QTextCharFormat,
+    );
+    pub fn QTextEdit_CopyAvailable(self_: *mut QTextEdit, b: bool);
+    pub fn QTextEdit_SelectionChanged(self_: *mut QTextEdit);
+    pub fn QTextEdit_CursorPositionChanged(self_: *mut QTextEdit);
+    pub fn QTextEdit_Event(self_: *mut QTextEdit, e: *mut QEvent) -> bool;
+    pub fn QTextEdit_TimerEvent(self_: *mut QTextEdit, e: *mut QTimerEvent);
+    pub fn QTextEdit_KeyPressEvent(self_: *mut QTextEdit, e: *mut QKeyEvent);
+    pub fn QTextEdit_KeyReleaseEvent(self_: *mut QTextEdit, e: *mut QKeyEvent);
+    pub fn QTextEdit_ResizeEvent(self_: *mut QTextEdit, e: *mut QResizeEvent);
+    pub fn QTextEdit_PaintEvent(self_: *mut QTextEdit, e: *mut QPaintEvent);
+    pub fn QTextEdit_MousePressEvent(self_: *mut QTextEdit, e: *mut QMouseEvent);
+    pub fn QTextEdit_MouseMoveEvent(self_: *mut QTextEdit, e: *mut QMouseEvent);
+    pub fn QTextEdit_MouseReleaseEvent(self_: *mut QTextEdit, e: *mut QMouseEvent);
+    pub fn QTextEdit_MouseDoubleClickEvent(self_: *mut QTextEdit, e: *mut QMouseEvent);
+    pub fn QTextEdit_FocusNextPrevChild(self_: *mut QTextEdit, next: bool) -> bool;
+    pub fn QTextEdit_ContextMenuEvent(self_: *mut QTextEdit, e: *mut QContextMenuEvent);
+    pub fn QTextEdit_DragEnterEvent(self_: *mut QTextEdit, e: *mut QDragEnterEvent);
+    pub fn QTextEdit_DragLeaveEvent(self_: *mut QTextEdit, e: *mut QDragLeaveEvent);
+    pub fn QTextEdit_DragMoveEvent(self_: *mut QTextEdit, e: *mut QDragMoveEvent);
+    pub fn QTextEdit_DropEvent(self_: *mut QTextEdit, e: *mut QDropEvent);
+    pub fn QTextEdit_FocusInEvent(self_: *mut QTextEdit, e: *mut QFocusEvent);
+    pub fn QTextEdit_FocusOutEvent(self_: *mut QTextEdit, e: *mut QFocusEvent);
+    pub fn QTextEdit_ShowEvent(self_: *mut QTextEdit, param1: *mut QShowEvent);
+    pub fn QTextEdit_ChangeEvent(self_: *mut QTextEdit, e: *mut QEvent);
+    pub fn QTextEdit_WheelEvent(self_: *mut QTextEdit, e: *mut QWheelEvent);
+    pub fn QTextEdit_CreateMimeDataFromSelection(
+        self_: *const QTextEdit,
+    ) -> *mut QMimeData;
+    pub fn QTextEdit_CanInsertFromMimeData(
+        self_: *const QTextEdit,
+        source: *const QMimeData,
+    ) -> bool;
+    pub fn QTextEdit_InsertFromMimeData(self_: *mut QTextEdit, source: *const QMimeData);
+    pub fn QTextEdit_InputMethodEvent(
+        self_: *mut QTextEdit,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QTextEdit_ScrollContentsBy(
+        self_: *mut QTextEdit,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QTextEdit_DoSetTextCursor(self_: *mut QTextEdit, cursor: *const QTextCursor);
+    pub fn QTextEdit_Find22(
+        self_: *mut QTextEdit,
+        exp: libqt_string,
+        options: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTextEdit_Find23(
+        self_: *mut QTextEdit,
+        exp: *const QRegularExpression,
+        options: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTextEdit_ToMarkdown1(
+        self_: *const QTextEdit,
+        features: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QTextEdit_MoveCursor2(
+        self_: *mut QTextEdit,
+        operation: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QTextEdit_ZoomIn1(self_: *mut QTextEdit, range: ::std::os::raw::c_int);
+    pub fn QTextEdit_ZoomOut1(self_: *mut QTextEdit, range: ::std::os::raw::c_int);
+    pub fn QTextEdit_SuperMetaObject(self_: *const QTextEdit) -> *mut QMetaObject;
+    pub fn QTextEdit_SuperMetacast(
+        self_: *mut QTextEdit,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QTextEdit_SuperMetacall(
+        self_: *mut QTextEdit,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SuperLoadResource(
+        self_: *mut QTextEdit,
+        type_: ::std::os::raw::c_int,
+        name: *const QUrl,
+    ) -> *mut QVariant;
+    pub fn QTextEdit_SuperInputMethodQuery(
+        self_: *const QTextEdit,
+        property: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QTextEdit_SuperEvent(self_: *mut QTextEdit, e: *mut QEvent) -> bool;
+    pub fn QTextEdit_SuperTimerEvent(self_: *mut QTextEdit, e: *mut QTimerEvent);
+    pub fn QTextEdit_SuperKeyPressEvent(self_: *mut QTextEdit, e: *mut QKeyEvent);
+    pub fn QTextEdit_SuperKeyReleaseEvent(self_: *mut QTextEdit, e: *mut QKeyEvent);
+    pub fn QTextEdit_SuperResizeEvent(self_: *mut QTextEdit, e: *mut QResizeEvent);
+    pub fn QTextEdit_SuperPaintEvent(self_: *mut QTextEdit, e: *mut QPaintEvent);
+    pub fn QTextEdit_SuperMousePressEvent(self_: *mut QTextEdit, e: *mut QMouseEvent);
+    pub fn QTextEdit_SuperMouseMoveEvent(self_: *mut QTextEdit, e: *mut QMouseEvent);
+    pub fn QTextEdit_SuperMouseReleaseEvent(self_: *mut QTextEdit, e: *mut QMouseEvent);
+    pub fn QTextEdit_SuperMouseDoubleClickEvent(
+        self_: *mut QTextEdit,
+        e: *mut QMouseEvent,
+    );
+    pub fn QTextEdit_SuperFocusNextPrevChild(self_: *mut QTextEdit, next: bool) -> bool;
+    pub fn QTextEdit_SuperContextMenuEvent(
+        self_: *mut QTextEdit,
+        e: *mut QContextMenuEvent,
+    );
+    pub fn QTextEdit_SuperDragEnterEvent(self_: *mut QTextEdit, e: *mut QDragEnterEvent);
+    pub fn QTextEdit_SuperDragLeaveEvent(self_: *mut QTextEdit, e: *mut QDragLeaveEvent);
+    pub fn QTextEdit_SuperDragMoveEvent(self_: *mut QTextEdit, e: *mut QDragMoveEvent);
+    pub fn QTextEdit_SuperDropEvent(self_: *mut QTextEdit, e: *mut QDropEvent);
+    pub fn QTextEdit_SuperFocusInEvent(self_: *mut QTextEdit, e: *mut QFocusEvent);
+    pub fn QTextEdit_SuperFocusOutEvent(self_: *mut QTextEdit, e: *mut QFocusEvent);
+    pub fn QTextEdit_SuperShowEvent(self_: *mut QTextEdit, param1: *mut QShowEvent);
+    pub fn QTextEdit_SuperChangeEvent(self_: *mut QTextEdit, e: *mut QEvent);
+    pub fn QTextEdit_SuperWheelEvent(self_: *mut QTextEdit, e: *mut QWheelEvent);
+    pub fn QTextEdit_SuperCreateMimeDataFromSelection(
+        self_: *const QTextEdit,
+    ) -> *mut QMimeData;
+    pub fn QTextEdit_SuperCanInsertFromMimeData(
+        self_: *const QTextEdit,
+        source: *const QMimeData,
+    ) -> bool;
+    pub fn QTextEdit_SuperInsertFromMimeData(
+        self_: *mut QTextEdit,
+        source: *const QMimeData,
+    );
+    pub fn QTextEdit_SuperInputMethodEvent(
+        self_: *mut QTextEdit,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QTextEdit_SuperScrollContentsBy(
+        self_: *mut QTextEdit,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QTextEdit_SuperDoSetTextCursor(
+        self_: *mut QTextEdit,
+        cursor: *const QTextCursor,
+    );
+    pub fn QTextEdit_MinimumSizeHint(self_: *const QTextEdit) -> *mut QSize;
+    pub fn QTextEdit_SuperMinimumSizeHint(self_: *const QTextEdit) -> *mut QSize;
+    pub fn QTextEdit_SizeHint(self_: *const QTextEdit) -> *mut QSize;
+    pub fn QTextEdit_SuperSizeHint(self_: *const QTextEdit) -> *mut QSize;
+    pub fn QTextEdit_SetupViewport(self_: *mut QTextEdit, viewport: *mut QWidget);
+    pub fn QTextEdit_SuperSetupViewport(self_: *mut QTextEdit, viewport: *mut QWidget);
+    pub fn QTextEdit_EventFilter(
+        self_: *mut QTextEdit,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QTextEdit_SuperEventFilter(
+        self_: *mut QTextEdit,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QTextEdit_ViewportEvent(self_: *mut QTextEdit, param1: *mut QEvent) -> bool;
+    pub fn QTextEdit_SuperViewportEvent(
+        self_: *mut QTextEdit,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn QTextEdit_ViewportSizeHint(self_: *const QTextEdit) -> *mut QSize;
+    pub fn QTextEdit_SuperViewportSizeHint(self_: *const QTextEdit) -> *mut QSize;
+    pub fn QTextEdit_InitStyleOption(
+        self_: *const QTextEdit,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QTextEdit_SuperInitStyleOption(
+        self_: *const QTextEdit,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QTextEdit_DevType(self_: *const QTextEdit) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SuperDevType(self_: *const QTextEdit) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SetVisible(self_: *mut QTextEdit, visible: bool);
+    pub fn QTextEdit_SuperSetVisible(self_: *mut QTextEdit, visible: bool);
+    pub fn QTextEdit_HeightForWidth(
+        self_: *const QTextEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SuperHeightForWidth(
+        self_: *const QTextEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_HasHeightForWidth(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_SuperHasHeightForWidth(self_: *const QTextEdit) -> bool;
+    pub fn QTextEdit_PaintEngine(self_: *const QTextEdit) -> *mut QPaintEngine;
+    pub fn QTextEdit_SuperPaintEngine(self_: *const QTextEdit) -> *mut QPaintEngine;
+    pub fn QTextEdit_EnterEvent(self_: *mut QTextEdit, event: *mut QEnterEvent);
+    pub fn QTextEdit_SuperEnterEvent(self_: *mut QTextEdit, event: *mut QEnterEvent);
+    pub fn QTextEdit_LeaveEvent(self_: *mut QTextEdit, event: *mut QEvent);
+    pub fn QTextEdit_SuperLeaveEvent(self_: *mut QTextEdit, event: *mut QEvent);
+    pub fn QTextEdit_MoveEvent(self_: *mut QTextEdit, event: *mut QMoveEvent);
+    pub fn QTextEdit_SuperMoveEvent(self_: *mut QTextEdit, event: *mut QMoveEvent);
+    pub fn QTextEdit_CloseEvent(self_: *mut QTextEdit, event: *mut QCloseEvent);
+    pub fn QTextEdit_SuperCloseEvent(self_: *mut QTextEdit, event: *mut QCloseEvent);
+    pub fn QTextEdit_TabletEvent(self_: *mut QTextEdit, event: *mut QTabletEvent);
+    pub fn QTextEdit_SuperTabletEvent(self_: *mut QTextEdit, event: *mut QTabletEvent);
+    pub fn QTextEdit_ActionEvent(self_: *mut QTextEdit, event: *mut QActionEvent);
+    pub fn QTextEdit_SuperActionEvent(self_: *mut QTextEdit, event: *mut QActionEvent);
+    pub fn QTextEdit_HideEvent(self_: *mut QTextEdit, event: *mut QHideEvent);
+    pub fn QTextEdit_SuperHideEvent(self_: *mut QTextEdit, event: *mut QHideEvent);
+    pub fn QTextEdit_NativeEvent(
+        self_: *mut QTextEdit,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QTextEdit_SuperNativeEvent(
+        self_: *mut QTextEdit,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QTextEdit_Metric(
+        self_: *const QTextEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_SuperMetric(
+        self_: *const QTextEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_InitPainter(self_: *const QTextEdit, painter: *mut QPainter);
+    pub fn QTextEdit_SuperInitPainter(self_: *const QTextEdit, painter: *mut QPainter);
+    pub fn QTextEdit_Redirected(
+        self_: *const QTextEdit,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QTextEdit_SuperRedirected(
+        self_: *const QTextEdit,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QTextEdit_SharedPainter(self_: *const QTextEdit) -> *mut QPainter;
+    pub fn QTextEdit_SuperSharedPainter(self_: *const QTextEdit) -> *mut QPainter;
+    pub fn QTextEdit_ChildEvent(self_: *mut QTextEdit, event: *mut QChildEvent);
+    pub fn QTextEdit_SuperChildEvent(self_: *mut QTextEdit, event: *mut QChildEvent);
+    pub fn QTextEdit_CustomEvent(self_: *mut QTextEdit, event: *mut QEvent);
+    pub fn QTextEdit_SuperCustomEvent(self_: *mut QTextEdit, event: *mut QEvent);
+    pub fn QTextEdit_ConnectNotify(self_: *mut QTextEdit, signal: *const QMetaMethod);
+    pub fn QTextEdit_SuperConnectNotify(
+        self_: *mut QTextEdit,
+        signal: *const QMetaMethod,
+    );
+    pub fn QTextEdit_DisconnectNotify(self_: *mut QTextEdit, signal: *const QMetaMethod);
+    pub fn QTextEdit_SuperDisconnectNotify(
+        self_: *mut QTextEdit,
+        signal: *const QMetaMethod,
+    );
+    pub fn QTextEdit_ZoomInF(self_: *mut QTextEdit, range: f32);
+    pub fn QTextEdit_SetViewportMargins(
+        self_: *mut QTextEdit,
+        left: ::std::os::raw::c_int,
+        top: ::std::os::raw::c_int,
+        right: ::std::os::raw::c_int,
+        bottom: ::std::os::raw::c_int,
+    );
+    pub fn QTextEdit_ViewportMargins(self_: *const QTextEdit) -> *mut QMargins;
+    pub fn QTextEdit_DrawFrame(self_: *mut QTextEdit, param1: *mut QPainter);
+    pub fn QTextEdit_UpdateMicroFocus(self_: *mut QTextEdit);
+    pub fn QTextEdit_Create(self_: *mut QTextEdit);
+    pub fn QTextEdit_Destroy(self_: *mut QTextEdit);
+    pub fn QTextEdit_FocusNextChild(self_: *mut QTextEdit) -> bool;
+    pub fn QTextEdit_FocusPreviousChild(self_: *mut QTextEdit) -> bool;
+    pub fn QTextEdit_Sender(self_: *const QTextEdit) -> *mut QObject;
+    pub fn QTextEdit_SenderSignalIndex(self_: *const QTextEdit) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_Receivers(
+        self_: *const QTextEdit,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextEdit_IsSignalConnected(
+        self_: *const QTextEdit,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QTextEdit_GetDecodedMetricF(
+        self_: *const QTextEdit,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QTextEdit_Delete(self_: *mut QTextEdit);
+    pub fn QTextEdit__ExtraSelection_New() -> *mut QTextEdit__ExtraSelection;
+    pub fn QTextEdit__ExtraSelection_New2(
+        param1: *const QTextEdit__ExtraSelection,
+    ) -> *mut QTextEdit__ExtraSelection;
+    pub fn QTextEdit__ExtraSelection_Cursor(
+        self_: *const QTextEdit__ExtraSelection,
+    ) -> *mut QTextCursor;
+    pub fn QTextEdit__ExtraSelection_SetCursor(
+        self_: *mut QTextEdit__ExtraSelection,
+        cursor: *mut QTextCursor,
+    );
+    pub fn QTextEdit__ExtraSelection_Format(
+        self_: *const QTextEdit__ExtraSelection,
+    ) -> *mut QTextCharFormat;
+    pub fn QTextEdit__ExtraSelection_SetFormat(
+        self_: *mut QTextEdit__ExtraSelection,
+        format: *mut QTextCharFormat,
+    );
+    pub fn QTextEdit__ExtraSelection_OperatorAssign(
+        self_: *mut QTextEdit__ExtraSelection,
+        param1: *const QTextEdit__ExtraSelection,
+    );
+    pub fn QTextEdit__ExtraSelection_Delete(self_: *mut QTextEdit__ExtraSelection);
+    pub fn QTextOption_New() -> *mut QTextOption;
+    pub fn QTextOption_New2(alignment: ::std::os::raw::c_int) -> *mut QTextOption;
+    pub fn QTextOption_New3(o: *const QTextOption) -> *mut QTextOption;
+    pub fn QTextOption_OperatorAssign(self_: *mut QTextOption, o: *const QTextOption);
+    pub fn QTextOption_SetAlignment(
+        self_: *mut QTextOption,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QTextOption_Alignment(self_: *const QTextOption) -> ::std::os::raw::c_int;
+    pub fn QTextOption_SetTextDirection(
+        self_: *mut QTextOption,
+        aDirection: ::std::os::raw::c_int,
+    );
+    pub fn QTextOption_TextDirection(self_: *const QTextOption) -> ::std::os::raw::c_int;
+    pub fn QTextOption_SetWrapMode(self_: *mut QTextOption, wrap: ::std::os::raw::c_int);
+    pub fn QTextOption_WrapMode(self_: *const QTextOption) -> ::std::os::raw::c_int;
+    pub fn QTextOption_SetFlags(self_: *mut QTextOption, flags: ::std::os::raw::c_int);
+    pub fn QTextOption_Flags(self_: *const QTextOption) -> ::std::os::raw::c_int;
+    pub fn QTextOption_SetTabStopDistance(self_: *mut QTextOption, tabStopDistance: f64);
+    pub fn QTextOption_TabStopDistance(self_: *const QTextOption) -> f64;
+    pub fn QTextOption_SetTabArray(self_: *mut QTextOption, tabStops: libqt_list);
+    pub fn QTextOption_TabArray(self_: *const QTextOption) -> libqt_list;
+    pub fn QTextOption_SetTabs(self_: *mut QTextOption, tabStops: libqt_list);
+    pub fn QTextOption_Tabs(self_: *const QTextOption) -> libqt_list;
+    pub fn QTextOption_SetUseDesignMetrics(self_: *mut QTextOption, b: bool);
+    pub fn QTextOption_UseDesignMetrics(self_: *const QTextOption) -> bool;
+    pub fn QTextOption_Delete(self_: *mut QTextOption);
+    pub fn QTextOption__Tab_New(other: *const QTextOption__Tab) -> *mut QTextOption__Tab;
+    pub fn QTextOption__Tab_New2(other: *mut QTextOption__Tab) -> *mut QTextOption__Tab;
+    pub fn QTextOption__Tab_New3() -> *mut QTextOption__Tab;
+    pub fn QTextOption__Tab_New4(
+        pos: f64,
+        tabType: ::std::os::raw::c_int,
+    ) -> *mut QTextOption__Tab;
+    pub fn QTextOption__Tab_New5(
+        pos: f64,
+        tabType: ::std::os::raw::c_int,
+        delim: *mut QChar,
+    ) -> *mut QTextOption__Tab;
+    pub fn QTextOption__Tab_CopyAssign(
+        self_: *mut QTextOption__Tab,
+        other: *mut QTextOption__Tab,
+    );
+    pub fn QTextOption__Tab_MoveAssign(
+        self_: *mut QTextOption__Tab,
+        other: *mut QTextOption__Tab,
+    );
+    pub fn QTextOption__Tab_OperatorEqual(
+        self_: *const QTextOption__Tab,
+        other: *const QTextOption__Tab,
+    ) -> bool;
+    pub fn QTextOption__Tab_OperatorNotEqual(
+        self_: *const QTextOption__Tab,
+        other: *const QTextOption__Tab,
+    ) -> bool;
+    pub fn QTextOption__Tab_Position(self_: *const QTextOption__Tab) -> f64;
+    pub fn QTextOption__Tab_SetPosition(self_: *mut QTextOption__Tab, position: f64);
+    pub fn QTextOption__Tab_Type(
+        self_: *const QTextOption__Tab,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextOption__Tab_SetType(
+        self_: *mut QTextOption__Tab,
+        type_: ::std::os::raw::c_int,
+    );
+    pub fn QTextOption__Tab_Delimiter(self_: *const QTextOption__Tab) -> *mut QChar;
+    pub fn QTextOption__Tab_SetDelimiter(
+        self_: *mut QTextOption__Tab,
+        delimiter: *mut QChar,
+    );
+    pub fn QTextOption__Tab_Delete(self_: *mut QTextOption__Tab);
+    pub fn QAbstractUndoItem_Undo(self_: *mut QAbstractUndoItem);
+    pub fn QAbstractUndoItem_Redo(self_: *mut QAbstractUndoItem);
+    pub fn QAbstractUndoItem_Delete(self_: *mut QAbstractUndoItem);
+    pub fn QTextDocument_New() -> *mut QTextDocument;
+    pub fn QTextDocument_New2(text: libqt_string) -> *mut QTextDocument;
+    pub fn QTextDocument_New3(parent: *mut QObject) -> *mut QTextDocument;
+    pub fn QTextDocument_New4(
+        text: libqt_string,
+        parent: *mut QObject,
+    ) -> *mut QTextDocument;
+    pub fn QTextDocument_MetaObject(self_: *const QTextDocument) -> *mut QMetaObject;
+    pub fn QTextDocument_Metacast(
+        self_: *mut QTextDocument,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QTextDocument_Metacall(
+        self_: *mut QTextDocument,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_Clone(self_: *const QTextDocument) -> *mut QTextDocument;
+    pub fn QTextDocument_IsEmpty(self_: *const QTextDocument) -> bool;
+    pub fn QTextDocument_Clear(self_: *mut QTextDocument);
+    pub fn QTextDocument_SetUndoRedoEnabled(self_: *mut QTextDocument, enable: bool);
+    pub fn QTextDocument_IsUndoRedoEnabled(self_: *const QTextDocument) -> bool;
+    pub fn QTextDocument_IsUndoAvailable(self_: *const QTextDocument) -> bool;
+    pub fn QTextDocument_IsRedoAvailable(self_: *const QTextDocument) -> bool;
+    pub fn QTextDocument_AvailableUndoSteps(
+        self_: *const QTextDocument,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_AvailableRedoSteps(
+        self_: *const QTextDocument,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_Revision(self_: *const QTextDocument) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_SetDocumentLayout(
+        self_: *mut QTextDocument,
+        layout: *mut QAbstractTextDocumentLayout,
+    );
+    pub fn QTextDocument_DocumentLayout(
+        self_: *const QTextDocument,
+    ) -> *mut QAbstractTextDocumentLayout;
+    pub fn QTextDocument_SetMetaInformation(
+        self_: *mut QTextDocument,
+        info: ::std::os::raw::c_int,
+        param2: libqt_string,
+    );
+    pub fn QTextDocument_MetaInformation(
+        self_: *const QTextDocument,
+        info: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QTextDocument_ToHtml(self_: *const QTextDocument) -> libqt_string;
+    pub fn QTextDocument_SetHtml(self_: *mut QTextDocument, html: libqt_string);
+    pub fn QTextDocument_ToMarkdown(self_: *const QTextDocument) -> libqt_string;
+    pub fn QTextDocument_SetMarkdown(self_: *mut QTextDocument, markdown: libqt_string);
+    pub fn QTextDocument_ToRawText(self_: *const QTextDocument) -> libqt_string;
+    pub fn QTextDocument_ToPlainText(self_: *const QTextDocument) -> libqt_string;
+    pub fn QTextDocument_SetPlainText(self_: *mut QTextDocument, text: libqt_string);
+    pub fn QTextDocument_CharacterAt(
+        self_: *const QTextDocument,
+        pos: ::std::os::raw::c_int,
+    ) -> *mut QChar;
+    pub fn QTextDocument_Find(
+        self_: *const QTextDocument,
+        subString: libqt_string,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_Find2(
+        self_: *const QTextDocument,
+        subString: libqt_string,
+        cursor: *const QTextCursor,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_Find3(
+        self_: *const QTextDocument,
+        expr: *const QRegularExpression,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_Find4(
+        self_: *const QTextDocument,
+        expr: *const QRegularExpression,
+        cursor: *const QTextCursor,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_FrameAt(
+        self_: *const QTextDocument,
+        pos: ::std::os::raw::c_int,
+    ) -> *mut QTextFrame;
+    pub fn QTextDocument_RootFrame(self_: *const QTextDocument) -> *mut QTextFrame;
+    pub fn QTextDocument_Object(
+        self_: *const QTextDocument,
+        objectIndex: ::std::os::raw::c_int,
+    ) -> *mut QTextObject;
+    pub fn QTextDocument_ObjectForFormat(
+        self_: *const QTextDocument,
+        param1: *const QTextFormat,
+    ) -> *mut QTextObject;
+    pub fn QTextDocument_FindBlock(
+        self_: *const QTextDocument,
+        pos: ::std::os::raw::c_int,
+    ) -> *mut QTextBlock;
+    pub fn QTextDocument_FindBlockByNumber(
+        self_: *const QTextDocument,
+        blockNumber: ::std::os::raw::c_int,
+    ) -> *mut QTextBlock;
+    pub fn QTextDocument_FindBlockByLineNumber(
+        self_: *const QTextDocument,
+        blockNumber: ::std::os::raw::c_int,
+    ) -> *mut QTextBlock;
+    pub fn QTextDocument_Begin(self_: *const QTextDocument) -> *mut QTextBlock;
+    pub fn QTextDocument_End(self_: *const QTextDocument) -> *mut QTextBlock;
+    pub fn QTextDocument_FirstBlock(self_: *const QTextDocument) -> *mut QTextBlock;
+    pub fn QTextDocument_LastBlock(self_: *const QTextDocument) -> *mut QTextBlock;
+    pub fn QTextDocument_SetPageSize(self_: *mut QTextDocument, size: *const QSizeF);
+    pub fn QTextDocument_PageSize(self_: *const QTextDocument) -> *mut QSizeF;
+    pub fn QTextDocument_SetDefaultFont(self_: *mut QTextDocument, font: *const QFont);
+    pub fn QTextDocument_DefaultFont(self_: *const QTextDocument) -> *mut QFont;
+    pub fn QTextDocument_SetSuperScriptBaseline(
+        self_: *mut QTextDocument,
+        baseline: f64,
+    );
+    pub fn QTextDocument_SuperScriptBaseline(self_: *const QTextDocument) -> f64;
+    pub fn QTextDocument_SetSubScriptBaseline(self_: *mut QTextDocument, baseline: f64);
+    pub fn QTextDocument_SubScriptBaseline(self_: *const QTextDocument) -> f64;
+    pub fn QTextDocument_SetBaselineOffset(self_: *mut QTextDocument, baseline: f64);
+    pub fn QTextDocument_BaselineOffset(self_: *const QTextDocument) -> f64;
+    pub fn QTextDocument_PageCount(self_: *const QTextDocument) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_IsModified(self_: *const QTextDocument) -> bool;
+    pub fn QTextDocument_Print(
+        self_: *const QTextDocument,
+        printer: *mut QPagedPaintDevice,
+    );
+    pub fn QTextDocument_Resource(
+        self_: *const QTextDocument,
+        type_: ::std::os::raw::c_int,
+        name: *const QUrl,
+    ) -> *mut QVariant;
+    pub fn QTextDocument_AddResource(
+        self_: *mut QTextDocument,
+        type_: ::std::os::raw::c_int,
+        name: *const QUrl,
+        resource: *const QVariant,
+    );
+    pub fn QTextDocument_SetResourceProvider(self_: *mut QTextDocument, provider: isize);
+    pub fn QTextDocument_SetDefaultResourceProvider(provider: isize);
+    pub fn QTextDocument_AllFormats(self_: *const QTextDocument) -> libqt_list;
+    pub fn QTextDocument_MarkContentsDirty(
+        self_: *mut QTextDocument,
+        from: ::std::os::raw::c_int,
+        length: ::std::os::raw::c_int,
+    );
+    pub fn QTextDocument_SetUseDesignMetrics(self_: *mut QTextDocument, b: bool);
+    pub fn QTextDocument_UseDesignMetrics(self_: *const QTextDocument) -> bool;
+    pub fn QTextDocument_SetLayoutEnabled(self_: *mut QTextDocument, b: bool);
+    pub fn QTextDocument_IsLayoutEnabled(self_: *const QTextDocument) -> bool;
+    pub fn QTextDocument_DrawContents(self_: *mut QTextDocument, painter: *mut QPainter);
+    pub fn QTextDocument_SetTextWidth(self_: *mut QTextDocument, width: f64);
+    pub fn QTextDocument_TextWidth(self_: *const QTextDocument) -> f64;
+    pub fn QTextDocument_IdealWidth(self_: *const QTextDocument) -> f64;
+    pub fn QTextDocument_IndentWidth(self_: *const QTextDocument) -> f64;
+    pub fn QTextDocument_SetIndentWidth(self_: *mut QTextDocument, width: f64);
+    pub fn QTextDocument_DocumentMargin(self_: *const QTextDocument) -> f64;
+    pub fn QTextDocument_SetDocumentMargin(self_: *mut QTextDocument, margin: f64);
+    pub fn QTextDocument_AdjustSize(self_: *mut QTextDocument);
+    pub fn QTextDocument_Size(self_: *const QTextDocument) -> *mut QSizeF;
+    pub fn QTextDocument_BlockCount(
+        self_: *const QTextDocument,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_LineCount(self_: *const QTextDocument) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_CharacterCount(
+        self_: *const QTextDocument,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_SetDefaultStyleSheet(
+        self_: *mut QTextDocument,
+        sheet: libqt_string,
+    );
+    pub fn QTextDocument_DefaultStyleSheet(self_: *const QTextDocument) -> libqt_string;
+    pub fn QTextDocument_Undo(self_: *mut QTextDocument, cursor: *mut QTextCursor);
+    pub fn QTextDocument_Redo(self_: *mut QTextDocument, cursor: *mut QTextCursor);
+    pub fn QTextDocument_ClearUndoRedoStacks(self_: *mut QTextDocument);
+    pub fn QTextDocument_MaximumBlockCount(
+        self_: *const QTextDocument,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_SetMaximumBlockCount(
+        self_: *mut QTextDocument,
+        maximum: ::std::os::raw::c_int,
+    );
+    pub fn QTextDocument_DefaultTextOption(
+        self_: *const QTextDocument,
+    ) -> *mut QTextOption;
+    pub fn QTextDocument_SetDefaultTextOption(
+        self_: *mut QTextDocument,
+        option: *const QTextOption,
+    );
+    pub fn QTextDocument_BaseUrl(self_: *const QTextDocument) -> *mut QUrl;
+    pub fn QTextDocument_SetBaseUrl(self_: *mut QTextDocument, url: *const QUrl);
+    pub fn QTextDocument_DefaultCursorMoveStyle(
+        self_: *const QTextDocument,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_SetDefaultCursorMoveStyle(
+        self_: *mut QTextDocument,
+        style: ::std::os::raw::c_int,
+    );
+    pub fn QTextDocument_ContentsChange(
+        self_: *mut QTextDocument,
+        from: ::std::os::raw::c_int,
+        charsRemoved: ::std::os::raw::c_int,
+        charsAdded: ::std::os::raw::c_int,
+    );
+    pub fn QTextDocument_ContentsChanged(self_: *mut QTextDocument);
+    pub fn QTextDocument_UndoAvailable(self_: *mut QTextDocument, param1: bool);
+    pub fn QTextDocument_RedoAvailable(self_: *mut QTextDocument, param1: bool);
+    pub fn QTextDocument_UndoCommandAdded(self_: *mut QTextDocument);
+    pub fn QTextDocument_ModificationChanged(self_: *mut QTextDocument, m: bool);
+    pub fn QTextDocument_CursorPositionChanged(
+        self_: *mut QTextDocument,
+        cursor: *const QTextCursor,
+    );
+    pub fn QTextDocument_BlockCountChanged(
+        self_: *mut QTextDocument,
+        newBlockCount: ::std::os::raw::c_int,
+    );
+    pub fn QTextDocument_BaseUrlChanged(self_: *mut QTextDocument, url: *const QUrl);
+    pub fn QTextDocument_DocumentLayoutChanged(self_: *mut QTextDocument);
+    pub fn QTextDocument_Undo2(self_: *mut QTextDocument);
+    pub fn QTextDocument_Redo2(self_: *mut QTextDocument);
+    pub fn QTextDocument_AppendUndoItem(
+        self_: *mut QTextDocument,
+        param1: *mut QAbstractUndoItem,
+    );
+    pub fn QTextDocument_SetModified(self_: *mut QTextDocument);
+    pub fn QTextDocument_CreateObject(
+        self_: *mut QTextDocument,
+        f: *const QTextFormat,
+    ) -> *mut QTextObject;
+    pub fn QTextDocument_LoadResource(
+        self_: *mut QTextDocument,
+        type_: ::std::os::raw::c_int,
+        name: *const QUrl,
+    ) -> *mut QVariant;
+    pub fn QTextDocument_Clone1(
+        self_: *const QTextDocument,
+        parent: *mut QObject,
+    ) -> *mut QTextDocument;
+    pub fn QTextDocument_ToMarkdown1(
+        self_: *const QTextDocument,
+        features: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QTextDocument_SetMarkdown2(
+        self_: *mut QTextDocument,
+        markdown: libqt_string,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QTextDocument_Find22(
+        self_: *const QTextDocument,
+        subString: libqt_string,
+        from: ::std::os::raw::c_int,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_Find32(
+        self_: *const QTextDocument,
+        subString: libqt_string,
+        from: ::std::os::raw::c_int,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_Find33(
+        self_: *const QTextDocument,
+        subString: libqt_string,
+        cursor: *const QTextCursor,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_Find23(
+        self_: *const QTextDocument,
+        expr: *const QRegularExpression,
+        from: ::std::os::raw::c_int,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_Find34(
+        self_: *const QTextDocument,
+        expr: *const QRegularExpression,
+        from: ::std::os::raw::c_int,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_Find35(
+        self_: *const QTextDocument,
+        expr: *const QRegularExpression,
+        cursor: *const QTextCursor,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QTextCursor;
+    pub fn QTextDocument_DrawContents2(
+        self_: *mut QTextDocument,
+        painter: *mut QPainter,
+        rect: *const QRectF,
+    );
+    pub fn QTextDocument_ClearUndoRedoStacks1(
+        self_: *mut QTextDocument,
+        historyToClear: ::std::os::raw::c_int,
+    );
+    pub fn QTextDocument_SetModified1(self_: *mut QTextDocument, m: bool);
+    pub fn QTextDocument_SuperMetaObject(
+        self_: *const QTextDocument,
+    ) -> *mut QMetaObject;
+    pub fn QTextDocument_SuperMetacast(
+        self_: *mut QTextDocument,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QTextDocument_SuperMetacall(
+        self_: *mut QTextDocument,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_SuperClear(self_: *mut QTextDocument);
+    pub fn QTextDocument_SuperCreateObject(
+        self_: *mut QTextDocument,
+        f: *const QTextFormat,
+    ) -> *mut QTextObject;
+    pub fn QTextDocument_SuperLoadResource(
+        self_: *mut QTextDocument,
+        type_: ::std::os::raw::c_int,
+        name: *const QUrl,
+    ) -> *mut QVariant;
+    pub fn QTextDocument_Event(self_: *mut QTextDocument, event: *mut QEvent) -> bool;
+    pub fn QTextDocument_SuperEvent(
+        self_: *mut QTextDocument,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTextDocument_EventFilter(
+        self_: *mut QTextDocument,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTextDocument_SuperEventFilter(
+        self_: *mut QTextDocument,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTextDocument_TimerEvent(self_: *mut QTextDocument, event: *mut QTimerEvent);
+    pub fn QTextDocument_SuperTimerEvent(
+        self_: *mut QTextDocument,
+        event: *mut QTimerEvent,
+    );
+    pub fn QTextDocument_ChildEvent(self_: *mut QTextDocument, event: *mut QChildEvent);
+    pub fn QTextDocument_SuperChildEvent(
+        self_: *mut QTextDocument,
+        event: *mut QChildEvent,
+    );
+    pub fn QTextDocument_CustomEvent(self_: *mut QTextDocument, event: *mut QEvent);
+    pub fn QTextDocument_SuperCustomEvent(self_: *mut QTextDocument, event: *mut QEvent);
+    pub fn QTextDocument_ConnectNotify(
+        self_: *mut QTextDocument,
+        signal: *const QMetaMethod,
+    );
+    pub fn QTextDocument_SuperConnectNotify(
+        self_: *mut QTextDocument,
+        signal: *const QMetaMethod,
+    );
+    pub fn QTextDocument_DisconnectNotify(
+        self_: *mut QTextDocument,
+        signal: *const QMetaMethod,
+    );
+    pub fn QTextDocument_SuperDisconnectNotify(
+        self_: *mut QTextDocument,
+        signal: *const QMetaMethod,
+    );
+    pub fn QTextDocument_Sender(self_: *const QTextDocument) -> *mut QObject;
+    pub fn QTextDocument_SenderSignalIndex(
+        self_: *const QTextDocument,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_Receivers(
+        self_: *const QTextDocument,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextDocument_IsSignalConnected(
+        self_: *const QTextDocument,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QTextDocument_Delete(self_: *mut QTextDocument);
+    pub fn QAbstractTextDocumentLayout_New(
+        doc: *mut QTextDocument,
+    ) -> *mut QAbstractTextDocumentLayout;
+    pub fn QAbstractTextDocumentLayout_MetaObject(
+        self_: *const QAbstractTextDocumentLayout,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractTextDocumentLayout_Metacast(
+        self_: *mut QAbstractTextDocumentLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractTextDocumentLayout_Metacall(
+        self_: *mut QAbstractTextDocumentLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTextDocumentLayout_Draw(
+        self_: *mut QAbstractTextDocumentLayout,
+        painter: *mut QPainter,
+        context: *const QAbstractTextDocumentLayout__PaintContext,
+    );
+    pub fn QAbstractTextDocumentLayout_HitTest(
+        self_: *const QAbstractTextDocumentLayout,
+        point: *const QPointF,
+        accuracy: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTextDocumentLayout_AnchorAt(
+        self_: *const QAbstractTextDocumentLayout,
+        pos: *const QPointF,
+    ) -> libqt_string;
+    pub fn QAbstractTextDocumentLayout_ImageAt(
+        self_: *const QAbstractTextDocumentLayout,
+        pos: *const QPointF,
+    ) -> libqt_string;
+    pub fn QAbstractTextDocumentLayout_FormatAt(
+        self_: *const QAbstractTextDocumentLayout,
+        pos: *const QPointF,
+    ) -> *mut QTextFormat;
+    pub fn QAbstractTextDocumentLayout_BlockWithMarkerAt(
+        self_: *const QAbstractTextDocumentLayout,
+        pos: *const QPointF,
+    ) -> *mut QTextBlock;
+    pub fn QAbstractTextDocumentLayout_PageCount(
+        self_: *const QAbstractTextDocumentLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTextDocumentLayout_DocumentSize(
+        self_: *const QAbstractTextDocumentLayout,
+    ) -> *mut QSizeF;
+    pub fn QAbstractTextDocumentLayout_FrameBoundingRect(
+        self_: *const QAbstractTextDocumentLayout,
+        frame: *mut QTextFrame,
+    ) -> *mut QRectF;
+    pub fn QAbstractTextDocumentLayout_BlockBoundingRect(
+        self_: *const QAbstractTextDocumentLayout,
+        block: *const QTextBlock,
+    ) -> *mut QRectF;
+    pub fn QAbstractTextDocumentLayout_SetPaintDevice(
+        self_: *mut QAbstractTextDocumentLayout,
+        device: *mut QPaintDevice,
+    );
+    pub fn QAbstractTextDocumentLayout_PaintDevice(
+        self_: *const QAbstractTextDocumentLayout,
+    ) -> *mut QPaintDevice;
+    pub fn QAbstractTextDocumentLayout_Document(
+        self_: *const QAbstractTextDocumentLayout,
+    ) -> *mut QTextDocument;
+    pub fn QAbstractTextDocumentLayout_RegisterHandler(
+        self_: *mut QAbstractTextDocumentLayout,
+        objectType: ::std::os::raw::c_int,
+        component: *mut QObject,
+    );
+    pub fn QAbstractTextDocumentLayout_UnregisterHandler(
+        self_: *mut QAbstractTextDocumentLayout,
+        objectType: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTextDocumentLayout_HandlerForObject(
+        self_: *const QAbstractTextDocumentLayout,
+        objectType: ::std::os::raw::c_int,
+    ) -> *mut QTextObjectInterface;
+    pub fn QAbstractTextDocumentLayout_Update(self_: *mut QAbstractTextDocumentLayout);
+    pub fn QAbstractTextDocumentLayout_UpdateBlock(
+        self_: *mut QAbstractTextDocumentLayout,
+        block: *const QTextBlock,
+    );
+    pub fn QAbstractTextDocumentLayout_DocumentSizeChanged(
+        self_: *mut QAbstractTextDocumentLayout,
+        newSize: *const QSizeF,
+    );
+    pub fn QAbstractTextDocumentLayout_PageCountChanged(
+        self_: *mut QAbstractTextDocumentLayout,
+        newPages: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTextDocumentLayout_DocumentChanged(
+        self_: *mut QAbstractTextDocumentLayout,
+        from: ::std::os::raw::c_int,
+        charsRemoved: ::std::os::raw::c_int,
+        charsAdded: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTextDocumentLayout_ResizeInlineObject(
+        self_: *mut QAbstractTextDocumentLayout,
+        item: *mut QTextInlineObject,
+        posInDocument: ::std::os::raw::c_int,
+        format: *const QTextFormat,
+    );
+    pub fn QAbstractTextDocumentLayout_PositionInlineObject(
+        self_: *mut QAbstractTextDocumentLayout,
+        item: *mut QTextInlineObject,
+        posInDocument: ::std::os::raw::c_int,
+        format: *const QTextFormat,
+    );
+    pub fn QAbstractTextDocumentLayout_DrawInlineObject(
+        self_: *mut QAbstractTextDocumentLayout,
+        painter: *mut QPainter,
+        rect: *const QRectF,
+        object: *mut QTextInlineObject,
+        posInDocument: ::std::os::raw::c_int,
+        format: *const QTextFormat,
+    );
+    pub fn QAbstractTextDocumentLayout_UnregisterHandler2(
+        self_: *mut QAbstractTextDocumentLayout,
+        objectType: ::std::os::raw::c_int,
+        component: *mut QObject,
+    );
+    pub fn QAbstractTextDocumentLayout_Update1(
+        self_: *mut QAbstractTextDocumentLayout,
+        param1: *const QRectF,
+    );
+    pub fn QAbstractTextDocumentLayout_SuperMetaObject(
+        self_: *const QAbstractTextDocumentLayout,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractTextDocumentLayout_SuperMetacast(
+        self_: *mut QAbstractTextDocumentLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractTextDocumentLayout_SuperMetacall(
+        self_: *mut QAbstractTextDocumentLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTextDocumentLayout_SuperResizeInlineObject(
+        self_: *mut QAbstractTextDocumentLayout,
+        item: *mut QTextInlineObject,
+        posInDocument: ::std::os::raw::c_int,
+        format: *const QTextFormat,
+    );
+    pub fn QAbstractTextDocumentLayout_SuperPositionInlineObject(
+        self_: *mut QAbstractTextDocumentLayout,
+        item: *mut QTextInlineObject,
+        posInDocument: ::std::os::raw::c_int,
+        format: *const QTextFormat,
+    );
+    pub fn QAbstractTextDocumentLayout_SuperDrawInlineObject(
+        self_: *mut QAbstractTextDocumentLayout,
+        painter: *mut QPainter,
+        rect: *const QRectF,
+        object: *mut QTextInlineObject,
+        posInDocument: ::std::os::raw::c_int,
+        format: *const QTextFormat,
+    );
+    pub fn QAbstractTextDocumentLayout_Event(
+        self_: *mut QAbstractTextDocumentLayout,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractTextDocumentLayout_SuperEvent(
+        self_: *mut QAbstractTextDocumentLayout,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractTextDocumentLayout_EventFilter(
+        self_: *mut QAbstractTextDocumentLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractTextDocumentLayout_SuperEventFilter(
+        self_: *mut QAbstractTextDocumentLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractTextDocumentLayout_TimerEvent(
+        self_: *mut QAbstractTextDocumentLayout,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractTextDocumentLayout_SuperTimerEvent(
+        self_: *mut QAbstractTextDocumentLayout,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractTextDocumentLayout_ChildEvent(
+        self_: *mut QAbstractTextDocumentLayout,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractTextDocumentLayout_SuperChildEvent(
+        self_: *mut QAbstractTextDocumentLayout,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractTextDocumentLayout_CustomEvent(
+        self_: *mut QAbstractTextDocumentLayout,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractTextDocumentLayout_SuperCustomEvent(
+        self_: *mut QAbstractTextDocumentLayout,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractTextDocumentLayout_ConnectNotify(
+        self_: *mut QAbstractTextDocumentLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractTextDocumentLayout_SuperConnectNotify(
+        self_: *mut QAbstractTextDocumentLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractTextDocumentLayout_DisconnectNotify(
+        self_: *mut QAbstractTextDocumentLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractTextDocumentLayout_SuperDisconnectNotify(
+        self_: *mut QAbstractTextDocumentLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractTextDocumentLayout_FormatIndex(
+        self_: *mut QAbstractTextDocumentLayout,
+        pos: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTextDocumentLayout_Format(
+        self_: *mut QAbstractTextDocumentLayout,
+        pos: ::std::os::raw::c_int,
+    ) -> *mut QTextCharFormat;
+    pub fn QAbstractTextDocumentLayout_Sender(
+        self_: *const QAbstractTextDocumentLayout,
+    ) -> *mut QObject;
+    pub fn QAbstractTextDocumentLayout_SenderSignalIndex(
+        self_: *const QAbstractTextDocumentLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTextDocumentLayout_Receivers(
+        self_: *const QAbstractTextDocumentLayout,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTextDocumentLayout_IsSignalConnected(
+        self_: *const QAbstractTextDocumentLayout,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QAbstractTextDocumentLayout_Delete(self_: *mut QAbstractTextDocumentLayout);
+    pub fn QTextObjectInterface_IntrinsicSize(
+        self_: *mut QTextObjectInterface,
+        doc: *mut QTextDocument,
+        posInDocument: ::std::os::raw::c_int,
+        format: *const QTextFormat,
+    ) -> *mut QSizeF;
+    pub fn QTextObjectInterface_DrawObject(
+        self_: *mut QTextObjectInterface,
+        painter: *mut QPainter,
+        rect: *const QRectF,
+        doc: *mut QTextDocument,
+        posInDocument: ::std::os::raw::c_int,
+        format: *const QTextFormat,
+    );
+    pub fn QTextObjectInterface_Delete(self_: *mut QTextObjectInterface);
+    pub fn QAbstractTextDocumentLayout__Selection_New() -> *mut QAbstractTextDocumentLayout__Selection;
+    pub fn QAbstractTextDocumentLayout__Selection_New2(
+        param1: *const QAbstractTextDocumentLayout__Selection,
+    ) -> *mut QAbstractTextDocumentLayout__Selection;
+    pub fn QAbstractTextDocumentLayout__Selection_Cursor(
+        self_: *const QAbstractTextDocumentLayout__Selection,
+    ) -> *mut QTextCursor;
+    pub fn QAbstractTextDocumentLayout__Selection_SetCursor(
+        self_: *mut QAbstractTextDocumentLayout__Selection,
+        cursor: *mut QTextCursor,
+    );
+    pub fn QAbstractTextDocumentLayout__Selection_Format(
+        self_: *const QAbstractTextDocumentLayout__Selection,
+    ) -> *mut QTextCharFormat;
+    pub fn QAbstractTextDocumentLayout__Selection_SetFormat(
+        self_: *mut QAbstractTextDocumentLayout__Selection,
+        format: *mut QTextCharFormat,
+    );
+    pub fn QAbstractTextDocumentLayout__Selection_OperatorAssign(
+        self_: *mut QAbstractTextDocumentLayout__Selection,
+        param1: *const QAbstractTextDocumentLayout__Selection,
+    );
+    pub fn QAbstractTextDocumentLayout__Selection_Delete(
+        self_: *mut QAbstractTextDocumentLayout__Selection,
+    );
+    pub fn QAbstractTextDocumentLayout__PaintContext_New() -> *mut QAbstractTextDocumentLayout__PaintContext;
+    pub fn QAbstractTextDocumentLayout__PaintContext_New2(
+        param1: *const QAbstractTextDocumentLayout__PaintContext,
+    ) -> *mut QAbstractTextDocumentLayout__PaintContext;
+    pub fn QAbstractTextDocumentLayout__PaintContext_CursorPosition(
+        self_: *const QAbstractTextDocumentLayout__PaintContext,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTextDocumentLayout__PaintContext_SetCursorPosition(
+        self_: *mut QAbstractTextDocumentLayout__PaintContext,
+        cursorPosition: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTextDocumentLayout__PaintContext_Palette(
+        self_: *const QAbstractTextDocumentLayout__PaintContext,
+    ) -> *mut QPalette;
+    pub fn QAbstractTextDocumentLayout__PaintContext_SetPalette(
+        self_: *mut QAbstractTextDocumentLayout__PaintContext,
+        palette: *mut QPalette,
+    );
+    pub fn QAbstractTextDocumentLayout__PaintContext_Clip(
+        self_: *const QAbstractTextDocumentLayout__PaintContext,
+    ) -> *mut QRectF;
+    pub fn QAbstractTextDocumentLayout__PaintContext_SetClip(
+        self_: *mut QAbstractTextDocumentLayout__PaintContext,
+        clip: *mut QRectF,
+    );
+    pub fn QAbstractTextDocumentLayout__PaintContext_Selections(
+        self_: *const QAbstractTextDocumentLayout__PaintContext,
+    ) -> libqt_list;
+    pub fn QAbstractTextDocumentLayout__PaintContext_SetSelections(
+        self_: *mut QAbstractTextDocumentLayout__PaintContext,
+        selections: libqt_list,
+    );
+    pub fn QAbstractTextDocumentLayout__PaintContext_OperatorAssign(
+        self_: *mut QAbstractTextDocumentLayout__PaintContext,
+        param1: *const QAbstractTextDocumentLayout__PaintContext,
+    );
+    pub fn QAbstractTextDocumentLayout__PaintContext_Delete(
+        self_: *mut QAbstractTextDocumentLayout__PaintContext,
+    );
+    pub fn QTextCursor_New() -> *mut QTextCursor;
+    pub fn QTextCursor_New2(document: *mut QTextDocument) -> *mut QTextCursor;
+    pub fn QTextCursor_New3(frame: *mut QTextFrame) -> *mut QTextCursor;
+    pub fn QTextCursor_New4(block: *const QTextBlock) -> *mut QTextCursor;
+    pub fn QTextCursor_New5(cursor: *const QTextCursor) -> *mut QTextCursor;
+    pub fn QTextCursor_OperatorAssign(
+        self_: *mut QTextCursor,
+        other: *const QTextCursor,
+    );
+    pub fn QTextCursor_Swap(self_: *mut QTextCursor, other: *mut QTextCursor);
+    pub fn QTextCursor_IsNull(self_: *const QTextCursor) -> bool;
+    pub fn QTextCursor_SetPosition(self_: *mut QTextCursor, pos: ::std::os::raw::c_int);
+    pub fn QTextCursor_Position(self_: *const QTextCursor) -> ::std::os::raw::c_int;
+    pub fn QTextCursor_PositionInBlock(
+        self_: *const QTextCursor,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextCursor_Anchor(self_: *const QTextCursor) -> ::std::os::raw::c_int;
+    pub fn QTextCursor_InsertText(self_: *mut QTextCursor, text: libqt_string);
+    pub fn QTextCursor_InsertText2(
+        self_: *mut QTextCursor,
+        text: libqt_string,
+        format: *const QTextCharFormat,
+    );
+    pub fn QTextCursor_MovePosition(
+        self_: *mut QTextCursor,
+        op: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTextCursor_VisualNavigation(self_: *const QTextCursor) -> bool;
+    pub fn QTextCursor_SetVisualNavigation(self_: *mut QTextCursor, b: bool);
+    pub fn QTextCursor_SetVerticalMovementX(
+        self_: *mut QTextCursor,
+        x: ::std::os::raw::c_int,
+    );
+    pub fn QTextCursor_VerticalMovementX(
+        self_: *const QTextCursor,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextCursor_SetKeepPositionOnInsert(self_: *mut QTextCursor, b: bool);
+    pub fn QTextCursor_KeepPositionOnInsert(self_: *const QTextCursor) -> bool;
+    pub fn QTextCursor_DeleteChar(self_: *mut QTextCursor);
+    pub fn QTextCursor_DeletePreviousChar(self_: *mut QTextCursor);
+    pub fn QTextCursor_Select(self_: *mut QTextCursor, selection: ::std::os::raw::c_int);
+    pub fn QTextCursor_HasSelection(self_: *const QTextCursor) -> bool;
+    pub fn QTextCursor_HasComplexSelection(self_: *const QTextCursor) -> bool;
+    pub fn QTextCursor_RemoveSelectedText(self_: *mut QTextCursor);
+    pub fn QTextCursor_ClearSelection(self_: *mut QTextCursor);
+    pub fn QTextCursor_SelectionStart(
+        self_: *const QTextCursor,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTextCursor_SelectionEnd(self_: *const QTextCursor) -> ::std::os::raw::c_int;
+    pub fn QTextCursor_SelectedText(self_: *const QTextCursor) -> libqt_string;
+    pub fn QTextCursor_Selection(
+        self_: *const QTextCursor,
+    ) -> *mut QTextDocumentFragment;
+    pub fn QTextCursor_SelectedTableCells(
+        self_: *const QTextCursor,
+        firstRow: *mut ::std::os::raw::c_int,
+        numRows: *mut ::std::os::raw::c_int,
+        firstColumn: *mut ::std::os::raw::c_int,
+        numColumns: *mut ::std::os::raw::c_int,
+    );
+    pub fn QTextCursor_Block(self_: *const QTextCursor) -> *mut QTextBlock;
+    pub fn QTextCursor_CharFormat(self_: *const QTextCursor) -> *mut QTextCharFormat;
+    pub fn QTextCursor_SetCharFormat(
+        self_: *mut QTextCursor,
+        format: *const QTextCharFormat,
+    );
+    pub fn QTextCursor_MergeCharFormat(
+        self_: *mut QTextCursor,
+        modifier: *const QTextCharFormat,
+    );
+    pub fn QTextCursor_BlockFormat(self_: *const QTextCursor) -> *mut QTextBlockFormat;
+    pub fn QTextCursor_SetBlockFormat(
+        self_: *mut QTextCursor,
+        format: *const QTextBlockFormat,
+    );
+    pub fn QTextCursor_MergeBlockFormat(
+        self_: *mut QTextCursor,
+        modifier: *const QTextBlockFormat,
+    );
+    pub fn QTextCursor_BlockCharFormat(
+        self_: *const QTextCursor,
+    ) -> *mut QTextCharFormat;
+    pub fn QTextCursor_SetBlockCharFormat(
+        self_: *mut QTextCursor,
+        format: *const QTextCharFormat,
+    );
+    pub fn QTextCursor_MergeBlockCharFormat(
+        self_: *mut QTextCursor,
+        modifier: *const QTextCharFormat,
+    );
+    pub fn QTextCursor_AtBlockStart(self_: *const QTextCursor) -> bool;
+    pub fn QTextCursor_AtBlockEnd(self_: *const QTextCursor) -> bool;
+    pub fn QTextCursor_AtStart(self_: *const QTextCursor) -> bool;
+    pub fn QTextCursor_AtEnd(self_: *const QTextCursor) -> bool;
+    pub fn QTextCursor_InsertBlock(self_: *mut QTextCursor);
+    pub fn QTextCursor_InsertBlock2(
+        self_: *mut QTextCursor,
+        format: *const QTextBlockFormat,
+    );
+    pub fn QTextCursor_InsertBlock3(
+        self_: *mut QTextCursor,
+        format: *const QTextBlockFormat,
+        charFormat: *const QTextCharFormat,
+    );
+    pub fn QTextCursor_InsertList(
+        self_: *mut QTextCursor,
+        format: *const QTextListFormat,
+    ) -> *mut QTextList;
+    pub fn QTextCursor_InsertList2(
+        self_: *mut QTextCursor,
+        style: ::std::os::raw::c_int,
+    ) -> *mut QTextList;
+    pub fn QTextCursor_CreateList(
+        self_: *mut QTextCursor,
+        format: *const QTextListFormat,
+    ) -> *mut QTextList;
+    pub fn QTextCursor_CreateList2(
+        self_: *mut QTextCursor,
+        style: ::std::os::raw::c_int,
+    ) -> *mut QTextList;
+    pub fn QTextCursor_CurrentList(self_: *const QTextCursor) -> *mut QTextList;
+    pub fn QTextCursor_InsertTable(
+        self_: *mut QTextCursor,
+        rows: ::std::os::raw::c_int,
+        cols: ::std::os::raw::c_int,
+        format: *const QTextTableFormat,
+    ) -> *mut QTextTable;
+    pub fn QTextCursor_InsertTable2(
+        self_: *mut QTextCursor,
+        rows: ::std::os::raw::c_int,
+        cols: ::std::os::raw::c_int,
+    ) -> *mut QTextTable;
+    pub fn QTextCursor_CurrentTable(self_: *const QTextCursor) -> *mut QTextTable;
+    pub fn QTextCursor_InsertFrame(
+        self_: *mut QTextCursor,
+        format: *const QTextFrameFormat,
+    ) -> *mut QTextFrame;
+    pub fn QTextCursor_CurrentFrame(self_: *const QTextCursor) -> *mut QTextFrame;
+    pub fn QTextCursor_InsertFragment(
+        self_: *mut QTextCursor,
+        fragment: *const QTextDocumentFragment,
+    );
+    pub fn QTextCursor_InsertHtml(self_: *mut QTextCursor, html: libqt_string);
+    pub fn QTextCursor_InsertMarkdown(self_: *mut QTextCursor, markdown: libqt_string);
+    pub fn QTextCursor_InsertImage(
+        self_: *mut QTextCursor,
+        format: *const QTextImageFormat,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QTextCursor_InsertImage2(
+        self_: *mut QTextCursor,
+        format: *const QTextImageFormat,
+    );
+    pub fn QTextCursor_InsertImage3(self_: *mut QTextCursor, name: libqt_string);
+    pub fn QTextCursor_InsertImage4(self_: *mut QTextCursor, image: *const QImage);
+    pub fn QTextCursor_BeginEditBlock(self_: *mut QTextCursor);
+    pub fn QTextCursor_JoinPreviousEditBlock(self_: *mut QTextCursor);
+    pub fn QTextCursor_EndEditBlock(self_: *mut QTextCursor);
+    pub fn QTextCursor_OperatorNotEqual(
+        self_: *const QTextCursor,
+        rhs: *const QTextCursor,
+    ) -> bool;
+    pub fn QTextCursor_OperatorLesser(
+        self_: *const QTextCursor,
+        rhs: *const QTextCursor,
+    ) -> bool;
+    pub fn QTextCursor_OperatorLesserOrEqual(
+        self_: *const QTextCursor,
+        rhs: *const QTextCursor,
+    ) -> bool;
+    pub fn QTextCursor_OperatorEqual(
+        self_: *const QTextCursor,
+        rhs: *const QTextCursor,
+    ) -> bool;
+    pub fn QTextCursor_OperatorGreaterOrEqual(
+        self_: *const QTextCursor,
+        rhs: *const QTextCursor,
+    ) -> bool;
+    pub fn QTextCursor_OperatorGreater(
+        self_: *const QTextCursor,
+        rhs: *const QTextCursor,
+    ) -> bool;
+    pub fn QTextCursor_IsCopyOf(
+        self_: *const QTextCursor,
+        other: *const QTextCursor,
+    ) -> bool;
+    pub fn QTextCursor_BlockNumber(self_: *const QTextCursor) -> ::std::os::raw::c_int;
+    pub fn QTextCursor_ColumnNumber(self_: *const QTextCursor) -> ::std::os::raw::c_int;
+    pub fn QTextCursor_Document(self_: *const QTextCursor) -> *mut QTextDocument;
+    pub fn QTextCursor_SetPosition2(
+        self_: *mut QTextCursor,
+        pos: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QTextCursor_MovePosition2(
+        self_: *mut QTextCursor,
+        op: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTextCursor_MovePosition3(
+        self_: *mut QTextCursor,
+        op: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        n: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTextCursor_InsertMarkdown2(
+        self_: *mut QTextCursor,
+        markdown: libqt_string,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QTextCursor_InsertImage22(
+        self_: *mut QTextCursor,
+        image: *const QImage,
+        name: libqt_string,
+    );
+    pub fn QTextCursor_Delete(self_: *mut QTextCursor);
+    pub fn QSizePolicy_New(other: *const QSizePolicy) -> *mut QSizePolicy;
+    pub fn QSizePolicy_New2(other: *mut QSizePolicy) -> *mut QSizePolicy;
+    pub fn QSizePolicy_New3() -> *mut QSizePolicy;
+    pub fn QSizePolicy_New4(
+        horizontal: ::std::os::raw::c_int,
+        vertical: ::std::os::raw::c_int,
+    ) -> *mut QSizePolicy;
+    pub fn QSizePolicy_New5(param1: *const QSizePolicy) -> *mut QSizePolicy;
+    pub fn QSizePolicy_New6(
+        horizontal: ::std::os::raw::c_int,
+        vertical: ::std::os::raw::c_int,
+        type_: ::std::os::raw::c_int,
+    ) -> *mut QSizePolicy;
+    pub fn QSizePolicy_CopyAssign(self_: *mut QSizePolicy, other: *mut QSizePolicy);
+    pub fn QSizePolicy_MoveAssign(self_: *mut QSizePolicy, other: *mut QSizePolicy);
+    pub fn QSizePolicy_HorizontalPolicy(
+        self_: *const QSizePolicy,
+    ) -> ::std::os::raw::c_int;
+    pub fn QSizePolicy_VerticalPolicy(
+        self_: *const QSizePolicy,
+    ) -> ::std::os::raw::c_int;
+    pub fn QSizePolicy_ControlType(self_: *const QSizePolicy) -> ::std::os::raw::c_int;
+    pub fn QSizePolicy_SetHorizontalPolicy(
+        self_: *mut QSizePolicy,
+        d: ::std::os::raw::c_int,
+    );
+    pub fn QSizePolicy_SetVerticalPolicy(
+        self_: *mut QSizePolicy,
+        d: ::std::os::raw::c_int,
+    );
+    pub fn QSizePolicy_SetControlType(
+        self_: *mut QSizePolicy,
+        type_: ::std::os::raw::c_int,
+    );
+    pub fn QSizePolicy_ExpandingDirections(
+        self_: *const QSizePolicy,
+    ) -> ::std::os::raw::c_int;
+    pub fn QSizePolicy_SetHeightForWidth(self_: *mut QSizePolicy, b: bool);
+    pub fn QSizePolicy_HasHeightForWidth(self_: *const QSizePolicy) -> bool;
+    pub fn QSizePolicy_SetWidthForHeight(self_: *mut QSizePolicy, b: bool);
+    pub fn QSizePolicy_HasWidthForHeight(self_: *const QSizePolicy) -> bool;
+    pub fn QSizePolicy_OperatorEqual(
+        self_: *const QSizePolicy,
+        s: *const QSizePolicy,
+    ) -> bool;
+    pub fn QSizePolicy_OperatorNotEqual(
+        self_: *const QSizePolicy,
+        s: *const QSizePolicy,
+    ) -> bool;
+    pub fn QSizePolicy_ToQVariant(self_: *const QSizePolicy) -> *mut QVariant;
+    pub fn QSizePolicy_HorizontalStretch(
+        self_: *const QSizePolicy,
+    ) -> ::std::os::raw::c_int;
+    pub fn QSizePolicy_VerticalStretch(
+        self_: *const QSizePolicy,
+    ) -> ::std::os::raw::c_int;
+    pub fn QSizePolicy_SetHorizontalStretch(
+        self_: *mut QSizePolicy,
+        stretchFactor: ::std::os::raw::c_int,
+    );
+    pub fn QSizePolicy_SetVerticalStretch(
+        self_: *mut QSizePolicy,
+        stretchFactor: ::std::os::raw::c_int,
+    );
+    pub fn QSizePolicy_RetainSizeWhenHidden(self_: *const QSizePolicy) -> bool;
+    pub fn QSizePolicy_SetRetainSizeWhenHidden(
+        self_: *mut QSizePolicy,
+        retainSize: bool,
+    );
+    pub fn QSizePolicy_Transpose(self_: *mut QSizePolicy);
+    pub fn QSizePolicy_Transposed(self_: *const QSizePolicy) -> *mut QSizePolicy;
+    pub fn QSizePolicy_OperatorAssign(
+        self_: *mut QSizePolicy,
+        param1: *const QSizePolicy,
+    );
+    pub fn QSizePolicy_Delete(self_: *mut QSizePolicy);
 }
 }
