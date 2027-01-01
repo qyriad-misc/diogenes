@@ -551,8 +551,16 @@ because = "how wide a text is in the font of a list, and a character: what a col
 unit    = "libqstyle"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "the margins that the style puts beside the text of a cell (0062 section 3)"
-enums   = ["QStyle__PixelMetric"]
+because = "how large the style wants a cell to be for a text to be whole in it (0062 section 3, 0074 section 4)"
+enums   = ["QStyle__ContentsType"]
+
+[[wrapper]]
+unit    = "libqstyleoption"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "what a style is asked with about a cell: its text, its font and the view that it is in (0074 section 4)"
+enums   = ["QStyleOptionViewItem__ViewItemFeature"]
+not_kept = { QStyleOptionViewItem_SetText = "the text is a value in the option, and the generated code makes a QString of its own for it" }
 
 [[wrapper]]
 unit    = "libqgraphicseffect"

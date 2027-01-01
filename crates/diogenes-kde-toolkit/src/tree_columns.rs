@@ -3,6 +3,7 @@
 
 use std::ffi::c_int;
 use std::fmt;
+use std::path::Path;
 
 use diogenes_kde_qt6c_sys as sys;
 
@@ -186,20 +187,23 @@ pub trait KdeTreeViewColumnMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(unsafe { sys::QHeaderView_SectionSizeHint(header(ui, self)?.raw(ui)?.as_ptr(), to_section(column)) })
     }
 
-    /// How wide a cell has to be for the widest of these texts to be whole in it, in the view's font: `QFontMetricsF::horizontalAdvance`, and twice
-    /// the margin that `QCommonStyle` puts beside a text, `pixelMetric(PM_FocusFrameHMargin) + 1`.
+    /// How wide a column has to be for each of these texts to be whole in it, in the view's font and in whichever place among the columns: what the
+    /// style asks for, as a delegate asks it in `sizeHintForIndex`. They need not be in any row.
     ///
-    /// Not by `QFontMetrics`, which rounds to the nearest pixel, while the style cuts a text that lacks a fraction of one.
+    /// Not what the text takes and the margins of `QCommonStyle`. Breeze puts something of its own around those, and takes it from a cell that lacks
+    /// some of it as well, by so much that a text which takes a part of a pixel is cut (`docs/research/kde-idiom-rules.md`, "Why Breeze cuts a text
+    /// that has room").
     fn width_of_widest_text(&self, ui: KdeUiThread, texts: &[String]) -> Result<i32, KdeQtObjectGone> {
-        let measures = measures(ui, self)?;
-        // SAFETY: alive; the text is read during the call.
-        let widest = texts.iter().map(|text| unsafe { sys::QFontMetricsF_HorizontalAdvance(measures.as_ptr(), lent(text)) }).fold(0.0, f64::max);
-        Ok(whole_pixels(widest) + margins(ui, self)?)
+        let mut widest = 0;
+        for text in texts {
+            widest = widest.max(width_the_style_wants(ui, self, text)?);
+        }
+        Ok(widest)
     }
 
     /// The same for so many characters, `QFontMetricsF::averageCharWidth` each.
     fn width_of_characters(&self, ui: KdeUiThread, characters: u32) -> Result<i32, KdeQtObjectGone> {
-        Ok(self.characters(ui, characters)? + margins(ui, self)?)
+        Ok(self.characters(ui, characters)? + width_the_style_wants(ui, self, "")?)
     }
 
     /// So many characters alone, without a cell's margins.
@@ -245,6 +249,22 @@ pub trait KdeTreeViewColumnMethods: KdeQtHandle<Class = sys::QTreeView> {
         let view = self.raw(ui)?.as_ptr();
         // SAFETY: alive, on its thread.
         Ok(unsafe { if sys::QTreeView_RootIsDecorated(view) { sys::QTreeView_Indentation(view) } else { 0 } })
+    }
+
+    /// `viewport()->grab(rectangle).save(file)`: paints so much of this cell from its end on, and writes that as a picture. Says whether it could.
+    ///
+    /// For tests: whether a text is whole is in what is painted, and nowhere else. Breeze moves a text aside before it cuts it.
+    fn save_picture_of_cell(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId, column: usize, from_its_end: i32, file: &Path) -> Result<bool, KdeQtObjectGone> {
+        let view = self.raw(ui)?.as_ptr();
+        let cell = model.index_of(ui, row, column);
+        // SAFETY: as for `cells_in_view`; the name is read during the call.
+        unsafe {
+            let place: KdeQtOwned<sys::QRect> = KdeQtOwned::from_raw(sys::QTreeView_VisualRect(view, cell.as_ptr()));
+            let begins = sys::QRect_X(place.as_ptr()) + sys::QRect_Width(place.as_ptr()) - from_its_end;
+            let part: KdeQtOwned<sys::QRect> = KdeQtOwned::from_raw(sys::QRect_New6(begins, sys::QRect_Y(place.as_ptr()), from_its_end, sys::QRect_Height(place.as_ptr())));
+            let picture: KdeQtOwned<sys::QPixmap> = KdeQtOwned::from_raw(sys::QWidget_Grab1(sys::QAbstractScrollArea_Viewport(view.cast()), part.as_ptr()));
+            Ok(sys::QPixmap_Save(picture.as_ptr(), lent(&file.to_string_lossy())))
+        }
     }
 
     /// Scrolls sideways by as little as brings what is in this cell into view, its icon and its text. If that is wider than the view, its
@@ -380,14 +400,28 @@ where
     Ok(unsafe { measures_of_its_font(view.raw(ui)?.as_ptr().cast()) })
 }
 
-/// What `QCommonStyle` leaves free at both sides of a text in a cell (`QCommonStylePrivate::viewItemDrawText`).
-fn margins<H>(ui: KdeUiThread, view: &H) -> Result<i32, KdeQtObjectGone>
+/// `style()->sizeFromContents(CT_ItemViewItem, …).width()` of a cell with this text and nothing else in it, in the view's font.
+///
+/// The option says of no place among the columns where the cell is, and Breeze then allows for the widest margins that it has in any.
+fn width_the_style_wants<H>(ui: KdeUiThread, view: &H, text: &str) -> Result<i32, KdeQtObjectGone>
 where
     H: KdeQtHandle<Class = sys::QTreeView> + ?Sized,
 {
-    let view: *const sys::QWidget = view.raw(ui)?.as_ptr().cast();
-    // SAFETY: alive, on its thread, and has a style. Without an option the style gives what holds for all.
-    Ok(2 * (unsafe { sys::QStyle_PixelMetric(sys::QWidget_Style(view), sys::QSTYLE_PIXELMETRIC_PM_FOCUSFRAMEHMARGIN as c_int, std::ptr::null(), view) } + 1))
+    const OF_A_CELL: c_int = sys::QSTYLE_CONTENTSTYPE_CT_ITEMVIEWITEM as c_int;
+    const HAS_TEXT: c_int = sys::QSTYLEOPTIONVIEWITEM_VIEWITEMFEATURE_HASDISPLAY as c_int;
+    let view = view.raw(ui)?.as_ptr();
+    // SAFETY: the view is alive, on its thread, has a style and starts with its QWidget (upcasts.rs), as the option does with its QStyleOption. The
+    // text is copied; the option and both sizes are values for us to delete, and alive for the calls that read them.
+    unsafe {
+        sys::QWidget_EnsurePolished(view.cast());
+        let option: KdeQtOwned<sys::QStyleOptionViewItem> = KdeQtOwned::from_raw(sys::QStyleOptionViewItem_New());
+        sys::QTreeView_InitViewItemOption(view, option.as_ptr());
+        sys::QStyleOptionViewItem_SetFeatures(option.as_ptr(), HAS_TEXT);
+        sys::QStyleOptionViewItem_SetText(option.as_ptr(), lent(text));
+        let none: KdeQtOwned<sys::QSize> = KdeQtOwned::from_raw(sys::QSize_New3());
+        let wanted: KdeQtOwned<sys::QSize> = KdeQtOwned::from_raw(sys::QStyle_SizeFromContents(sys::QWidget_Style(view.cast()), OF_A_CELL, option.as_ptr().cast(), none.as_ptr(), view.cast()));
+        Ok(sys::QSize_Width(wanted.as_ptr()))
+    }
 }
 
 /// `sizeHintForIndex(index).width()`: what the delegate asks for, without the indentation.

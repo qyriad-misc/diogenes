@@ -156,6 +156,8 @@ qt_classes! {
     KGuiItem, delete_value KGuiItem_Delete;
     QPixmap, delete_value QPixmap_Delete;
     QSize, delete_value QSize_Delete;
+    QStyleOption;
+    QStyleOptionViewItem, delete_value QStyleOptionViewItem_Delete;
     KAboutLicense, delete_value KAboutLicense_Delete;
     KPageDialog;
     KConfigDialog;

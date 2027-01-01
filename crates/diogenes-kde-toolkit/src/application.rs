@@ -277,6 +277,14 @@ impl KdeApplication {
         }
     }
 
+    /// `QApplication::setStyle(name)`. Says whether there is such a style.
+    ///
+    /// For tests: of what one style does with the room that it is given, on a desktop where another is set.
+    pub fn set_style(_ui: KdeUiThread, name: &str) -> bool {
+        // SAFETY: a static function that needs the application object, which keeps the style; the name is read during the call.
+        !unsafe { sys::QApplication_SetStyle2(lent(name)) }.is_null()
+    }
+
     /// `QGuiApplication::setLayoutDirection(Qt::RightToLeft)`, or from left to right.
     ///
     /// For tests: there is no translation yet into a language that is read so.

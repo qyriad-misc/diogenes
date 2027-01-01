@@ -21,9 +21,12 @@ fn main() {}
 #[cfg(target_os = "linux")]
 mod linux {
     use std::process::ExitCode;
+    use std::rc::Rc;
     use std::time::{Duration, Instant};
 
-    use diogenes_kde_toolkit::{KdeApplication, KdeRowId, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, qt};
+    use diogenes_kde_toolkit::{
+        KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace, KdeTextElideMode, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, new_tree_view, qt,
+    };
     use diogenes_plan::kde::{KdeColumnWidth, KdeOutwardArrowOnOpenFolder, KdePartRealisation, KdePlan, KdeRowsLookedAt, KdeTreeViewPlan};
     use diogenes_plan::{KeptColumn, has_a_widest_text};
     use diogenes_realise_kde::collection::{KdeCellFormat, KdeCollectionAdapter};
@@ -48,6 +51,7 @@ mod linux {
 
     const CASES: &[(&str, Case)] = &[
         ("a value has a widest text exactly if a plan may ask for it", (AS_THE_RULES, a_value_has_a_widest_text_exactly_if_a_plan_may_ask)),
+        ("every widest text is painted whole in the column that is planned for it", (AS_THE_RULES, every_widest_text_is_painted_whole)),
         ("a column of values without one is as wide as its title", (its_kind_as_wide_as_a_text_that_there_is_not, a_plan_that_c22_refuses_gets_a_title)),
         ("a plan can have fewer rows looked at", (only_two_hundred_rows, a_plan_can_look_at_fewer_rows)),
         ("the names are whole, and the others as wide as what they hold", (AS_THE_RULES, the_names_are_whole)),
@@ -250,6 +254,82 @@ mod linux {
         ExitCode::SUCCESS
     }
 
+    /// Texts in three columns, for what Breeze leaves free beside one depends on whether its column is the first, the last or between others.
+    #[derive(Debug)]
+    struct Texts(Vec<String>);
+
+    impl KdeItemModelSource for Texts {
+        fn row_count(&self, parent: KdeRowId) -> usize {
+            if parent == KdeRowId::ROOT { self.0.len() } else { 0 }
+        }
+
+        fn column_count(&self) -> usize {
+            3
+        }
+
+        fn row_at(&self, _parent: KdeRowId, row: usize) -> Option<KdeRowId> {
+            (row < self.0.len()).then_some(KdeRowId(row + 1))
+        }
+
+        fn place_of(&self, row: KdeRowId) -> Option<KdeRowPlace> {
+            Some(KdeRowPlace { parent: KdeRowId::ROOT, row: row.0.checked_sub(1)? })
+        }
+
+        fn cell(&self, row: KdeRowId, _column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
+            match role {
+                qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(self.0[row.0 - 1].clone()),
+                qt::QT_ITEMDATAROLE_TEXTALIGNMENTROLE => KdeCellValue::Integer((qt::QT_ALIGNMENTFLAG_ALIGNRIGHT | qt::QT_ALIGNMENTFLAG_ALIGNVCENTER) as i32),
+                _ => KdeCellValue::Unset,
+            }
+        }
+
+        fn heading(&self, _column: usize, _role: qt::Qt__ItemDataRole) -> KdeCellValue {
+            KdeCellValue::Unset
+        }
+    }
+
+    /// 0074 section 4. It is looked at what is painted: Breeze cuts a text by a rule of its own, and a width that was right by our sums was not.
+    fn every_widest_text_is_painted_whole(archive: Archive) -> ExitCode {
+        let ui = archive.ui;
+        assert!(KdeApplication::set_style(ui, "breeze"), "the dev shell has KDE's own style");
+        let format = KdeCellFormat::new(ui);
+        let pictures = std::env::temp_dir().join(format!("diogenes-widest-texts-{}", std::process::id()));
+        std::fs::create_dir_all(&pictures).unwrap();
+        let mut cut = Vec::new();
+        for points in [10, 14] {
+            KdeApplication::set_font_size(ui, points);
+            settle(ui);
+            for value in [CellValueType::ByteCount, CellValueType::Timestamp, CellValueType::Ratio, CellValueType::Flag] {
+                let texts = format.widest_samples(value).unwrap();
+                let model = KdeItemModel::new_flat(ui, Rc::new(Texts(texts.clone())));
+                let view = new_tree_view(ui);
+                view.set_root_is_decorated(ui, false).unwrap();
+                view.set_text_elide(ui, KdeTextElideMode::Middle).unwrap();
+                view.set_last_column_stretches(ui, false).unwrap();
+                view.set_model(ui, &model).unwrap();
+                view.resize(ui, 1500, 400).unwrap();
+                let planned = view.width_of_widest_text(ui, &texts).unwrap();
+                let painted = |nth: usize, column: usize, file: &str| {
+                    let (row, file) = (KdeRowId(nth + 1), pictures.join(file));
+                    view.scroll_to_row(ui, &model, row).unwrap();
+                    assert!(view.save_picture_of_cell(ui, &model, row, column, planned, &file).unwrap(), "{}", file.display());
+                    std::fs::read(file).unwrap()
+                };
+                for (nth, text) in texts.iter().enumerate() {
+                    (0..3).for_each(|column| view.set_column_width(ui, column, planned).unwrap());
+                    let in_what_is_planned = [0, 1, 2].map(|column| painted(nth, column, "planned.png"));
+                    (0..3).for_each(|column| view.set_column_width(ui, column, planned + 100).unwrap());
+                    let with_room_to_spare = [0, 1, 2].map(|column| painted(nth, column, "with-room.png"));
+                    let differs = (0..3).filter(|column| in_what_is_planned[*column] != with_room_to_spare[*column]);
+                    cut.extend(differs.map(|column| format!("“{text}” of {value:?} in column {column} at {points} points, {planned} wide")));
+                }
+            }
+        }
+        std::fs::remove_dir_all(&pictures).unwrap();
+        assert!(cut.is_empty(), "{} are painted otherwise than where there is room to spare:\n{}", cut.len(), cut.join("\n"));
+        ExitCode::SUCCESS
+    }
+
     fn its_kind_as_wide_as_a_text_that_there_is_not(plan: &mut KdePlan) {
         let kind = list_plan(plan).columns.to_mut().iter_mut().find(|column| column.column == ColumnId("kind")).unwrap();
         (kind.width, kind.initially_visible) = (KdeColumnWidth::WidestOfFormat, true);
@@ -294,6 +374,8 @@ mod linux {
         let list = archive.list_shown();
         let widest = KdeCellFormat::new(ui).widest_samples(CellValueType::ByteCount).unwrap();
         assert_eq!(others[0], list.view().width_of_widest_text(ui, &widest).unwrap().max(list.view().width_of_title(ui, SIZE).unwrap()));
+        let widest = KdeCellFormat::new(ui).widest_samples(CellValueType::Timestamp).unwrap();
+        assert_eq!(others[1], list.view().width_of_widest_text(ui, &widest).unwrap().max(list.view().width_of_title(ui, MODIFIED).unwrap()));
         ExitCode::SUCCESS
     }
 

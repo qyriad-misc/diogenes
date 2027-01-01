@@ -117,4 +117,5 @@ primary_base_chains! {
     QAccessibleTableModelChangeEvent => QAccessibleEvent;
     QKeyEvent => QInputEvent => QEvent;
     KConfig => KConfigBase;
+    QStyleOptionViewItem => QStyleOption;
 }

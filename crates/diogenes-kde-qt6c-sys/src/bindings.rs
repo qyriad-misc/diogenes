@@ -11162,6 +11162,16 @@ pub struct QStyleHintReturn {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleHintReturnMask {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleHintReturnVariant {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStyleHints {
     _unused: [u8; 0],
 }
@@ -11177,6 +11187,11 @@ pub struct QStyleOptionButton {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleOptionComboBox {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStyleOptionComplex {
     _unused: [u8; 0],
 }
@@ -11187,7 +11202,17 @@ pub struct QStyleOptionDockWidget {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleOptionFocusRect {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStyleOptionFrame {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionGraphicsItem {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -11202,7 +11227,37 @@ pub struct QStyleOptionHeader {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleOptionHeaderV2 {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStyleOptionMenuItem {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionProgressBar {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionRubberBand {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionSizeGrip {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionSlider {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionSpinBox {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -11212,7 +11267,27 @@ pub struct QStyleOptionTab {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleOptionTabBarBase {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStyleOptionTabWidgetFrame {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionTitleBar {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionToolBar {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionToolBox {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -11557,100 +11632,38 @@ pub const KIO_RENAMEDIALOG_RESULT_RESULT_OVERWRITEWHENOLDER: KIO__RenameDialog_R
 pub const KIO_RENAMEDIALOG_RESULT_RESULT_REPLACEINVALIDCHARS: KIO__RenameDialog_Result = 11;
 pub const KIO_RENAMEDIALOG_RESULT_RESULT_REPLACEALLINVALIDCHARS: KIO__RenameDialog_Result = 12;
 pub type KIO__RenameDialog_Result = ::std::os::raw::c_uint;
-pub const QSTYLE_PIXELMETRIC_PM_BUTTONMARGIN: QStyle__PixelMetric = 0;
-pub const QSTYLE_PIXELMETRIC_PM_BUTTONDEFAULTINDICATOR: QStyle__PixelMetric = 1;
-pub const QSTYLE_PIXELMETRIC_PM_MENUBUTTONINDICATOR: QStyle__PixelMetric = 2;
-pub const QSTYLE_PIXELMETRIC_PM_BUTTONSHIFTHORIZONTAL: QStyle__PixelMetric = 3;
-pub const QSTYLE_PIXELMETRIC_PM_BUTTONSHIFTVERTICAL: QStyle__PixelMetric = 4;
-pub const QSTYLE_PIXELMETRIC_PM_DEFAULTFRAMEWIDTH: QStyle__PixelMetric = 5;
-pub const QSTYLE_PIXELMETRIC_PM_SPINBOXFRAMEWIDTH: QStyle__PixelMetric = 6;
-pub const QSTYLE_PIXELMETRIC_PM_COMBOBOXFRAMEWIDTH: QStyle__PixelMetric = 7;
-pub const QSTYLE_PIXELMETRIC_PM_MAXIMUMDRAGDISTANCE: QStyle__PixelMetric = 8;
-pub const QSTYLE_PIXELMETRIC_PM_SCROLLBAREXTENT: QStyle__PixelMetric = 9;
-pub const QSTYLE_PIXELMETRIC_PM_SCROLLBARSLIDERMIN: QStyle__PixelMetric = 10;
-pub const QSTYLE_PIXELMETRIC_PM_SLIDERTHICKNESS: QStyle__PixelMetric = 11;
-pub const QSTYLE_PIXELMETRIC_PM_SLIDERCONTROLTHICKNESS: QStyle__PixelMetric = 12;
-pub const QSTYLE_PIXELMETRIC_PM_SLIDERLENGTH: QStyle__PixelMetric = 13;
-pub const QSTYLE_PIXELMETRIC_PM_SLIDERTICKMARKOFFSET: QStyle__PixelMetric = 14;
-pub const QSTYLE_PIXELMETRIC_PM_SLIDERSPACEAVAILABLE: QStyle__PixelMetric = 15;
-pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETSEPARATOREXTENT: QStyle__PixelMetric = 16;
-pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETHANDLEEXTENT: QStyle__PixelMetric = 17;
-pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETFRAMEWIDTH: QStyle__PixelMetric = 18;
-pub const QSTYLE_PIXELMETRIC_PM_TABBARTABOVERLAP: QStyle__PixelMetric = 19;
-pub const QSTYLE_PIXELMETRIC_PM_TABBARTABHSPACE: QStyle__PixelMetric = 20;
-pub const QSTYLE_PIXELMETRIC_PM_TABBARTABVSPACE: QStyle__PixelMetric = 21;
-pub const QSTYLE_PIXELMETRIC_PM_TABBARBASEHEIGHT: QStyle__PixelMetric = 22;
-pub const QSTYLE_PIXELMETRIC_PM_TABBARBASEOVERLAP: QStyle__PixelMetric = 23;
-pub const QSTYLE_PIXELMETRIC_PM_PROGRESSBARCHUNKWIDTH: QStyle__PixelMetric = 24;
-pub const QSTYLE_PIXELMETRIC_PM_SPLITTERWIDTH: QStyle__PixelMetric = 25;
-pub const QSTYLE_PIXELMETRIC_PM_TITLEBARHEIGHT: QStyle__PixelMetric = 26;
-pub const QSTYLE_PIXELMETRIC_PM_MENUSCROLLERHEIGHT: QStyle__PixelMetric = 27;
-pub const QSTYLE_PIXELMETRIC_PM_MENUHMARGIN: QStyle__PixelMetric = 28;
-pub const QSTYLE_PIXELMETRIC_PM_MENUVMARGIN: QStyle__PixelMetric = 29;
-pub const QSTYLE_PIXELMETRIC_PM_MENUPANELWIDTH: QStyle__PixelMetric = 30;
-pub const QSTYLE_PIXELMETRIC_PM_MENUTEAROFFHEIGHT: QStyle__PixelMetric = 31;
-pub const QSTYLE_PIXELMETRIC_PM_MENUDESKTOPFRAMEWIDTH: QStyle__PixelMetric = 32;
-pub const QSTYLE_PIXELMETRIC_PM_MENUBARPANELWIDTH: QStyle__PixelMetric = 33;
-pub const QSTYLE_PIXELMETRIC_PM_MENUBARITEMSPACING: QStyle__PixelMetric = 34;
-pub const QSTYLE_PIXELMETRIC_PM_MENUBARVMARGIN: QStyle__PixelMetric = 35;
-pub const QSTYLE_PIXELMETRIC_PM_MENUBARHMARGIN: QStyle__PixelMetric = 36;
-pub const QSTYLE_PIXELMETRIC_PM_INDICATORWIDTH: QStyle__PixelMetric = 37;
-pub const QSTYLE_PIXELMETRIC_PM_INDICATORHEIGHT: QStyle__PixelMetric = 38;
-pub const QSTYLE_PIXELMETRIC_PM_EXCLUSIVEINDICATORWIDTH: QStyle__PixelMetric = 39;
-pub const QSTYLE_PIXELMETRIC_PM_EXCLUSIVEINDICATORHEIGHT: QStyle__PixelMetric = 40;
-pub const QSTYLE_PIXELMETRIC_PM_MDISUBWINDOWFRAMEWIDTH: QStyle__PixelMetric = 44;
-pub const QSTYLE_PIXELMETRIC_PM_MDISUBWINDOWMINIMIZEDWIDTH: QStyle__PixelMetric = 45;
-pub const QSTYLE_PIXELMETRIC_PM_HEADERMARGIN: QStyle__PixelMetric = 46;
-pub const QSTYLE_PIXELMETRIC_PM_HEADERMARKSIZE: QStyle__PixelMetric = 47;
-pub const QSTYLE_PIXELMETRIC_PM_HEADERGRIPMARGIN: QStyle__PixelMetric = 48;
-pub const QSTYLE_PIXELMETRIC_PM_TABBARTABSHIFTHORIZONTAL: QStyle__PixelMetric = 49;
-pub const QSTYLE_PIXELMETRIC_PM_TABBARTABSHIFTVERTICAL: QStyle__PixelMetric = 50;
-pub const QSTYLE_PIXELMETRIC_PM_TABBARSCROLLBUTTONWIDTH: QStyle__PixelMetric = 51;
-pub const QSTYLE_PIXELMETRIC_PM_TOOLBARFRAMEWIDTH: QStyle__PixelMetric = 52;
-pub const QSTYLE_PIXELMETRIC_PM_TOOLBARHANDLEEXTENT: QStyle__PixelMetric = 53;
-pub const QSTYLE_PIXELMETRIC_PM_TOOLBARITEMSPACING: QStyle__PixelMetric = 54;
-pub const QSTYLE_PIXELMETRIC_PM_TOOLBARITEMMARGIN: QStyle__PixelMetric = 55;
-pub const QSTYLE_PIXELMETRIC_PM_TOOLBARSEPARATOREXTENT: QStyle__PixelMetric = 56;
-pub const QSTYLE_PIXELMETRIC_PM_TOOLBAREXTENSIONEXTENT: QStyle__PixelMetric = 57;
-pub const QSTYLE_PIXELMETRIC_PM_SPINBOXSLIDERHEIGHT: QStyle__PixelMetric = 58;
-pub const QSTYLE_PIXELMETRIC_PM_TOOLBARICONSIZE: QStyle__PixelMetric = 59;
-pub const QSTYLE_PIXELMETRIC_PM_LISTVIEWICONSIZE: QStyle__PixelMetric = 60;
-pub const QSTYLE_PIXELMETRIC_PM_ICONVIEWICONSIZE: QStyle__PixelMetric = 61;
-pub const QSTYLE_PIXELMETRIC_PM_SMALLICONSIZE: QStyle__PixelMetric = 62;
-pub const QSTYLE_PIXELMETRIC_PM_LARGEICONSIZE: QStyle__PixelMetric = 63;
-pub const QSTYLE_PIXELMETRIC_PM_FOCUSFRAMEVMARGIN: QStyle__PixelMetric = 64;
-pub const QSTYLE_PIXELMETRIC_PM_FOCUSFRAMEHMARGIN: QStyle__PixelMetric = 65;
-pub const QSTYLE_PIXELMETRIC_PM_TOOLTIPLABELFRAMEWIDTH: QStyle__PixelMetric = 66;
-pub const QSTYLE_PIXELMETRIC_PM_CHECKBOXLABELSPACING: QStyle__PixelMetric = 67;
-pub const QSTYLE_PIXELMETRIC_PM_TABBARICONSIZE: QStyle__PixelMetric = 68;
-pub const QSTYLE_PIXELMETRIC_PM_SIZEGRIPSIZE: QStyle__PixelMetric = 69;
-pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETTITLEMARGIN: QStyle__PixelMetric = 70;
-pub const QSTYLE_PIXELMETRIC_PM_MESSAGEBOXICONSIZE: QStyle__PixelMetric = 71;
-pub const QSTYLE_PIXELMETRIC_PM_BUTTONICONSIZE: QStyle__PixelMetric = 72;
-pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETTITLEBARBUTTONMARGIN: QStyle__PixelMetric = 73;
-pub const QSTYLE_PIXELMETRIC_PM_RADIOBUTTONLABELSPACING: QStyle__PixelMetric = 74;
-pub const QSTYLE_PIXELMETRIC_PM_LAYOUTLEFTMARGIN: QStyle__PixelMetric = 75;
-pub const QSTYLE_PIXELMETRIC_PM_LAYOUTTOPMARGIN: QStyle__PixelMetric = 76;
-pub const QSTYLE_PIXELMETRIC_PM_LAYOUTRIGHTMARGIN: QStyle__PixelMetric = 77;
-pub const QSTYLE_PIXELMETRIC_PM_LAYOUTBOTTOMMARGIN: QStyle__PixelMetric = 78;
-pub const QSTYLE_PIXELMETRIC_PM_LAYOUTHORIZONTALSPACING: QStyle__PixelMetric = 79;
-pub const QSTYLE_PIXELMETRIC_PM_LAYOUTVERTICALSPACING: QStyle__PixelMetric = 80;
-pub const QSTYLE_PIXELMETRIC_PM_TABBAR_SCROLLBUTTONOVERLAP: QStyle__PixelMetric = 81;
-pub const QSTYLE_PIXELMETRIC_PM_TEXTCURSORWIDTH: QStyle__PixelMetric = 82;
-pub const QSTYLE_PIXELMETRIC_PM_TABCLOSEINDICATORWIDTH: QStyle__PixelMetric = 83;
-pub const QSTYLE_PIXELMETRIC_PM_TABCLOSEINDICATORHEIGHT: QStyle__PixelMetric = 84;
-pub const QSTYLE_PIXELMETRIC_PM_SCROLLVIEW_SCROLLBARSPACING: QStyle__PixelMetric = 85;
-pub const QSTYLE_PIXELMETRIC_PM_SCROLLVIEW_SCROLLBAROVERLAP: QStyle__PixelMetric = 86;
-pub const QSTYLE_PIXELMETRIC_PM_SUBMENUOVERLAP: QStyle__PixelMetric = 87;
-pub const QSTYLE_PIXELMETRIC_PM_TREEVIEWINDENTATION: QStyle__PixelMetric = 88;
-pub const QSTYLE_PIXELMETRIC_PM_HEADERDEFAULTSECTIONSIZEHORIZONTAL: QStyle__PixelMetric = 89;
-pub const QSTYLE_PIXELMETRIC_PM_HEADERDEFAULTSECTIONSIZEVERTICAL: QStyle__PixelMetric = 90;
-pub const QSTYLE_PIXELMETRIC_PM_TITLEBARBUTTONICONSIZE: QStyle__PixelMetric = 91;
-pub const QSTYLE_PIXELMETRIC_PM_TITLEBARBUTTONSIZE: QStyle__PixelMetric = 92;
-pub const QSTYLE_PIXELMETRIC_PM_LINEEDITICONSIZE: QStyle__PixelMetric = 93;
-pub const QSTYLE_PIXELMETRIC_PM_LINEEDITICONMARGIN: QStyle__PixelMetric = 94;
-pub const QSTYLE_PIXELMETRIC_PM_CUSTOMBASE: QStyle__PixelMetric = -268435456;
-pub type QStyle__PixelMetric = ::std::os::raw::c_int;
+pub const QSTYLE_CONTENTSTYPE_CT_PUSHBUTTON: QStyle__ContentsType = 0;
+pub const QSTYLE_CONTENTSTYPE_CT_CHECKBOX: QStyle__ContentsType = 1;
+pub const QSTYLE_CONTENTSTYPE_CT_RADIOBUTTON: QStyle__ContentsType = 2;
+pub const QSTYLE_CONTENTSTYPE_CT_TOOLBUTTON: QStyle__ContentsType = 3;
+pub const QSTYLE_CONTENTSTYPE_CT_COMBOBOX: QStyle__ContentsType = 4;
+pub const QSTYLE_CONTENTSTYPE_CT_SPLITTER: QStyle__ContentsType = 5;
+pub const QSTYLE_CONTENTSTYPE_CT_PROGRESSBAR: QStyle__ContentsType = 6;
+pub const QSTYLE_CONTENTSTYPE_CT_MENUITEM: QStyle__ContentsType = 7;
+pub const QSTYLE_CONTENTSTYPE_CT_MENUBARITEM: QStyle__ContentsType = 8;
+pub const QSTYLE_CONTENTSTYPE_CT_MENUBAR: QStyle__ContentsType = 9;
+pub const QSTYLE_CONTENTSTYPE_CT_MENU: QStyle__ContentsType = 10;
+pub const QSTYLE_CONTENTSTYPE_CT_TABBARTAB: QStyle__ContentsType = 11;
+pub const QSTYLE_CONTENTSTYPE_CT_SLIDER: QStyle__ContentsType = 12;
+pub const QSTYLE_CONTENTSTYPE_CT_SCROLLBAR: QStyle__ContentsType = 13;
+pub const QSTYLE_CONTENTSTYPE_CT_LINEEDIT: QStyle__ContentsType = 14;
+pub const QSTYLE_CONTENTSTYPE_CT_SPINBOX: QStyle__ContentsType = 15;
+pub const QSTYLE_CONTENTSTYPE_CT_SIZEGRIP: QStyle__ContentsType = 16;
+pub const QSTYLE_CONTENTSTYPE_CT_TABWIDGET: QStyle__ContentsType = 17;
+pub const QSTYLE_CONTENTSTYPE_CT_DIALOGBUTTONS: QStyle__ContentsType = 18;
+pub const QSTYLE_CONTENTSTYPE_CT_HEADERSECTION: QStyle__ContentsType = 19;
+pub const QSTYLE_CONTENTSTYPE_CT_GROUPBOX: QStyle__ContentsType = 20;
+pub const QSTYLE_CONTENTSTYPE_CT_MDICONTROLS: QStyle__ContentsType = 21;
+pub const QSTYLE_CONTENTSTYPE_CT_ITEMVIEWITEM: QStyle__ContentsType = 22;
+pub const QSTYLE_CONTENTSTYPE_CT_CUSTOMBASE: QStyle__ContentsType = -268435456;
+pub type QStyle__ContentsType = ::std::os::raw::c_int;
+pub const QSTYLEOPTIONVIEWITEM_VIEWITEMFEATURE_NONE: QStyleOptionViewItem__ViewItemFeature = 0;
+pub const QSTYLEOPTIONVIEWITEM_VIEWITEMFEATURE_WRAPTEXT: QStyleOptionViewItem__ViewItemFeature = 1;
+pub const QSTYLEOPTIONVIEWITEM_VIEWITEMFEATURE_ALTERNATE: QStyleOptionViewItem__ViewItemFeature = 2;
+pub const QSTYLEOPTIONVIEWITEM_VIEWITEMFEATURE_HASCHECKINDICATOR: QStyleOptionViewItem__ViewItemFeature = 4;
+pub const QSTYLEOPTIONVIEWITEM_VIEWITEMFEATURE_HASDISPLAY: QStyleOptionViewItem__ViewItemFeature = 8;
+pub const QSTYLEOPTIONVIEWITEM_VIEWITEMFEATURE_HASDECORATION: QStyleOptionViewItem__ViewItemFeature = 16;
+pub type QStyleOptionViewItem__ViewItemFeature = ::std::os::raw::c_uint;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct pair_qaccessibleinterface_int32_t {
@@ -31007,6 +31020,1241 @@ unsafe extern "C" {
         signal: *const QMetaMethod,
     ) -> bool;
     pub fn QStyle_Delete(self_: *mut QStyle);
+    pub fn QStyleOption_New() -> *mut QStyleOption;
+    pub fn QStyleOption_New2(other: *const QStyleOption) -> *mut QStyleOption;
+    pub fn QStyleOption_New3(version: ::std::os::raw::c_int) -> *mut QStyleOption;
+    pub fn QStyleOption_New4(
+        version: ::std::os::raw::c_int,
+        type_: ::std::os::raw::c_int,
+    ) -> *mut QStyleOption;
+    pub fn QStyleOption_Version(self_: *const QStyleOption) -> ::std::os::raw::c_int;
+    pub fn QStyleOption_SetVersion(
+        self_: *mut QStyleOption,
+        version: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOption_Type(self_: *const QStyleOption) -> ::std::os::raw::c_int;
+    pub fn QStyleOption_SetType(self_: *mut QStyleOption, type_: ::std::os::raw::c_int);
+    pub fn QStyleOption_State(self_: *const QStyleOption) -> ::std::os::raw::c_int;
+    pub fn QStyleOption_SetState(self_: *mut QStyleOption, state: ::std::os::raw::c_int);
+    pub fn QStyleOption_Direction(self_: *const QStyleOption) -> ::std::os::raw::c_int;
+    pub fn QStyleOption_SetDirection(
+        self_: *mut QStyleOption,
+        direction: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOption_Rect(self_: *const QStyleOption) -> *mut QRect;
+    pub fn QStyleOption_SetRect(self_: *mut QStyleOption, rect: *mut QRect);
+    pub fn QStyleOption_FontMetrics(self_: *const QStyleOption) -> *mut QFontMetrics;
+    pub fn QStyleOption_SetFontMetrics(
+        self_: *mut QStyleOption,
+        fontMetrics: *mut QFontMetrics,
+    );
+    pub fn QStyleOption_Palette(self_: *const QStyleOption) -> *mut QPalette;
+    pub fn QStyleOption_SetPalette(self_: *mut QStyleOption, palette: *mut QPalette);
+    pub fn QStyleOption_StyleObject(self_: *const QStyleOption) -> *mut QObject;
+    pub fn QStyleOption_SetStyleObject(
+        self_: *mut QStyleOption,
+        styleObject: *mut QObject,
+    );
+    pub fn QStyleOption_InitFrom(self_: *mut QStyleOption, w: *const QWidget);
+    pub fn QStyleOption_OperatorAssign(
+        self_: *mut QStyleOption,
+        other: *const QStyleOption,
+    );
+    pub fn QStyleOption_Delete(self_: *mut QStyleOption);
+    pub fn QStyleOptionFocusRect_New() -> *mut QStyleOptionFocusRect;
+    pub fn QStyleOptionFocusRect_New2(
+        other: *const QStyleOptionFocusRect,
+    ) -> *mut QStyleOptionFocusRect;
+    pub fn QStyleOptionFocusRect_BackgroundColor(
+        self_: *const QStyleOptionFocusRect,
+    ) -> *mut QColor;
+    pub fn QStyleOptionFocusRect_SetBackgroundColor(
+        self_: *mut QStyleOptionFocusRect,
+        backgroundColor: *mut QColor,
+    );
+    pub fn QStyleOptionFocusRect_OperatorAssign(
+        self_: *mut QStyleOptionFocusRect,
+        param1: *const QStyleOptionFocusRect,
+    );
+    pub fn QStyleOptionFocusRect_Delete(self_: *mut QStyleOptionFocusRect);
+    pub fn QStyleOptionFrame_New() -> *mut QStyleOptionFrame;
+    pub fn QStyleOptionFrame_New2(
+        other: *const QStyleOptionFrame,
+    ) -> *mut QStyleOptionFrame;
+    pub fn QStyleOptionFrame_LineWidth(
+        self_: *const QStyleOptionFrame,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionFrame_SetLineWidth(
+        self_: *mut QStyleOptionFrame,
+        lineWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionFrame_MidLineWidth(
+        self_: *const QStyleOptionFrame,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionFrame_SetMidLineWidth(
+        self_: *mut QStyleOptionFrame,
+        midLineWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionFrame_Features(
+        self_: *const QStyleOptionFrame,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionFrame_SetFeatures(
+        self_: *mut QStyleOptionFrame,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionFrame_FrameShape(
+        self_: *const QStyleOptionFrame,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionFrame_SetFrameShape(
+        self_: *mut QStyleOptionFrame,
+        frameShape: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionFrame_OperatorAssign(
+        self_: *mut QStyleOptionFrame,
+        param1: *const QStyleOptionFrame,
+    );
+    pub fn QStyleOptionFrame_Delete(self_: *mut QStyleOptionFrame);
+    pub fn QStyleOptionTabWidgetFrame_New() -> *mut QStyleOptionTabWidgetFrame;
+    pub fn QStyleOptionTabWidgetFrame_New2(
+        other: *const QStyleOptionTabWidgetFrame,
+    ) -> *mut QStyleOptionTabWidgetFrame;
+    pub fn QStyleOptionTabWidgetFrame_LineWidth(
+        self_: *const QStyleOptionTabWidgetFrame,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTabWidgetFrame_SetLineWidth(
+        self_: *mut QStyleOptionTabWidgetFrame,
+        lineWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTabWidgetFrame_MidLineWidth(
+        self_: *const QStyleOptionTabWidgetFrame,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTabWidgetFrame_SetMidLineWidth(
+        self_: *mut QStyleOptionTabWidgetFrame,
+        midLineWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTabWidgetFrame_Shape(
+        self_: *const QStyleOptionTabWidgetFrame,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTabWidgetFrame_SetShape(
+        self_: *mut QStyleOptionTabWidgetFrame,
+        shape: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTabWidgetFrame_TabBarSize(
+        self_: *const QStyleOptionTabWidgetFrame,
+    ) -> *mut QSize;
+    pub fn QStyleOptionTabWidgetFrame_SetTabBarSize(
+        self_: *mut QStyleOptionTabWidgetFrame,
+        tabBarSize: *mut QSize,
+    );
+    pub fn QStyleOptionTabWidgetFrame_RightCornerWidgetSize(
+        self_: *const QStyleOptionTabWidgetFrame,
+    ) -> *mut QSize;
+    pub fn QStyleOptionTabWidgetFrame_SetRightCornerWidgetSize(
+        self_: *mut QStyleOptionTabWidgetFrame,
+        rightCornerWidgetSize: *mut QSize,
+    );
+    pub fn QStyleOptionTabWidgetFrame_LeftCornerWidgetSize(
+        self_: *const QStyleOptionTabWidgetFrame,
+    ) -> *mut QSize;
+    pub fn QStyleOptionTabWidgetFrame_SetLeftCornerWidgetSize(
+        self_: *mut QStyleOptionTabWidgetFrame,
+        leftCornerWidgetSize: *mut QSize,
+    );
+    pub fn QStyleOptionTabWidgetFrame_TabBarRect(
+        self_: *const QStyleOptionTabWidgetFrame,
+    ) -> *mut QRect;
+    pub fn QStyleOptionTabWidgetFrame_SetTabBarRect(
+        self_: *mut QStyleOptionTabWidgetFrame,
+        tabBarRect: *mut QRect,
+    );
+    pub fn QStyleOptionTabWidgetFrame_SelectedTabRect(
+        self_: *const QStyleOptionTabWidgetFrame,
+    ) -> *mut QRect;
+    pub fn QStyleOptionTabWidgetFrame_SetSelectedTabRect(
+        self_: *mut QStyleOptionTabWidgetFrame,
+        selectedTabRect: *mut QRect,
+    );
+    pub fn QStyleOptionTabWidgetFrame_OperatorAssign(
+        self_: *mut QStyleOptionTabWidgetFrame,
+        param1: *const QStyleOptionTabWidgetFrame,
+    );
+    pub fn QStyleOptionTabWidgetFrame_Delete(self_: *mut QStyleOptionTabWidgetFrame);
+    pub fn QStyleOptionTabBarBase_New() -> *mut QStyleOptionTabBarBase;
+    pub fn QStyleOptionTabBarBase_New2(
+        other: *const QStyleOptionTabBarBase,
+    ) -> *mut QStyleOptionTabBarBase;
+    pub fn QStyleOptionTabBarBase_Shape(
+        self_: *const QStyleOptionTabBarBase,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTabBarBase_SetShape(
+        self_: *mut QStyleOptionTabBarBase,
+        shape: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTabBarBase_TabBarRect(
+        self_: *const QStyleOptionTabBarBase,
+    ) -> *mut QRect;
+    pub fn QStyleOptionTabBarBase_SetTabBarRect(
+        self_: *mut QStyleOptionTabBarBase,
+        tabBarRect: *mut QRect,
+    );
+    pub fn QStyleOptionTabBarBase_SelectedTabRect(
+        self_: *const QStyleOptionTabBarBase,
+    ) -> *mut QRect;
+    pub fn QStyleOptionTabBarBase_SetSelectedTabRect(
+        self_: *mut QStyleOptionTabBarBase,
+        selectedTabRect: *mut QRect,
+    );
+    pub fn QStyleOptionTabBarBase_DocumentMode(
+        self_: *const QStyleOptionTabBarBase,
+    ) -> bool;
+    pub fn QStyleOptionTabBarBase_SetDocumentMode(
+        self_: *mut QStyleOptionTabBarBase,
+        documentMode: bool,
+    );
+    pub fn QStyleOptionTabBarBase_OperatorAssign(
+        self_: *mut QStyleOptionTabBarBase,
+        param1: *const QStyleOptionTabBarBase,
+    );
+    pub fn QStyleOptionTabBarBase_Delete(self_: *mut QStyleOptionTabBarBase);
+    pub fn QStyleOptionHeader_New() -> *mut QStyleOptionHeader;
+    pub fn QStyleOptionHeader_New2(
+        other: *const QStyleOptionHeader,
+    ) -> *mut QStyleOptionHeader;
+    pub fn QStyleOptionHeader_Section(
+        self_: *const QStyleOptionHeader,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionHeader_SetSection(
+        self_: *mut QStyleOptionHeader,
+        section: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionHeader_Text(self_: *const QStyleOptionHeader) -> libqt_string;
+    pub fn QStyleOptionHeader_SetText(
+        self_: *mut QStyleOptionHeader,
+        text: libqt_string,
+    );
+    pub fn QStyleOptionHeader_TextAlignment(
+        self_: *const QStyleOptionHeader,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionHeader_SetTextAlignment(
+        self_: *mut QStyleOptionHeader,
+        textAlignment: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionHeader_Icon(self_: *const QStyleOptionHeader) -> *mut QIcon;
+    pub fn QStyleOptionHeader_SetIcon(self_: *mut QStyleOptionHeader, icon: *mut QIcon);
+    pub fn QStyleOptionHeader_IconAlignment(
+        self_: *const QStyleOptionHeader,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionHeader_SetIconAlignment(
+        self_: *mut QStyleOptionHeader,
+        iconAlignment: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionHeader_Position(
+        self_: *const QStyleOptionHeader,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionHeader_SetPosition(
+        self_: *mut QStyleOptionHeader,
+        position: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionHeader_SelectedPosition(
+        self_: *const QStyleOptionHeader,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionHeader_SetSelectedPosition(
+        self_: *mut QStyleOptionHeader,
+        selectedPosition: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionHeader_SortIndicator(
+        self_: *const QStyleOptionHeader,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionHeader_SetSortIndicator(
+        self_: *mut QStyleOptionHeader,
+        sortIndicator: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionHeader_Orientation(
+        self_: *const QStyleOptionHeader,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionHeader_SetOrientation(
+        self_: *mut QStyleOptionHeader,
+        orientation: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionHeader_OperatorAssign(
+        self_: *mut QStyleOptionHeader,
+        param1: *const QStyleOptionHeader,
+    );
+    pub fn QStyleOptionHeader_Delete(self_: *mut QStyleOptionHeader);
+    pub fn QStyleOptionHeaderV2_New() -> *mut QStyleOptionHeaderV2;
+    pub fn QStyleOptionHeaderV2_New2(
+        other: *const QStyleOptionHeaderV2,
+    ) -> *mut QStyleOptionHeaderV2;
+    pub fn QStyleOptionHeaderV2_OperatorAssign(
+        self_: *mut QStyleOptionHeaderV2,
+        param1: *const QStyleOptionHeaderV2,
+    );
+    pub fn QStyleOptionHeaderV2_TextElideMode(
+        self_: *const QStyleOptionHeaderV2,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionHeaderV2_SetTextElideMode(
+        self_: *mut QStyleOptionHeaderV2,
+        textElideMode: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionHeaderV2_IsSectionDragTarget(
+        self_: *const QStyleOptionHeaderV2,
+    ) -> bool;
+    pub fn QStyleOptionHeaderV2_SetIsSectionDragTarget(
+        self_: *mut QStyleOptionHeaderV2,
+        isSectionDragTarget: bool,
+    );
+    pub fn QStyleOptionHeaderV2_Unused(
+        self_: *const QStyleOptionHeaderV2,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionHeaderV2_SetUnused(
+        self_: *mut QStyleOptionHeaderV2,
+        unused: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionHeaderV2_Delete(self_: *mut QStyleOptionHeaderV2);
+    pub fn QStyleOptionButton_New() -> *mut QStyleOptionButton;
+    pub fn QStyleOptionButton_New2(
+        other: *const QStyleOptionButton,
+    ) -> *mut QStyleOptionButton;
+    pub fn QStyleOptionButton_Features(
+        self_: *const QStyleOptionButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionButton_SetFeatures(
+        self_: *mut QStyleOptionButton,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionButton_Text(self_: *const QStyleOptionButton) -> libqt_string;
+    pub fn QStyleOptionButton_SetText(
+        self_: *mut QStyleOptionButton,
+        text: libqt_string,
+    );
+    pub fn QStyleOptionButton_Icon(self_: *const QStyleOptionButton) -> *mut QIcon;
+    pub fn QStyleOptionButton_SetIcon(self_: *mut QStyleOptionButton, icon: *mut QIcon);
+    pub fn QStyleOptionButton_IconSize(self_: *const QStyleOptionButton) -> *mut QSize;
+    pub fn QStyleOptionButton_SetIconSize(
+        self_: *mut QStyleOptionButton,
+        iconSize: *mut QSize,
+    );
+    pub fn QStyleOptionButton_OperatorAssign(
+        self_: *mut QStyleOptionButton,
+        param1: *const QStyleOptionButton,
+    );
+    pub fn QStyleOptionButton_Delete(self_: *mut QStyleOptionButton);
+    pub fn QStyleOptionTab_New() -> *mut QStyleOptionTab;
+    pub fn QStyleOptionTab_New2(other: *const QStyleOptionTab) -> *mut QStyleOptionTab;
+    pub fn QStyleOptionTab_Shape(self_: *const QStyleOptionTab) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTab_SetShape(
+        self_: *mut QStyleOptionTab,
+        shape: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTab_Text(self_: *const QStyleOptionTab) -> libqt_string;
+    pub fn QStyleOptionTab_SetText(self_: *mut QStyleOptionTab, text: libqt_string);
+    pub fn QStyleOptionTab_Icon(self_: *const QStyleOptionTab) -> *mut QIcon;
+    pub fn QStyleOptionTab_SetIcon(self_: *mut QStyleOptionTab, icon: *mut QIcon);
+    pub fn QStyleOptionTab_Row(self_: *const QStyleOptionTab) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTab_SetRow(
+        self_: *mut QStyleOptionTab,
+        row: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTab_Position(
+        self_: *const QStyleOptionTab,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTab_SetPosition(
+        self_: *mut QStyleOptionTab,
+        position: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTab_SelectedPosition(
+        self_: *const QStyleOptionTab,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTab_SetSelectedPosition(
+        self_: *mut QStyleOptionTab,
+        selectedPosition: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTab_CornerWidgets(
+        self_: *const QStyleOptionTab,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTab_SetCornerWidgets(
+        self_: *mut QStyleOptionTab,
+        cornerWidgets: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTab_IconSize(self_: *const QStyleOptionTab) -> *mut QSize;
+    pub fn QStyleOptionTab_SetIconSize(
+        self_: *mut QStyleOptionTab,
+        iconSize: *mut QSize,
+    );
+    pub fn QStyleOptionTab_DocumentMode(self_: *const QStyleOptionTab) -> bool;
+    pub fn QStyleOptionTab_SetDocumentMode(
+        self_: *mut QStyleOptionTab,
+        documentMode: bool,
+    );
+    pub fn QStyleOptionTab_LeftButtonSize(self_: *const QStyleOptionTab) -> *mut QSize;
+    pub fn QStyleOptionTab_SetLeftButtonSize(
+        self_: *mut QStyleOptionTab,
+        leftButtonSize: *mut QSize,
+    );
+    pub fn QStyleOptionTab_RightButtonSize(self_: *const QStyleOptionTab) -> *mut QSize;
+    pub fn QStyleOptionTab_SetRightButtonSize(
+        self_: *mut QStyleOptionTab,
+        rightButtonSize: *mut QSize,
+    );
+    pub fn QStyleOptionTab_Features(
+        self_: *const QStyleOptionTab,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTab_SetFeatures(
+        self_: *mut QStyleOptionTab,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTab_TabIndex(
+        self_: *const QStyleOptionTab,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTab_SetTabIndex(
+        self_: *mut QStyleOptionTab,
+        tabIndex: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTab_OperatorAssign(
+        self_: *mut QStyleOptionTab,
+        param1: *const QStyleOptionTab,
+    );
+    pub fn QStyleOptionTab_Delete(self_: *mut QStyleOptionTab);
+    pub fn QStyleOptionToolBar_New() -> *mut QStyleOptionToolBar;
+    pub fn QStyleOptionToolBar_New2(
+        other: *const QStyleOptionToolBar,
+    ) -> *mut QStyleOptionToolBar;
+    pub fn QStyleOptionToolBar_PositionOfLine(
+        self_: *const QStyleOptionToolBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolBar_SetPositionOfLine(
+        self_: *mut QStyleOptionToolBar,
+        positionOfLine: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolBar_PositionWithinLine(
+        self_: *const QStyleOptionToolBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolBar_SetPositionWithinLine(
+        self_: *mut QStyleOptionToolBar,
+        positionWithinLine: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolBar_ToolBarArea(
+        self_: *const QStyleOptionToolBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolBar_SetToolBarArea(
+        self_: *mut QStyleOptionToolBar,
+        toolBarArea: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolBar_Features(
+        self_: *const QStyleOptionToolBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolBar_SetFeatures(
+        self_: *mut QStyleOptionToolBar,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolBar_LineWidth(
+        self_: *const QStyleOptionToolBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolBar_SetLineWidth(
+        self_: *mut QStyleOptionToolBar,
+        lineWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolBar_MidLineWidth(
+        self_: *const QStyleOptionToolBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolBar_SetMidLineWidth(
+        self_: *mut QStyleOptionToolBar,
+        midLineWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolBar_OperatorAssign(
+        self_: *mut QStyleOptionToolBar,
+        param1: *const QStyleOptionToolBar,
+    );
+    pub fn QStyleOptionToolBar_Delete(self_: *mut QStyleOptionToolBar);
+    pub fn QStyleOptionProgressBar_New() -> *mut QStyleOptionProgressBar;
+    pub fn QStyleOptionProgressBar_New2(
+        other: *const QStyleOptionProgressBar,
+    ) -> *mut QStyleOptionProgressBar;
+    pub fn QStyleOptionProgressBar_Minimum(
+        self_: *const QStyleOptionProgressBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionProgressBar_SetMinimum(
+        self_: *mut QStyleOptionProgressBar,
+        minimum: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionProgressBar_Maximum(
+        self_: *const QStyleOptionProgressBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionProgressBar_SetMaximum(
+        self_: *mut QStyleOptionProgressBar,
+        maximum: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionProgressBar_Progress(
+        self_: *const QStyleOptionProgressBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionProgressBar_SetProgress(
+        self_: *mut QStyleOptionProgressBar,
+        progress: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionProgressBar_Text(
+        self_: *const QStyleOptionProgressBar,
+    ) -> libqt_string;
+    pub fn QStyleOptionProgressBar_SetText(
+        self_: *mut QStyleOptionProgressBar,
+        text: libqt_string,
+    );
+    pub fn QStyleOptionProgressBar_TextAlignment(
+        self_: *const QStyleOptionProgressBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionProgressBar_SetTextAlignment(
+        self_: *mut QStyleOptionProgressBar,
+        textAlignment: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionProgressBar_TextVisible(
+        self_: *const QStyleOptionProgressBar,
+    ) -> bool;
+    pub fn QStyleOptionProgressBar_SetTextVisible(
+        self_: *mut QStyleOptionProgressBar,
+        textVisible: bool,
+    );
+    pub fn QStyleOptionProgressBar_InvertedAppearance(
+        self_: *const QStyleOptionProgressBar,
+    ) -> bool;
+    pub fn QStyleOptionProgressBar_SetInvertedAppearance(
+        self_: *mut QStyleOptionProgressBar,
+        invertedAppearance: bool,
+    );
+    pub fn QStyleOptionProgressBar_BottomToTop(
+        self_: *const QStyleOptionProgressBar,
+    ) -> bool;
+    pub fn QStyleOptionProgressBar_SetBottomToTop(
+        self_: *mut QStyleOptionProgressBar,
+        bottomToTop: bool,
+    );
+    pub fn QStyleOptionProgressBar_OperatorAssign(
+        self_: *mut QStyleOptionProgressBar,
+        param1: *const QStyleOptionProgressBar,
+    );
+    pub fn QStyleOptionProgressBar_Delete(self_: *mut QStyleOptionProgressBar);
+    pub fn QStyleOptionMenuItem_New() -> *mut QStyleOptionMenuItem;
+    pub fn QStyleOptionMenuItem_New2(
+        other: *const QStyleOptionMenuItem,
+    ) -> *mut QStyleOptionMenuItem;
+    pub fn QStyleOptionMenuItem_MenuItemType(
+        self_: *const QStyleOptionMenuItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionMenuItem_SetMenuItemType(
+        self_: *mut QStyleOptionMenuItem,
+        menuItemType: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionMenuItem_CheckType(
+        self_: *const QStyleOptionMenuItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionMenuItem_SetCheckType(
+        self_: *mut QStyleOptionMenuItem,
+        checkType: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionMenuItem_Checked(self_: *const QStyleOptionMenuItem) -> bool;
+    pub fn QStyleOptionMenuItem_SetChecked(
+        self_: *mut QStyleOptionMenuItem,
+        checked: bool,
+    );
+    pub fn QStyleOptionMenuItem_MenuHasCheckableItems(
+        self_: *const QStyleOptionMenuItem,
+    ) -> bool;
+    pub fn QStyleOptionMenuItem_SetMenuHasCheckableItems(
+        self_: *mut QStyleOptionMenuItem,
+        menuHasCheckableItems: bool,
+    );
+    pub fn QStyleOptionMenuItem_MenuRect(
+        self_: *const QStyleOptionMenuItem,
+    ) -> *mut QRect;
+    pub fn QStyleOptionMenuItem_SetMenuRect(
+        self_: *mut QStyleOptionMenuItem,
+        menuRect: *mut QRect,
+    );
+    pub fn QStyleOptionMenuItem_Text(self_: *const QStyleOptionMenuItem) -> libqt_string;
+    pub fn QStyleOptionMenuItem_SetText(
+        self_: *mut QStyleOptionMenuItem,
+        text: libqt_string,
+    );
+    pub fn QStyleOptionMenuItem_Icon(self_: *const QStyleOptionMenuItem) -> *mut QIcon;
+    pub fn QStyleOptionMenuItem_SetIcon(
+        self_: *mut QStyleOptionMenuItem,
+        icon: *mut QIcon,
+    );
+    pub fn QStyleOptionMenuItem_MaxIconWidth(
+        self_: *const QStyleOptionMenuItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionMenuItem_SetMaxIconWidth(
+        self_: *mut QStyleOptionMenuItem,
+        maxIconWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionMenuItem_ReservedShortcutWidth(
+        self_: *const QStyleOptionMenuItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionMenuItem_SetReservedShortcutWidth(
+        self_: *mut QStyleOptionMenuItem,
+        reservedShortcutWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionMenuItem_Font(self_: *const QStyleOptionMenuItem) -> *mut QFont;
+    pub fn QStyleOptionMenuItem_SetFont(
+        self_: *mut QStyleOptionMenuItem,
+        font: *mut QFont,
+    );
+    pub fn QStyleOptionMenuItem_OperatorAssign(
+        self_: *mut QStyleOptionMenuItem,
+        param1: *const QStyleOptionMenuItem,
+    );
+    pub fn QStyleOptionMenuItem_Delete(self_: *mut QStyleOptionMenuItem);
+    pub fn QStyleOptionDockWidget_New() -> *mut QStyleOptionDockWidget;
+    pub fn QStyleOptionDockWidget_New2(
+        other: *const QStyleOptionDockWidget,
+    ) -> *mut QStyleOptionDockWidget;
+    pub fn QStyleOptionDockWidget_Title(
+        self_: *const QStyleOptionDockWidget,
+    ) -> libqt_string;
+    pub fn QStyleOptionDockWidget_SetTitle(
+        self_: *mut QStyleOptionDockWidget,
+        title: libqt_string,
+    );
+    pub fn QStyleOptionDockWidget_Closable(self_: *const QStyleOptionDockWidget) -> bool;
+    pub fn QStyleOptionDockWidget_SetClosable(
+        self_: *mut QStyleOptionDockWidget,
+        closable: bool,
+    );
+    pub fn QStyleOptionDockWidget_Movable(self_: *const QStyleOptionDockWidget) -> bool;
+    pub fn QStyleOptionDockWidget_SetMovable(
+        self_: *mut QStyleOptionDockWidget,
+        movable: bool,
+    );
+    pub fn QStyleOptionDockWidget_Floatable(
+        self_: *const QStyleOptionDockWidget,
+    ) -> bool;
+    pub fn QStyleOptionDockWidget_SetFloatable(
+        self_: *mut QStyleOptionDockWidget,
+        floatable: bool,
+    );
+    pub fn QStyleOptionDockWidget_VerticalTitleBar(
+        self_: *const QStyleOptionDockWidget,
+    ) -> bool;
+    pub fn QStyleOptionDockWidget_SetVerticalTitleBar(
+        self_: *mut QStyleOptionDockWidget,
+        verticalTitleBar: bool,
+    );
+    pub fn QStyleOptionDockWidget_OperatorAssign(
+        self_: *mut QStyleOptionDockWidget,
+        param1: *const QStyleOptionDockWidget,
+    );
+    pub fn QStyleOptionDockWidget_Delete(self_: *mut QStyleOptionDockWidget);
+    pub fn QStyleOptionViewItem_New() -> *mut QStyleOptionViewItem;
+    pub fn QStyleOptionViewItem_New2(
+        other: *const QStyleOptionViewItem,
+    ) -> *mut QStyleOptionViewItem;
+    pub fn QStyleOptionViewItem_DisplayAlignment(
+        self_: *const QStyleOptionViewItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionViewItem_SetDisplayAlignment(
+        self_: *mut QStyleOptionViewItem,
+        displayAlignment: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionViewItem_DecorationAlignment(
+        self_: *const QStyleOptionViewItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionViewItem_SetDecorationAlignment(
+        self_: *mut QStyleOptionViewItem,
+        decorationAlignment: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionViewItem_TextElideMode(
+        self_: *const QStyleOptionViewItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionViewItem_SetTextElideMode(
+        self_: *mut QStyleOptionViewItem,
+        textElideMode: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionViewItem_DecorationPosition(
+        self_: *const QStyleOptionViewItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionViewItem_SetDecorationPosition(
+        self_: *mut QStyleOptionViewItem,
+        decorationPosition: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionViewItem_DecorationSize(
+        self_: *const QStyleOptionViewItem,
+    ) -> *mut QSize;
+    pub fn QStyleOptionViewItem_SetDecorationSize(
+        self_: *mut QStyleOptionViewItem,
+        decorationSize: *mut QSize,
+    );
+    pub fn QStyleOptionViewItem_Font(self_: *const QStyleOptionViewItem) -> *mut QFont;
+    pub fn QStyleOptionViewItem_SetFont(
+        self_: *mut QStyleOptionViewItem,
+        font: *mut QFont,
+    );
+    pub fn QStyleOptionViewItem_ShowDecorationSelected(
+        self_: *const QStyleOptionViewItem,
+    ) -> bool;
+    pub fn QStyleOptionViewItem_SetShowDecorationSelected(
+        self_: *mut QStyleOptionViewItem,
+        showDecorationSelected: bool,
+    );
+    pub fn QStyleOptionViewItem_Features(
+        self_: *const QStyleOptionViewItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionViewItem_SetFeatures(
+        self_: *mut QStyleOptionViewItem,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionViewItem_Locale(
+        self_: *const QStyleOptionViewItem,
+    ) -> *mut QLocale;
+    pub fn QStyleOptionViewItem_SetLocale(
+        self_: *mut QStyleOptionViewItem,
+        locale: *mut QLocale,
+    );
+    pub fn QStyleOptionViewItem_Widget(
+        self_: *const QStyleOptionViewItem,
+    ) -> *mut QWidget;
+    pub fn QStyleOptionViewItem_SetWidget(
+        self_: *mut QStyleOptionViewItem,
+        widget: *const QWidget,
+    );
+    pub fn QStyleOptionViewItem_Index(
+        self_: *const QStyleOptionViewItem,
+    ) -> *mut QModelIndex;
+    pub fn QStyleOptionViewItem_SetIndex(
+        self_: *mut QStyleOptionViewItem,
+        index: *mut QModelIndex,
+    );
+    pub fn QStyleOptionViewItem_CheckState(
+        self_: *const QStyleOptionViewItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionViewItem_SetCheckState(
+        self_: *mut QStyleOptionViewItem,
+        checkState: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionViewItem_Icon(self_: *const QStyleOptionViewItem) -> *mut QIcon;
+    pub fn QStyleOptionViewItem_SetIcon(
+        self_: *mut QStyleOptionViewItem,
+        icon: *mut QIcon,
+    );
+    pub fn QStyleOptionViewItem_Text(self_: *const QStyleOptionViewItem) -> libqt_string;
+    pub fn QStyleOptionViewItem_SetText(
+        self_: *mut QStyleOptionViewItem,
+        text: libqt_string,
+    );
+    pub fn QStyleOptionViewItem_ViewItemPosition(
+        self_: *const QStyleOptionViewItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionViewItem_SetViewItemPosition(
+        self_: *mut QStyleOptionViewItem,
+        viewItemPosition: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionViewItem_BackgroundBrush(
+        self_: *const QStyleOptionViewItem,
+    ) -> *mut QBrush;
+    pub fn QStyleOptionViewItem_SetBackgroundBrush(
+        self_: *mut QStyleOptionViewItem,
+        backgroundBrush: *mut QBrush,
+    );
+    pub fn QStyleOptionViewItem_OperatorAssign(
+        self_: *mut QStyleOptionViewItem,
+        param1: *const QStyleOptionViewItem,
+    );
+    pub fn QStyleOptionViewItem_Delete(self_: *mut QStyleOptionViewItem);
+    pub fn QStyleOptionToolBox_New() -> *mut QStyleOptionToolBox;
+    pub fn QStyleOptionToolBox_New2(
+        other: *const QStyleOptionToolBox,
+    ) -> *mut QStyleOptionToolBox;
+    pub fn QStyleOptionToolBox_Text(self_: *const QStyleOptionToolBox) -> libqt_string;
+    pub fn QStyleOptionToolBox_SetText(
+        self_: *mut QStyleOptionToolBox,
+        text: libqt_string,
+    );
+    pub fn QStyleOptionToolBox_Icon(self_: *const QStyleOptionToolBox) -> *mut QIcon;
+    pub fn QStyleOptionToolBox_SetIcon(
+        self_: *mut QStyleOptionToolBox,
+        icon: *mut QIcon,
+    );
+    pub fn QStyleOptionToolBox_Position(
+        self_: *const QStyleOptionToolBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolBox_SetPosition(
+        self_: *mut QStyleOptionToolBox,
+        position: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolBox_SelectedPosition(
+        self_: *const QStyleOptionToolBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolBox_SetSelectedPosition(
+        self_: *mut QStyleOptionToolBox,
+        selectedPosition: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolBox_OperatorAssign(
+        self_: *mut QStyleOptionToolBox,
+        param1: *const QStyleOptionToolBox,
+    );
+    pub fn QStyleOptionToolBox_Delete(self_: *mut QStyleOptionToolBox);
+    pub fn QStyleOptionRubberBand_New() -> *mut QStyleOptionRubberBand;
+    pub fn QStyleOptionRubberBand_New2(
+        other: *const QStyleOptionRubberBand,
+    ) -> *mut QStyleOptionRubberBand;
+    pub fn QStyleOptionRubberBand_Shape(
+        self_: *const QStyleOptionRubberBand,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionRubberBand_SetShape(
+        self_: *mut QStyleOptionRubberBand,
+        shape: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionRubberBand_Opaque(self_: *const QStyleOptionRubberBand) -> bool;
+    pub fn QStyleOptionRubberBand_SetOpaque(
+        self_: *mut QStyleOptionRubberBand,
+        opaque: bool,
+    );
+    pub fn QStyleOptionRubberBand_OperatorAssign(
+        self_: *mut QStyleOptionRubberBand,
+        param1: *const QStyleOptionRubberBand,
+    );
+    pub fn QStyleOptionRubberBand_Delete(self_: *mut QStyleOptionRubberBand);
+    pub fn QStyleOptionComplex_New() -> *mut QStyleOptionComplex;
+    pub fn QStyleOptionComplex_New2(
+        other: *const QStyleOptionComplex,
+    ) -> *mut QStyleOptionComplex;
+    pub fn QStyleOptionComplex_New3(
+        version: ::std::os::raw::c_int,
+    ) -> *mut QStyleOptionComplex;
+    pub fn QStyleOptionComplex_New4(
+        version: ::std::os::raw::c_int,
+        type_: ::std::os::raw::c_int,
+    ) -> *mut QStyleOptionComplex;
+    pub fn QStyleOptionComplex_SubControls(
+        self_: *const QStyleOptionComplex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionComplex_SetSubControls(
+        self_: *mut QStyleOptionComplex,
+        subControls: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionComplex_ActiveSubControls(
+        self_: *const QStyleOptionComplex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionComplex_SetActiveSubControls(
+        self_: *mut QStyleOptionComplex,
+        activeSubControls: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionComplex_OperatorAssign(
+        self_: *mut QStyleOptionComplex,
+        param1: *const QStyleOptionComplex,
+    );
+    pub fn QStyleOptionComplex_Delete(self_: *mut QStyleOptionComplex);
+    pub fn QStyleOptionSlider_New() -> *mut QStyleOptionSlider;
+    pub fn QStyleOptionSlider_New2(
+        other: *const QStyleOptionSlider,
+    ) -> *mut QStyleOptionSlider;
+    pub fn QStyleOptionSlider_Orientation(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetOrientation(
+        self_: *mut QStyleOptionSlider,
+        orientation: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_Minimum(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetMinimum(
+        self_: *mut QStyleOptionSlider,
+        minimum: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_Maximum(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetMaximum(
+        self_: *mut QStyleOptionSlider,
+        maximum: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_TickPosition(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetTickPosition(
+        self_: *mut QStyleOptionSlider,
+        tickPosition: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_TickInterval(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetTickInterval(
+        self_: *mut QStyleOptionSlider,
+        tickInterval: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_UpsideDown(self_: *const QStyleOptionSlider) -> bool;
+    pub fn QStyleOptionSlider_SetUpsideDown(
+        self_: *mut QStyleOptionSlider,
+        upsideDown: bool,
+    );
+    pub fn QStyleOptionSlider_SliderPosition(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetSliderPosition(
+        self_: *mut QStyleOptionSlider,
+        sliderPosition: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_SliderValue(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetSliderValue(
+        self_: *mut QStyleOptionSlider,
+        sliderValue: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_SingleStep(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetSingleStep(
+        self_: *mut QStyleOptionSlider,
+        singleStep: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_PageStep(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetPageStep(
+        self_: *mut QStyleOptionSlider,
+        pageStep: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_NotchTarget(self_: *const QStyleOptionSlider) -> f64;
+    pub fn QStyleOptionSlider_SetNotchTarget(
+        self_: *mut QStyleOptionSlider,
+        notchTarget: f64,
+    );
+    pub fn QStyleOptionSlider_DialWrapping(self_: *const QStyleOptionSlider) -> bool;
+    pub fn QStyleOptionSlider_SetDialWrapping(
+        self_: *mut QStyleOptionSlider,
+        dialWrapping: bool,
+    );
+    pub fn QStyleOptionSlider_KeyboardModifiers(
+        self_: *const QStyleOptionSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSlider_SetKeyboardModifiers(
+        self_: *mut QStyleOptionSlider,
+        keyboardModifiers: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSlider_OperatorAssign(
+        self_: *mut QStyleOptionSlider,
+        param1: *const QStyleOptionSlider,
+    );
+    pub fn QStyleOptionSlider_Delete(self_: *mut QStyleOptionSlider);
+    pub fn QStyleOptionSpinBox_New() -> *mut QStyleOptionSpinBox;
+    pub fn QStyleOptionSpinBox_New2(
+        other: *const QStyleOptionSpinBox,
+    ) -> *mut QStyleOptionSpinBox;
+    pub fn QStyleOptionSpinBox_ButtonSymbols(
+        self_: *const QStyleOptionSpinBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSpinBox_SetButtonSymbols(
+        self_: *mut QStyleOptionSpinBox,
+        buttonSymbols: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSpinBox_StepEnabled(
+        self_: *const QStyleOptionSpinBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSpinBox_SetStepEnabled(
+        self_: *mut QStyleOptionSpinBox,
+        stepEnabled: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSpinBox_Frame(self_: *const QStyleOptionSpinBox) -> bool;
+    pub fn QStyleOptionSpinBox_SetFrame(self_: *mut QStyleOptionSpinBox, frame: bool);
+    pub fn QStyleOptionSpinBox_OperatorAssign(
+        self_: *mut QStyleOptionSpinBox,
+        param1: *const QStyleOptionSpinBox,
+    );
+    pub fn QStyleOptionSpinBox_Delete(self_: *mut QStyleOptionSpinBox);
+    pub fn QStyleOptionToolButton_New() -> *mut QStyleOptionToolButton;
+    pub fn QStyleOptionToolButton_New2(
+        other: *const QStyleOptionToolButton,
+    ) -> *mut QStyleOptionToolButton;
+    pub fn QStyleOptionToolButton_Features(
+        self_: *const QStyleOptionToolButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolButton_SetFeatures(
+        self_: *mut QStyleOptionToolButton,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolButton_Icon(
+        self_: *const QStyleOptionToolButton,
+    ) -> *mut QIcon;
+    pub fn QStyleOptionToolButton_SetIcon(
+        self_: *mut QStyleOptionToolButton,
+        icon: *mut QIcon,
+    );
+    pub fn QStyleOptionToolButton_IconSize(
+        self_: *const QStyleOptionToolButton,
+    ) -> *mut QSize;
+    pub fn QStyleOptionToolButton_SetIconSize(
+        self_: *mut QStyleOptionToolButton,
+        iconSize: *mut QSize,
+    );
+    pub fn QStyleOptionToolButton_Text(
+        self_: *const QStyleOptionToolButton,
+    ) -> libqt_string;
+    pub fn QStyleOptionToolButton_SetText(
+        self_: *mut QStyleOptionToolButton,
+        text: libqt_string,
+    );
+    pub fn QStyleOptionToolButton_ArrowType(
+        self_: *const QStyleOptionToolButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolButton_SetArrowType(
+        self_: *mut QStyleOptionToolButton,
+        arrowType: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolButton_ToolButtonStyle(
+        self_: *const QStyleOptionToolButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionToolButton_SetToolButtonStyle(
+        self_: *mut QStyleOptionToolButton,
+        toolButtonStyle: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionToolButton_Pos(
+        self_: *const QStyleOptionToolButton,
+    ) -> *mut QPoint;
+    pub fn QStyleOptionToolButton_SetPos(
+        self_: *mut QStyleOptionToolButton,
+        pos: *mut QPoint,
+    );
+    pub fn QStyleOptionToolButton_Font(
+        self_: *const QStyleOptionToolButton,
+    ) -> *mut QFont;
+    pub fn QStyleOptionToolButton_SetFont(
+        self_: *mut QStyleOptionToolButton,
+        font: *mut QFont,
+    );
+    pub fn QStyleOptionToolButton_OperatorAssign(
+        self_: *mut QStyleOptionToolButton,
+        param1: *const QStyleOptionToolButton,
+    );
+    pub fn QStyleOptionToolButton_Delete(self_: *mut QStyleOptionToolButton);
+    pub fn QStyleOptionComboBox_New() -> *mut QStyleOptionComboBox;
+    pub fn QStyleOptionComboBox_New2(
+        other: *const QStyleOptionComboBox,
+    ) -> *mut QStyleOptionComboBox;
+    pub fn QStyleOptionComboBox_Editable(self_: *const QStyleOptionComboBox) -> bool;
+    pub fn QStyleOptionComboBox_SetEditable(
+        self_: *mut QStyleOptionComboBox,
+        editable: bool,
+    );
+    pub fn QStyleOptionComboBox_PopupRect(
+        self_: *const QStyleOptionComboBox,
+    ) -> *mut QRect;
+    pub fn QStyleOptionComboBox_SetPopupRect(
+        self_: *mut QStyleOptionComboBox,
+        popupRect: *mut QRect,
+    );
+    pub fn QStyleOptionComboBox_Frame(self_: *const QStyleOptionComboBox) -> bool;
+    pub fn QStyleOptionComboBox_SetFrame(self_: *mut QStyleOptionComboBox, frame: bool);
+    pub fn QStyleOptionComboBox_CurrentText(
+        self_: *const QStyleOptionComboBox,
+    ) -> libqt_string;
+    pub fn QStyleOptionComboBox_SetCurrentText(
+        self_: *mut QStyleOptionComboBox,
+        currentText: libqt_string,
+    );
+    pub fn QStyleOptionComboBox_CurrentIcon(
+        self_: *const QStyleOptionComboBox,
+    ) -> *mut QIcon;
+    pub fn QStyleOptionComboBox_SetCurrentIcon(
+        self_: *mut QStyleOptionComboBox,
+        currentIcon: *mut QIcon,
+    );
+    pub fn QStyleOptionComboBox_IconSize(
+        self_: *const QStyleOptionComboBox,
+    ) -> *mut QSize;
+    pub fn QStyleOptionComboBox_SetIconSize(
+        self_: *mut QStyleOptionComboBox,
+        iconSize: *mut QSize,
+    );
+    pub fn QStyleOptionComboBox_TextAlignment(
+        self_: *const QStyleOptionComboBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionComboBox_SetTextAlignment(
+        self_: *mut QStyleOptionComboBox,
+        textAlignment: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionComboBox_OperatorAssign(
+        self_: *mut QStyleOptionComboBox,
+        param1: *const QStyleOptionComboBox,
+    );
+    pub fn QStyleOptionComboBox_Delete(self_: *mut QStyleOptionComboBox);
+    pub fn QStyleOptionTitleBar_New() -> *mut QStyleOptionTitleBar;
+    pub fn QStyleOptionTitleBar_New2(
+        other: *const QStyleOptionTitleBar,
+    ) -> *mut QStyleOptionTitleBar;
+    pub fn QStyleOptionTitleBar_Text(self_: *const QStyleOptionTitleBar) -> libqt_string;
+    pub fn QStyleOptionTitleBar_SetText(
+        self_: *mut QStyleOptionTitleBar,
+        text: libqt_string,
+    );
+    pub fn QStyleOptionTitleBar_Icon(self_: *const QStyleOptionTitleBar) -> *mut QIcon;
+    pub fn QStyleOptionTitleBar_SetIcon(
+        self_: *mut QStyleOptionTitleBar,
+        icon: *mut QIcon,
+    );
+    pub fn QStyleOptionTitleBar_TitleBarState(
+        self_: *const QStyleOptionTitleBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTitleBar_SetTitleBarState(
+        self_: *mut QStyleOptionTitleBar,
+        titleBarState: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTitleBar_TitleBarFlags(
+        self_: *const QStyleOptionTitleBar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionTitleBar_SetTitleBarFlags(
+        self_: *mut QStyleOptionTitleBar,
+        titleBarFlags: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionTitleBar_OperatorAssign(
+        self_: *mut QStyleOptionTitleBar,
+        param1: *const QStyleOptionTitleBar,
+    );
+    pub fn QStyleOptionTitleBar_Delete(self_: *mut QStyleOptionTitleBar);
+    pub fn QStyleOptionGroupBox_New() -> *mut QStyleOptionGroupBox;
+    pub fn QStyleOptionGroupBox_New2(
+        other: *const QStyleOptionGroupBox,
+    ) -> *mut QStyleOptionGroupBox;
+    pub fn QStyleOptionGroupBox_Features(
+        self_: *const QStyleOptionGroupBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionGroupBox_SetFeatures(
+        self_: *mut QStyleOptionGroupBox,
+        features: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionGroupBox_Text(self_: *const QStyleOptionGroupBox) -> libqt_string;
+    pub fn QStyleOptionGroupBox_SetText(
+        self_: *mut QStyleOptionGroupBox,
+        text: libqt_string,
+    );
+    pub fn QStyleOptionGroupBox_TextAlignment(
+        self_: *const QStyleOptionGroupBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionGroupBox_SetTextAlignment(
+        self_: *mut QStyleOptionGroupBox,
+        textAlignment: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionGroupBox_TextColor(
+        self_: *const QStyleOptionGroupBox,
+    ) -> *mut QColor;
+    pub fn QStyleOptionGroupBox_SetTextColor(
+        self_: *mut QStyleOptionGroupBox,
+        textColor: *mut QColor,
+    );
+    pub fn QStyleOptionGroupBox_LineWidth(
+        self_: *const QStyleOptionGroupBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionGroupBox_SetLineWidth(
+        self_: *mut QStyleOptionGroupBox,
+        lineWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionGroupBox_MidLineWidth(
+        self_: *const QStyleOptionGroupBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionGroupBox_SetMidLineWidth(
+        self_: *mut QStyleOptionGroupBox,
+        midLineWidth: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionGroupBox_OperatorAssign(
+        self_: *mut QStyleOptionGroupBox,
+        param1: *const QStyleOptionGroupBox,
+    );
+    pub fn QStyleOptionGroupBox_Delete(self_: *mut QStyleOptionGroupBox);
+    pub fn QStyleOptionSizeGrip_New() -> *mut QStyleOptionSizeGrip;
+    pub fn QStyleOptionSizeGrip_New2(
+        other: *const QStyleOptionSizeGrip,
+    ) -> *mut QStyleOptionSizeGrip;
+    pub fn QStyleOptionSizeGrip_Corner(
+        self_: *const QStyleOptionSizeGrip,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleOptionSizeGrip_SetCorner(
+        self_: *mut QStyleOptionSizeGrip,
+        corner: ::std::os::raw::c_int,
+    );
+    pub fn QStyleOptionSizeGrip_OperatorAssign(
+        self_: *mut QStyleOptionSizeGrip,
+        param1: *const QStyleOptionSizeGrip,
+    );
+    pub fn QStyleOptionSizeGrip_Delete(self_: *mut QStyleOptionSizeGrip);
+    pub fn QStyleOptionGraphicsItem_New() -> *mut QStyleOptionGraphicsItem;
+    pub fn QStyleOptionGraphicsItem_New2(
+        other: *const QStyleOptionGraphicsItem,
+    ) -> *mut QStyleOptionGraphicsItem;
+    pub fn QStyleOptionGraphicsItem_ExposedRect(
+        self_: *const QStyleOptionGraphicsItem,
+    ) -> *mut QRectF;
+    pub fn QStyleOptionGraphicsItem_SetExposedRect(
+        self_: *mut QStyleOptionGraphicsItem,
+        exposedRect: *mut QRectF,
+    );
+    pub fn QStyleOptionGraphicsItem_OperatorAssign(
+        self_: *mut QStyleOptionGraphicsItem,
+        param1: *const QStyleOptionGraphicsItem,
+    );
+    pub fn QStyleOptionGraphicsItem_LevelOfDetailFromTransform(
+        worldTransform: *const QTransform,
+    ) -> f64;
+    pub fn QStyleOptionGraphicsItem_Delete(self_: *mut QStyleOptionGraphicsItem);
+    pub fn QStyleHintReturn_New() -> *mut QStyleHintReturn;
+    pub fn QStyleHintReturn_New2(
+        param1: *const QStyleHintReturn,
+    ) -> *mut QStyleHintReturn;
+    pub fn QStyleHintReturn_New3(
+        version: ::std::os::raw::c_int,
+    ) -> *mut QStyleHintReturn;
+    pub fn QStyleHintReturn_New4(
+        version: ::std::os::raw::c_int,
+        type_: ::std::os::raw::c_int,
+    ) -> *mut QStyleHintReturn;
+    pub fn QStyleHintReturn_Version(
+        self_: *const QStyleHintReturn,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleHintReturn_SetVersion(
+        self_: *mut QStyleHintReturn,
+        version: ::std::os::raw::c_int,
+    );
+    pub fn QStyleHintReturn_Type(
+        self_: *const QStyleHintReturn,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyleHintReturn_SetType(
+        self_: *mut QStyleHintReturn,
+        type_: ::std::os::raw::c_int,
+    );
+    pub fn QStyleHintReturn_OperatorAssign(
+        self_: *mut QStyleHintReturn,
+        param1: *const QStyleHintReturn,
+    );
+    pub fn QStyleHintReturn_Delete(self_: *mut QStyleHintReturn);
+    pub fn QStyleHintReturnMask_New() -> *mut QStyleHintReturnMask;
+    pub fn QStyleHintReturnMask_New2(
+        param1: *const QStyleHintReturnMask,
+    ) -> *mut QStyleHintReturnMask;
+    pub fn QStyleHintReturnMask_Region(
+        self_: *const QStyleHintReturnMask,
+    ) -> *mut QRegion;
+    pub fn QStyleHintReturnMask_SetRegion(
+        self_: *mut QStyleHintReturnMask,
+        region: *mut QRegion,
+    );
+    pub fn QStyleHintReturnMask_OperatorAssign(
+        self_: *mut QStyleHintReturnMask,
+        param1: *const QStyleHintReturnMask,
+    );
+    pub fn QStyleHintReturnMask_Delete(self_: *mut QStyleHintReturnMask);
+    pub fn QStyleHintReturnVariant_New() -> *mut QStyleHintReturnVariant;
+    pub fn QStyleHintReturnVariant_New2(
+        param1: *const QStyleHintReturnVariant,
+    ) -> *mut QStyleHintReturnVariant;
+    pub fn QStyleHintReturnVariant_Variant(
+        self_: *const QStyleHintReturnVariant,
+    ) -> *mut QVariant;
+    pub fn QStyleHintReturnVariant_SetVariant(
+        self_: *mut QStyleHintReturnVariant,
+        variant: *mut QVariant,
+    );
+    pub fn QStyleHintReturnVariant_OperatorAssign(
+        self_: *mut QStyleHintReturnVariant,
+        param1: *const QStyleHintReturnVariant,
+    );
+    pub fn QStyleHintReturnVariant_Delete(self_: *mut QStyleHintReturnVariant);
     pub fn QGraphicsEffect_New() -> *mut QGraphicsEffect;
     pub fn QGraphicsEffect_New2(parent: *mut QObject) -> *mut QGraphicsEffect;
     pub fn QGraphicsEffect_MetaObject(self_: *const QGraphicsEffect) -> *mut QMetaObject;

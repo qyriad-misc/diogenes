@@ -643,3 +643,29 @@ Qt 6.12.1. "Seen" is our own app in KWin with Breeze (`tools/headless-run --desk
 Whether Qt's authors know of `updateGeometries` in that place was not looked up. Older versions than 6.11.3 were not tried.
 
 *To falsify:* `cargo test -p diogenes-realise-kde --test names` ("a plan can leave the outward arrow to Qt" pins the first point; "while Qt shows how a folder closes nothing moves" the pictures); for Qt's own jump, any `QTreeView` with Breeze, a folder open that fills the list, the list at its beginning sideways and the folder at the top of the view: Left.
+
+## Why Breeze cuts a text that has room
+
+As of 2027-01-01, Breeze 6.8.4, Qt 6.12.1. Read, and then run with our own view in the dev shell.
+
+`QCommonStyle` leaves `PM_FocusFrameHMargin + 1` free at both sides of a text in a cell. Breeze wants more: 2 pixels of padding at each side, and up to 2
+of margin, by which place among the columns the cell has (`Helper::itemViewItemMargins`; one less at each side in a view with a frame). In a cell that is
+as wide as `sizeFromContents(CT_ItemViewItem)` says there is room for all of it.
+
+In a narrower one Breeze takes from its own part first, "so the inset itself cannot cause elision", as the source says
+([`Style::subElementRect`, `SE_ItemViewItemText`](https://invent.kde.org/plasma/breeze/-/blob/v6.8.4/kstyle/breezestyle.cpp#L1060)). How much the text can
+spare it asks `QFontMetrics::horizontalAdvance`, which is an `int` and rounds to the nearest pixel. Then `QCommonStyle` cuts a text whose
+`naturalTextWidth`, which is not rounded, is more than what is left
+([`calculateElidedText`](https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/styles/qcommonstyle.cpp#L838)). So a text of 60.3 pixels is left 60, and is
+cut, until the cell is so wide that Breeze has its whole part. A text of 59.8 is left 60 and is whole with any part of it.
+
+- That is why a text needs up to 5 pixels more than it takes, and why it goes by fractions of a pixel which one does: "1,023.9 KiB" was cut in a column
+  measured for "1,023.9 MiB", with 6 pixels beside it.
+- It is a fault of Breeze's: `QFontMetricsF` and rounding up would do what the comment says. Nothing was sent to KDE.
+- A view that gives a cell what the style asks for never meets it. `QAbstractItemView::sizeHintForIndex` does, so a column that is as wide as its contents
+  is right in every KDE program; a width that is worked out from `horizontalAdvance` and the margins of `QCommonStyle` is not.
+- **Whether a text is whole has to be seen from its ink.** Before Breeze cuts a right-aligned text it moves it, by as much of its part as the cell lacks.
+  A picture of the cell that changes does not say yet that something is missing.
+
+**To falsify:** have `width_of_widest_text` (`crates/diogenes-kde-toolkit/src/tree_columns.rs`) answer the greatest `QFontMetricsF::horizontalAdvance`,
+rounded up, and 6. `cargo test -p diogenes-realise-kde --test names` then names 657 cells at 10 and 14 points that are not painted as with room to spare.
