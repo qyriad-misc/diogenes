@@ -484,7 +484,9 @@ impl KdeItemModel {
         self.text_qt_sees(ui, parent, row, column, sys::QT_ITEMDATAROLE_DISPLAYROLE)
     }
 
-    /// What Qt is given for the tool tip there, with who the row then is. For tests, as the above.
+    /// What Qt is given for the tool tip there, with who the row then is.
+    ///
+    /// For tests: that no name from an archive reaches `QToolTip` as markup.
     pub fn tool_tip_qt_sees(&self, ui: KdeUiThread, parent: KdeRowId, row: usize, column: usize) -> Option<(KdeRowId, String)> {
         self.text_qt_sees(ui, parent, row, column, sys::QT_ITEMDATAROLE_TOOLTIPROLE)
     }
