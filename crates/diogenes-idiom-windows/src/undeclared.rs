@@ -2,7 +2,7 @@
 
 use diogenes_plan::windows::{
     WindowsBandPlan, WindowsBeforeConsequence, WindowsCaption, WindowsFileTypes, WindowsGatheringStep, WindowsJobEndingWords, WindowsJobPresentationPlan,
-    WindowsJobQuestionsPlan, WindowsLeftoverRowPlan, WindowsPartRealisation, WindowsPlan, WindowsRefusalsPlan, WindowsPromptPlan, WindowsSettingControl, WindowsSettingsPlan, WindowsClassicMenuItem, WindowsListWithoutRowsPlan,
+    WindowsJobQuestionsPlan, WindowsLeftoverRowPlan, WindowsPartRealisation, WindowsPlan, WindowsRefusalsPlan, WindowsPromptPlan, WindowsSettingControl, WindowsSettingsPlan, WindowsClassicMenuItem, WindowsListWithoutRowsPlan, WindowsSpelledNamePlan,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
 use diogenes_ui_model::AppDefinition;
@@ -124,6 +124,8 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
     let WindowsRefusalsPlan { one, same_operation, settings_not_saved, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
     labels.extend([one, same_operation, settings_not_saved, other, line, close]);
     messages.extend([more, mistake, &plan.row_in_doubt.description]);
+    let WindowsSpelledNamePlan { spoken, one_space, several_spaces, one_character, several_characters, because: _ } = &plan.spelled_name;
+    labels.extend([spoken, one_space, several_spaces, one_character, several_characters]);
 
     if let Some(WindowsSettingsPlan { taken: _, caption, default_width: _, default_height: _, column_width: _, pages, locked, no_storage, because: _ }) = &plan.settings {
         labels.push(caption);

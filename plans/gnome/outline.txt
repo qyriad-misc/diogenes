@@ -122,7 +122,7 @@ windows:
           nothing_found_in_what_was_read: Told, icon: edit-find-symbolic, title: “No Results Found”, description: “Try a different search”  [gnome.filter.says-so-though-not-all-was-read]
           escape: from: AnywhereInTheWindow  [gnome.filter.escape-ends-it]
           found: nearest_first: true, place: UnderTheName, headings: { near: “In “{folder}””, elsewhere: “Elsewhere in “{document}”” }, first_find: IsSelectedUntilSomebodyChooses, first_find_because: [gnome.filter.first-find-selected]  [gnome.filter.whole-archive-nearest-first]
-      - part: details, realised_as: UtilityPane { rows: [{ fact: name, title: “Name” }, { fact: kind, title: “Type” }, { fact: format, title: “Format” }, { fact: contents, title: “Contents” }, { fact: archive-size, title: “Archive Size” }, { fact: files, title: “Files” }, { fact: folders, title: “Folders” }, { fact: size, title: “Unpacked Size” }, { fact: packed-size, title: “Packed Size” }, { fact: ratio, title: “Packed To” }, { fact: modified, title: “Modified” }, { fact: created, title: “Created” }, { fact: encrypted, title: “Encrypted” }, { fact: comment, title: “Comment” }], shown_at_first: false, remembered_as: "side-pane-shown", several_selected: “{count} Items Selected”, beside_content_when: WindowAtLeast { sp: 682 } }  [gnome.part.detail-in-browser]
+      - part: details, realised_as: UtilityPane { rows: [{ fact: name, title: “Name” }, { fact: name-spelled, title: “Name, Spelled Out” }, { fact: kind, title: “Type” }, { fact: format, title: “Format” }, { fact: contents, title: “Contents” }, { fact: archive-size, title: “Archive Size” }, { fact: files, title: “Files” }, { fact: folders, title: “Folders” }, { fact: size, title: “Unpacked Size” }, { fact: packed-size, title: “Packed Size” }, { fact: ratio, title: “Packed To” }, { fact: modified, title: “Modified” }, { fact: created, title: “Created” }, { fact: encrypted, title: “Encrypted” }, { fact: comment, title: “Comment” }], shown_at_first: false, remembered_as: "side-pane-shown", several_selected: “{count} Items Selected”, beside_content_when: WindowAtLeast { sp: 682 } }  [gnome.part.detail-in-browser]
       - part: nothing-open  [gnome.part.placeholder]
         realised_as: StatusPage, shown_when: NoDocument, icon: package-x-generic-symbolic, title: “No Archive Open”, description: “Open an archive to see what is in it”
           button: action: app.open, suggested: true  [gnome.placeholder.way-out-suggested]
@@ -220,6 +220,8 @@ settings: taken: AtOnce, searchable: false, locked: “The administrator of this
             - setting: when-a-file-manager-opens, control: ComboRow { choices: [{ choice: show, label: “Show Its Files” }, { choice: extract-here, label: “Extract It to Its Folder” }] }, title: “Opening From a File Manager” (access key a), subtitle: none  [gnome.settings.row-by-type]
 
 row_in_doubt: icon: dialog-warning-symbolic, place: AfterName, description: “This item is described in two different ways”  [gnome.collection.mark-if-in-doubt]
+
+spelled_name: spoken: “Spelled out: {parts}”, one_space: “1 space”, several_spaces: “{count} spaces”, one_character: “character {number}”, several_characters: “{count} times character {number}”  [gnome.collection.spells-out-what-is-hidden]
 
 name_order: order: AsInFiles  [gnome.collection.order-of-names]
 

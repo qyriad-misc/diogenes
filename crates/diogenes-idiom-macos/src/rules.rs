@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::macos::{
     MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFolderOnTheWay, MacosGoAheadPlan, MacosFormControl, MacosHousing, MacosJobEndingWords, MacosJobNotificationPlan,
     MacosJobPasswordPlan, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenByAFolderPlan, MacosNameTakenPlan, MacosNothingFoundPlan,
-    MacosOwnWindowPlan, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosToolbarStyle, MacosVisibilityPriority,
+    MacosOwnWindowPlan, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSpelledNamePlan, MacosSettingsTaken, MacosToolbarStyle, MacosVisibilityPriority,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -163,6 +163,8 @@ pub struct MacosIdiomRules {
     pub in_doubt: MacosRule,
     /// How a row says that it is in doubt.
     pub row_in_doubt: MacosNodeRule<MacosRowInDoubtPlan>,
+    /// How a row says what is hidden in its name.
+    pub spelled_name: MacosNodeRule<MacosSpelledNamePlan>,
     /// A lasting condition.
     pub notice: MacosRule,
 
@@ -856,7 +858,7 @@ impl MacosIdiomRules {
             context_menu, context_activation_first, context_by_relevance, context_destructive_last,
             browser_window, fact_sheet_window, info_window_title, housing, start_with_open_panel, start_without_open,
             collection, empty, columns, column_widths: _, column_width, sorting, column_choice, column_memory,
-            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, unreadable, way_past, in_doubt, row_in_doubt, notice,
+            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, unreadable, way_past, in_doubt, row_in_doubt, spelled_name, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, setting_roles, setting_default_as_declared, refusal_without_window,
             scripting_suite, scripting_command, scripting_standard_verbs, scripting_class, app_intents, document_types, runtime_classes: _,
         } = self;
@@ -869,7 +871,7 @@ impl MacosIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last,
             browser_window.rule, fact_sheet_window.rule, info_window_title.1, *start_with_open_panel, *start_without_open,
             *collection, empty.says_nothing, empty.not_all_was_read, *column_width, sorting.rule, column_choice.rule, column_memory.rule,
-            *location, filter.rule, filter.case, filter.partly_shown.rule, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, unreadable.rule, *way_past, *in_doubt, row_in_doubt.rule, *notice,
+            *location, filter.rule, filter.case, filter.partly_shown.rule, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, unreadable.rule, *way_past, *in_doubt, row_in_doubt.rule, spelled_name.rule, *notice,
             *open_lists_documents, *question,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_window.rule, jobs.notification.rule,
             job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.without_window.rule, refusals.rule, settings.rule, *setting_default_as_declared, *refusal_without_window, quit_with_jobs.rule,

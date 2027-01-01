@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::macos::{
     MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFolderOnTheWay, MacosGoAheadPlan, MacosGoAheadWords, MacosFormControl,
     MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan,
-    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenByAFolderPlan, MacosNameTakenPlan, MacosNothingFoundPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosSymbolName, MacosToolbarStyle,
+    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenByAFolderPlan, MacosNameTakenPlan, MacosNothingFoundPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSpelledNamePlan, MacosSettingsTaken, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
@@ -402,6 +402,14 @@ impl MacosIdiomRules {
             symbol: MacosSymbolName(Cow::Borrowed("exclamationmark.triangle.fill")),
             description: tells("This item is described in two different ways."),
             because: ROW_IN_DOUBT.because(),
+        } },
+        spelled_name: MacosNodeRule { rule: SPELLED_NAME, node: MacosSpelledNamePlan {
+            spoken: PlanLabel::platform("Spelled out: {parts}"),
+            one_space: PlanLabel::platform("1 space"),
+            several_spaces: PlanLabel::platform("{count} spaces"),
+            one_character: PlanLabel::platform("character {number}"),
+            several_characters: PlanLabel::platform("{count} times character {number}"),
+            because: SPELLED_NAME.because(),
         } },
         notice: MacosRule::new(
             "macos.part.notice",
@@ -1738,6 +1746,12 @@ const ROW_IN_DOUBT: MacosRule = MacosRule::new(
     "macos.collection.emblem-if-in-doubt",
     "An item about which the archive says two things has an emblem on its icon that says so in words as well.",
     "docs/decisions/0024-contradictory-archives.md item 3; https://developer.apple.com/design/human-interface-guidelines/color",
+);
+const SPELLED_NAME: MacosRule = MacosRule::new(
+    "macos.collection.spells-out-what-is-hidden",
+    "The list shows a name as it is, and if something is hidden in it, the tool tip and a screen reader spell it out.",
+    "docs/decisions/0071-a-name-that-cannot-be-seen.md sections 2 and 4; that what cannot be seen is to be shown on request and by number or sign: \
+     https://www.unicode.org/reports/tr55/#Invisibles",
 );
 const PROGRESS_WINDOW: MacosRule = MacosRule::new(
     "macos.job.window-without-close-button",

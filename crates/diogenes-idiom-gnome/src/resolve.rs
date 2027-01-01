@@ -85,6 +85,7 @@ impl<'a> GnomeResolver<'a> {
             setting_defaults: self.setting_defaults().into(),
             settings: self.settings(),
             row_in_doubt: self.rules.row_in_doubt.node.clone(),
+            spelled_name: self.rules.spelled_name.node.clone(),
             name_order: GnomeNameOrderPlan { order: self.rules.name_order.order, because: self.rules.name_order.rule.because() },
             automation: self.automation(),
             actions: actions.into(),

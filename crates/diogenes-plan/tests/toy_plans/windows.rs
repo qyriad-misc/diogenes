@@ -803,6 +803,14 @@
             description: platform_says("This item is described in two different ways."),
             because: rule("windows.collection.overlay-if-in-doubt", IDIOMS),
         },
+        spelled_name: WindowsSpelledNamePlan {
+            spoken: PlanLabel::platform("Spelled out: {parts}"),
+            one_space: PlanLabel::platform("1 space"),
+            several_spaces: PlanLabel::platform("{count} spaces"),
+            one_character: PlanLabel::platform("character {number}"),
+            several_characters: PlanLabel::platform("{count} times character {number}"),
+            because: rule("windows.collection.spells-out-what-is-hidden", "docs/decisions/0071-a-name-that-cannot-be-seen.md"),
+        },
         automation: WindowsAutomationPlan {
             prog_id: text!("Herbarium.Application"),
             methods: list![

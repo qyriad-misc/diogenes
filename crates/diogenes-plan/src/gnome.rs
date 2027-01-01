@@ -57,6 +57,8 @@ pub struct GnomePlan {
     pub settings: Option<GnomeSettingsPlan>,
     /// How a row says that other programs may see something else in its place, whichever list it is in.
     pub row_in_doubt: GnomeRowInDoubtPlan,
+    /// How a row says what is hidden in its name, whichever list it is in.
+    pub spelled_name: GnomeSpelledNamePlan,
     /// By what the two orders of names compare that a person can choose between.
     pub name_order: GnomeNameOrderPlan,
     /// What scripts call things (0002 D10.4, C9).
@@ -1105,6 +1107,32 @@ pub struct GnomeRowInDoubtPlan {
     pub place: GnomeRowMarkPlace,
     /// What it means.
     pub description: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// How a row says what is hidden in its name, such as a blank at its end (0071): the store's `spelled_text`, and nothing where that has nothing.
+///
+/// For the eye it is that text itself, `report.pdf␣`. For the ear it is made of these words, a part after the other with ", " between them.
+/// Only the column that the row is known by has any of it, and the list goes on showing the name as it is.
+///
+/// The cell with the row's name has the spelled form in its tooltip, below the whole name if that is cut. The row's accessible description has
+/// [`spoken`](Self::spoken) as its last sentence: after where a search has found the row, and after what is said of a row in doubt.
+/// [`GnomeRowInDoubtPlan`] has a tooltip of its own, on its sign.
+/// If nothing at all can be seen of the name, the parts alone are the row's accessible name, "3 spaces", and `spoken` is left out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeSpelledNamePlan {
+    /// "{parts}" are what follows, and between them what can be seen of the name.
+    pub spoken: PlanLabel,
+    /// One U+0020.
+    pub one_space: PlanLabel,
+    /// "{count}" of them in a row.
+    pub several_spaces: PlanLabel,
+    /// Any other character that cannot be seen, or a sign of a spelled form that the name has itself: "{number}" is as U+200B.
+    pub one_character: PlanLabel,
+    /// "{count}" of the character "{number}" in a row.
+    pub several_characters: PlanLabel,
     /// Why so.
     pub because: Because,
 }

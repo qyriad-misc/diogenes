@@ -37,7 +37,7 @@ fn every_row_cites_something_that_can_be_looked_up() {
 
     // Not a budget: a number that is written down is one that somebody sees rise.
     let unsourced = rules.iter().filter(|rule| !rule.is_sourced()).count();
-    assert_eq!((rules.len(), unsourced), (130, 22), "rules, and rules without a source");
+    assert_eq!((rules.len(), unsourced), (131, 22), "rules, and rules without a source");
 }
 
 /// A research file or ruling that is cited is there.
@@ -71,6 +71,7 @@ fn a_piece_of_plan_in_a_table_has_the_reason_of_its_rule() {
         (told.node.because, told.rule),
         (nothing_found.node.because, nothing_found.rule),
         (rules.row_in_doubt.node.because, rules.row_in_doubt.rule),
+        (rules.spelled_name.node.because, rules.spelled_name.rule),
     ] {
         assert_eq!(because, rule.because());
     }

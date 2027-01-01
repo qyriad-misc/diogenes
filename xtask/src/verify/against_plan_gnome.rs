@@ -34,6 +34,7 @@ const BUTTON: &[&str] = &["button"];
 const BY_THE_JOB: Presence = Presence::Perhaps("which buttons a job's row has, and that it is called what it is, goes by whether it has ended and whether a question is set aside (GnomeJobRowPlan)");
 const BY_THE_END: Presence = Presence::Perhaps("an end is told by a sentence for each class of things that there was one of (GnomeJobEndingWords)");
 const BY_THE_REFUSAL: Presence = Presence::Perhaps("which heading and which lines an alert has follows from what was refused (GnomeRefusalsPlan)");
+const BY_WHAT_IS_HIDDEN: Presence = Presence::Perhaps("what is hidden in a name is said only of a name in which something is (GnomeSpelledNamePlan)");
 const BY_THE_DOUBT: Presence = Presence::Perhaps("which of the texts for going ahead is put follows from the job's doubt and its numbers (GnomeGoAheadPlan)");
 
 /// The case is data. That each has its own field is not said in a plan, but by a `match` beside it.
@@ -75,6 +76,11 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeInDoubtPlan.opened_though_damaged", LABEL, Presence::Always),
     shown("GnomeBannerPlan.message", LABEL, Presence::Always),
     shown("GnomeRowInDoubtPlan.description", &["image", "icon"], Presence::Always),
+    shown("GnomeSpelledNamePlan.spoken", &["table row"], BY_WHAT_IS_HIDDEN),
+    shown("GnomeSpelledNamePlan.one_space", &["table row"], BY_WHAT_IS_HIDDEN),
+    shown("GnomeSpelledNamePlan.several_spaces", &["table row"], BY_WHAT_IS_HIDDEN),
+    shown("GnomeSpelledNamePlan.one_character", &["table row"], BY_WHAT_IS_HIDDEN),
+    shown("GnomeSpelledNamePlan.several_characters", &["table row"], BY_WHAT_IS_HIDDEN),
     // Dialogs that somebody asks for.
     shown("GnomeShortcutsSection.title", LABEL, Presence::Always),
     shown("GnomeShortcutsItem.title", LABEL, Presence::Always),

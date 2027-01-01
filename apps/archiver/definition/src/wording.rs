@@ -15,6 +15,7 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_FILE, "File", "file", "Noun: one thing in an archive, a folder included"),
     phrase(PHRASE_FILES, "Files", "files", "Noun, several: things in an archive"),
     phrase(PHRASE_NAME, "Name", "Name", "Column title: what a file in an archive is called"),
+    phrase(PHRASE_NAME_SPELLED, "Name, Spelled Out", "Name, spelled out", "Label: a name in which something cannot be seen, with a sign or a number in its place, such as \"report.pdf␣\""),
     phrase(PHRASE_SIZE, "Size", "Size", "Column title: how large a file is once it is out of the archive"),
     phrase(PHRASE_MODIFIED, "Modified", "Modified", "Column title, and label: when a file was last changed before it went into the archive; and of an archive, when that was last changed"),
     phrase(PHRASE_KIND, "Type", "Type", "Column title, and label: what sort of file it is, as the desktop calls it, such as \"PNG image\""),

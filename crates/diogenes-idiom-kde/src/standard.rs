@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeFolderOnTheWay, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
-    KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
+    KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeSpelledNamePlan, KdeRowsLookedAt, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
@@ -390,6 +390,14 @@ impl KdeIdiomRules {
             description: tells("This item is described in two different ways."),
             because: ROW_IN_DOUBT.because(),
         } },
+        spelled_name: KdeNodeRule { rule: SPELLED_NAME, node: KdeSpelledNamePlan {
+            spoken: PlanLabel::platform("Spelled out: {parts}"),
+            one_space: PlanLabel::platform("1 space"),
+            several_spaces: PlanLabel::platform("{count} spaces"),
+            one_character: PlanLabel::platform("character {number}"),
+            several_characters: PlanLabel::platform("{count} times character {number}"),
+            because: SPELLED_NAME.because(),
+        } },
         location: KdeRule::new(
             "kde.part.location-only-by-folder",
             "Where in the folders one is shows only if the list shows one folder at a time.",
@@ -475,7 +483,7 @@ impl KdeIdiomRules {
             name: KdeFactValueLines::OneLineCutInItsMiddle,
             lines: KdeRule::new(
                 "kde.detail.values-in-lines-and-a-name-in-one",
-                "In the panel a name has one line and is cut in its middle, and every other value has as many lines as it takes.",
+                "In the panel a name, spelled out or not, has one line and is cut in its middle, and every other value has as many lines as it takes.",
                 "https://invent.kde.org/libraries/baloo-widgets/-/blob/v26.12.0/src/widgetfactory.cpp#L199 (`createValueWidget`, `setWordWrap`), which Dolphin's \
                  panel is made of; for the name https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/infopanel.ui#L37 (`KSqueezedTextLabel`)",
             ),
@@ -898,6 +906,12 @@ const ROW_IN_DOUBT: KdeRule = KdeRule::new(
     "An item about which the archive says two things has an emblem at the lower right of its icon, which says so in words as well.",
     "docs/decisions/0024-contradictory-archives.md item 3; https://develop.kde.org/hig/icons/monochrome/emblem/, and drawn as Dolphin draws them: \
      https://invent.kde.org/frameworks/kguiaddons/-/blob/v6.33.0/src/util/kiconutils.cpp#L132",
+);
+const SPELLED_NAME: KdeRule = KdeRule::new(
+    "kde.collection.spells-out-what-is-hidden",
+    "The list shows a name as it is, and if something is hidden in it, the tool tip and a screen reader spell it out.",
+    "docs/decisions/0071-a-name-that-cannot-be-seen.md sections 2 and 4; that what cannot be seen is to be shown on request and by number or sign: \
+     https://www.unicode.org/reports/tr55/#Invisibles",
 );
 /// `slotExtractionDone` and `slotTestingDone`: an error box, and an information box. That
 /// it says what was left out is 0013 C11's, not Ark's.

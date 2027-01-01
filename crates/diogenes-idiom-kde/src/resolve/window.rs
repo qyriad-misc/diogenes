@@ -456,6 +456,8 @@ impl<'a> KdeResolver<'a> {
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.detail_in_browser;
             let named_after = collection.and_then(|collection| collection.columns.iter().find(|column| column.standing == ColumnStanding::Identifying)).map(|column| column.title);
+            let is_a_name = |fact: &FactDeclaration| named_after == Some(fact.label);
+            let is_a_form_of_one = |fact: &FactDeclaration| self.declared_facts(detail.facts).any(|other| fact.another_form_of == Some(other.id) && is_a_name(other));
             let panel = KdePartRealisation::InfoPanel {
                 title: wording::words(rule.title),
                 shown_at_first: rule.shown_at_first,
@@ -464,7 +466,7 @@ impl<'a> KdeResolver<'a> {
                 several_selected: (detail.describes_now(true) == DetailDescribes::TheSelection).then(|| wording::words(rule.several_selected)),
                 icon_of_several: KdeIconName(rule.icon_of_several.into()),
                 values: rule.values,
-                facts: self.facts(detail.facts, |fact| Some(rule.name).filter(|name| named_after == Some(fact.label) && *name != rule.values)),
+                facts: self.facts(detail.facts, |fact| Some(rule.name).filter(|name| (is_a_name(fact) || is_a_form_of_one(fact)) && *name != rule.values)),
             };
             for reason in [rule.at_first, rule.lines] {
                 self.record(DeclaredRef::Part(detail.id), &reason);
@@ -685,12 +687,15 @@ impl<'a> KdeResolver<'a> {
     }
 }
 
-impl KdeResolver<'_> {
+impl<'a> KdeResolver<'a> {
+    fn declared_facts(&self, sheet: FactSheetId) -> impl Iterator<Item = &'a FactDeclaration> + use<'a> {
+        let sheet = self.definition.fact_sheets.iter().find(|declared| declared.id == sheet && is_offered(declared.offered_on));
+        sheet.into_iter().flat_map(|sheet| sheet.facts).filter(|fact| is_offered(fact.offered_on))
+    }
+
     /// The facts of a sheet that there are on KDE, in its order.
     fn facts(&self, sheet: FactSheetId, stands: impl Fn(&FactDeclaration) -> Option<KdeFactValueLines>) -> Cow<'static, [KdeFactPlan]> {
-        let sheet = self.definition.fact_sheets.iter().find(|declared| declared.id == sheet && is_offered(declared.offered_on));
-        let facts = sheet.into_iter().flat_map(|sheet| sheet.facts).filter(|fact| is_offered(fact.offered_on));
-        facts.map(|fact| KdeFactPlan { fact: fact.id, label: PlanLabel::phrase(fact.label, self.rules.wording.labels.0), value: stands(fact) }).collect()
+        self.declared_facts(sheet).map(|fact| KdeFactPlan { fact: fact.id, label: PlanLabel::phrase(fact.label, self.rules.wording.labels.0), value: stands(fact) }).collect()
     }
 }
 

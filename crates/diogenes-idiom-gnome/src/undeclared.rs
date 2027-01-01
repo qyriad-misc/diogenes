@@ -2,7 +2,7 @@
 
 use diogenes_plan::gnome::{
     GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeFileFilter, GnomeGatheringStep, GnomeJobPresentationPlan, GnomeJobQuestionsPlan,
-    GnomeJobEndingWords, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeSettingControl, GnomeSettingsPlan, GnomeWindowTitle,
+    GnomeJobEndingWords, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeSettingControl, GnomeSettingsPlan, GnomeWindowTitle, GnomeSpelledNamePlan,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
 use diogenes_ui_model::AppDefinition;
@@ -131,6 +131,8 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     labels.extend([one, same_operation, settings_not_saved, other, line, close]);
     messages.extend([&no_storage.app_is_incomplete, &no_storage.not_begun, &no_storage.folder_is_closed]);
     messages.extend([more, mistake, not_in_a_folder, no_such_destination, setting_not_written, &plan.row_in_doubt.description]);
+    let GnomeSpelledNamePlan { spoken, one_space, several_spaces, one_character, several_characters, because: _ } = &plan.spelled_name;
+    labels.extend([spoken, one_space, several_spaces, one_character, several_characters]);
 
     if let Some(GnomeSettingsPlan { taken: _, searchable: _, pages, locked, no_storage, because: _ }) = &plan.settings {
         messages.extend([locked, no_storage]);

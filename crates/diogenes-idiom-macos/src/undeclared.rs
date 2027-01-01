@@ -2,7 +2,7 @@
 
 use diogenes_plan::macos::{
     MacosAlertPlan, MacosBeforeConsequence, MacosGatheringPanel, MacosJobEndingWords, MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosMenuItem, MacosMenuPlan,
-    MacosLeftoverRowPlan, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosSettingsPlan, MacosWindowKind, MacosTableWithoutRowsPlan,
+    MacosLeftoverRowPlan, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosSettingsPlan, MacosWindowKind, MacosTableWithoutRowsPlan, MacosSpelledNamePlan,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
 use diogenes_ui_model::AppDefinition;
@@ -118,6 +118,8 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     let MacosRefusalsPlan { one, same_operation, settings_not_saved, other, line, lines: _, more, mistake, close, sheet_prevents_termination: _, without_window: _, because: _ } = &plan.refusals;
     labels.extend([one, same_operation, settings_not_saved, other, line, close]);
     messages.extend([more, mistake, &plan.row_in_doubt.description]);
+    let MacosSpelledNamePlan { spoken, one_space, several_spaces, one_character, several_characters, because: _ } = &plan.spelled_name;
+    labels.extend([spoken, one_space, several_spaces, one_character, several_characters]);
 
     if let Some(MacosSettingsPlan { taken: _, title_of_one_pane, width: _, panes, locked, no_storage, because: _ }) = &plan.settings {
         labels.push(title_of_one_pane);

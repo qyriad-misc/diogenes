@@ -5,7 +5,7 @@ use std::fmt;
 
 use diogenes_plan::macos::{
     MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosGoAheadPlan, MacosGoAheadWords, MacosJobAnswer, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobQuestionsPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
-    MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosOwnWindowArrival, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosToolbarControl, MacosToolbarItemIdentifier, MacosTablePlan, MacosCatalogItemPlan
+    MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosOwnWindowArrival, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosToolbarControl, MacosToolbarItemIdentifier, MacosTablePlan, MacosCatalogItemPlan, MacosSpelledNamePlan,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::ColumnStanding;
@@ -72,6 +72,7 @@ pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Ma
     check.macos_every_end_of_a_job_is_told();
     check.macos_every_setting_on_a_page_has_a_row();
     check.macos_nothing_is_without_words();
+    check.macos_a_spelled_name_says_what_is_hidden();
     check.failures
 }
 
@@ -882,6 +883,18 @@ impl<'a> Check<'a> {
             let is_there = |column| self.plan.windows.iter().flat_map(|window| window.parts.iter()).any(|part| matches!(&part.realised_as, MacosPartRealisation::Table(list) if list.columns.iter().any(|planned| planned.column == column)));
             if let Some(column) = partly_shown.column.filter(|column| !is_there(*column)) {
                 self.fail("MACOS", format!("how much of a folder a search shows is to stand in the column `{}`, which no list of the plan has", column.0));
+            }
+        }
+    }
+
+    /// 0071 section 4. Without its number a character that cannot be seen is not told from another, and without the parts nothing is said at all.
+    fn macos_a_spelled_name_says_what_is_hidden(&mut self) {
+        let MacosSpelledNamePlan { spoken, one_space: _, several_spaces, one_character, several_characters, because: _ } = &self.plan.spelled_name;
+        let must_have: [(&PlanLabel, &[&str]); 4] = [(spoken, &["{parts}"]), (several_spaces, &["{count}"]), (one_character, &["{number}"]), (several_characters, &["{count}", "{number}"])];
+        for (label, arguments) in must_have {
+            let says = render_label(label, self.definition.phrases);
+            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
+                self.fail("MACOS", format!("“{says}”, of what is hidden in a name, does not have {argument} in it, so nobody learns what it is"));
             }
         }
     }

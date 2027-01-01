@@ -34,8 +34,9 @@ use diogenes_plan::windows::{
     WindowsPromptButton, WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
     WindowsScenePlan, WindowsSettingChoicePlan, WindowsSettingControl,
     WindowsSettingRowPlan, WindowsSettingsGroupPlan, WindowsSettingsPagePlan,
-    WindowsSettingsPlan, WindowsSettingsTaken, WindowsStatusBandPlan,
-    WindowsUnreadablePlan, WindowsVirtualKey, WindowsWindowHousingPlan,
+    WindowsSettingsPlan, WindowsSettingsTaken, WindowsSpelledNamePlan,
+    WindowsStatusBandPlan, WindowsUnreadablePlan, WindowsVirtualKey,
+    WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, JobCircumstance,
@@ -3297,6 +3298,47 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
         because: Because::Rule {
             rule: IdiomRuleId("windows.collection.overlay-if-in-doubt"),
             cites: "docs/decisions/0024-contradictory-archives.md item 3; https://learn.microsoft.com/windows/win32/controls/image-lists#image-overlays",
+        },
+    },
+    spelled_name: WindowsSpelledNamePlan {
+        spoken: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Spelled out: {parts}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_space: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("1 space"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_spaces: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} spaces"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_character: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_characters: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} times character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("windows.collection.spells-out-what-is-hidden"),
+            cites: "docs/decisions/0071-a-name-that-cannot-be-seen.md sections 2 and 4; that what cannot be seen is to be shown on request and by number or sign: https://www.unicode.org/reports/tr55/#Invisibles",
         },
     },
     automation: WindowsAutomationPlan {

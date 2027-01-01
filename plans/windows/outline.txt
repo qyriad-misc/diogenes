@@ -184,4 +184,6 @@ settings: taken: AtOnce, caption: “Settings”, default_width: 720, default_he
 
 row_in_doubt: glyph: U+E7BA, description: “This item is described in two different ways.”  [windows.collection.overlay-if-in-doubt]
 
+spelled_name: spoken: “Spelled out: {parts}”, one_space: “1 space”, several_spaces: “{count} spaces”, one_character: “character {number}”, several_characters: “{count} times character {number}”  [windows.collection.spells-out-what-is-hidden]
+
 automation: prog_id: "Diogenes.Application", methods: [{ operation: open, name: "Open", dispid: 1 }, { operation: extract, name: "Extract", dispid: 2 }]  [windows.automation.dispids-in-order]

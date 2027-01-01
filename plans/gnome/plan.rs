@@ -36,10 +36,10 @@ use diogenes_plan::gnome::{
     GnomeSettingChoicePlan, GnomeSettingControl, GnomeSettingRowPlan,
     GnomeSettingsGroupPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
     GnomeShortcutKeys, GnomeShortcutsDialogPlan, GnomeShortcutsItem,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan, GnomeSubmenuPlan,
-    GnomeSubmenuSection, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
-    GnomeWindowAskedToClosePlan, GnomeWindowHousingPlan, GnomeWindowPlan,
-    GnomeWindowShape, GnomeWindowTitle,
+    GnomeShortcutsSection, GnomeSpelledNamePlan, GnomeStatusPageButton,
+    GnomeStatusPagePlan, GnomeSubmenuPlan, GnomeSubmenuSection, GnomeUnreadablePlan,
+    GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -1577,6 +1577,17 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             title: PlanLabel {
                                                 text: PlanLabelText::Phrase {
                                                     key: PhraseKey("name"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("name-spelled"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("name-spelled"),
                                                     casing: PlanCasing::Title,
                                                 },
                                                 ellipsis: false,
@@ -3942,6 +3953,47 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         because: Because::Rule {
             rule: IdiomRuleId("gnome.collection.mark-if-in-doubt"),
             cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/nautilus-name-cell.blp (the place, as in Files); https://developer.gnome.org/hig/guidelines/ui-icons.html (the size); docs/decisions/0050-gnome-mark-on-a-doubtful-row.md (that there is a mark, and why it is not dimmed)",
+        },
+    },
+    spelled_name: GnomeSpelledNamePlan {
+        spoken: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Spelled out: {parts}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_space: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("1 space"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_spaces: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} spaces"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_character: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_characters: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} times character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("gnome.collection.spells-out-what-is-hidden"),
+            cites: "docs/decisions/0071-a-name-that-cannot-be-seen.md sections 2 and 4; that what cannot be seen is to be shown on request and by number or sign: https://www.unicode.org/reports/tr55/#Invisibles",
         },
     },
     name_order: GnomeNameOrderPlan {

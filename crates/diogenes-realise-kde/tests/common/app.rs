@@ -13,7 +13,7 @@ use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeAppl
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuPlan, KdeIconName, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
     KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdeNotDonePlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan, KdeTabNamesPlan, KdeTextElide, KdeTitleOfAnArchive,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdeNotDonePlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeSpelledNamePlan, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan, KdeTabNamesPlan, KdeTextElide, KdeTitleOfAnArchive,
 };
 use diogenes_plan::{Because, PlanDigest, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
@@ -255,6 +255,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
         },
         settings: None,
         row_in_doubt: KdeRowInDoubtPlan { emblem: KdeIconName(Cow::Borrowed("")), description: nothing(), because: BECAUSE },
+        spelled_name: KdeSpelledNamePlan { spoken: PlanLabel::platform(""), one_space: PlanLabel::platform(""), several_spaces: PlanLabel::platform(""), one_character: PlanLabel::platform(""), several_characters: PlanLabel::platform(""), because: BECAUSE },
         log: KdeLogPlan { category: Cow::Borrowed("org.example.Test"), because: BECAUSE },
         not_done: KdeNotDonePlan { title: KdeTitleOfAnArchive { named: PlanLabel::platform("Cannot {act} {archive}"), nameless: PlanLabel::platform("Cannot {act}") }, because: BECAUSE },
         refusals: KdeRefusalsPlan {

@@ -29,8 +29,8 @@ use diogenes_plan::macos::{
     MacosRowInDoubtPlan, MacosRuntimeClassPlan, MacosScriptClassPlan,
     MacosScriptCommandPlan, MacosScriptingDictionary, MacosSettingChoicePlan,
     MacosSettingControl, MacosSettingRowPlan, MacosSettingsGroupPlan,
-    MacosSettingsPanePlan, MacosSettingsPlan, MacosSettingsTaken, MacosSymbolName,
-    MacosTablePlan, MacosTableWithoutRowsPlan, MacosToolbarControl,
+    MacosSettingsPanePlan, MacosSettingsPlan, MacosSettingsTaken, MacosSpelledNamePlan,
+    MacosSymbolName, MacosTablePlan, MacosTableWithoutRowsPlan, MacosToolbarControl,
     MacosToolbarItemIdentifier, MacosToolbarItemPlan, MacosToolbarPlan,
     MacosToolbarStyle, MacosUnreadablePlan, MacosVisibilityPriority,
     MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
@@ -3659,6 +3659,47 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
         because: Because::Rule {
             rule: IdiomRuleId("macos.collection.emblem-if-in-doubt"),
             cites: "docs/decisions/0024-contradictory-archives.md item 3; https://developer.apple.com/design/human-interface-guidelines/color",
+        },
+    },
+    spelled_name: MacosSpelledNamePlan {
+        spoken: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Spelled out: {parts}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_space: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("1 space"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_spaces: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} spaces"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_character: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_characters: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} times character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("macos.collection.spells-out-what-is-hidden"),
+            cites: "docs/decisions/0071-a-name-that-cannot-be-seen.md sections 2 and 4; that what cannot be seen is to be shown on request and by number or sign: https://www.unicode.org/reports/tr55/#Invisibles",
         },
     },
     automation: MacosAutomationPlan {

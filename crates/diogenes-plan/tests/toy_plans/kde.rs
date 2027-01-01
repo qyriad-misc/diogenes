@@ -795,6 +795,14 @@
             description: platform_says("Two things are said about this specimen."),
             because: rule("kde.collection.emblem-if-in-doubt", "docs/decisions/0024-contradictory-archives.md item 3"),
         },
+        spelled_name: KdeSpelledNamePlan {
+            spoken: PlanLabel::platform("Spelled out: {parts}"),
+            one_space: PlanLabel::platform("1 space"),
+            several_spaces: PlanLabel::platform("{count} spaces"),
+            one_character: PlanLabel::platform("character {number}"),
+            several_characters: PlanLabel::platform("{count} times character {number}"),
+            because: rule("kde.collection.spells-out-what-is-hidden", "docs/decisions/0071-a-name-that-cannot-be-seen.md"),
+        },
         log: KdeLogPlan { category: text!("org.example.herbarium"), because: rule("kde.log.a-category-of-its-own", IDIOMS) },
         setting_defaults: list![
             SettingDefaultPlan { setting: SETTING_RESOLUTION.id(), value: ParamConstant::Number(300), because: rule("kde.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },

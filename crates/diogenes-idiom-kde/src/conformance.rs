@@ -6,7 +6,7 @@ use std::fmt;
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeColumnWidth, KdeTreeViewPlan, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
-    KdeWindowFrame, KdeXmlGuiPlan,
+    KdeWindowFrame, KdeXmlGuiPlan, KdeSpelledNamePlan,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, has_a_widest_text, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole};
@@ -79,6 +79,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.kde_every_setting_on_a_page_can_be_set();
     check.kde_a_panel_can_be_shown_and_hidden();
     check.kde_nothing_is_without_words();
+    check.kde_a_spelled_name_says_what_is_hidden();
     check.failures
 }
 
@@ -472,6 +473,18 @@ impl<'a> Check<'a> {
             Some(name) if !has_a_panel => self.fail("KDE", format!("`{}` shows and hides a panel, and no window has one", name.0)),
             Some(name) if !self.in_the_menu_bar().contains(&name) => self.fail("KDE", format!("`{}` shows and hides a panel, and is in no menu", name.0)),
             _ => {}
+        }
+    }
+
+    /// 0071 section 4. Without its number a character that cannot be seen is not told from another, and without the parts nothing is said at all.
+    fn kde_a_spelled_name_says_what_is_hidden(&mut self) {
+        let KdeSpelledNamePlan { spoken, one_space: _, several_spaces, one_character, several_characters, because: _ } = &self.plan.spelled_name;
+        let must_have: [(&PlanLabel, &[&str]); 4] = [(spoken, &["{parts}"]), (several_spaces, &["{count}"]), (one_character, &["{number}"]), (several_characters, &["{count}", "{number}"])];
+        for (label, arguments) in must_have {
+            let says = render_label(label, self.definition.phrases);
+            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
+                self.fail("KDE", format!("“{says}”, of what is hidden in a name, does not have {argument} in it, so nobody learns what it is"));
+            }
         }
     }
 

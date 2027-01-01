@@ -12,7 +12,7 @@ use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeListTab, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeFirstFind, GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotDonePlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
-    GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSpelledNamePlan, GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -780,6 +780,14 @@ impl GnomeIdiomRules {
             description: one_sentence("This item is described in two different ways."),
             because: ROW_IN_DOUBT.because(),
         } },
+        spelled_name: GnomeNodeRule { rule: SPELLED_NAME, node: GnomeSpelledNamePlan {
+            spoken: PlanLabel::platform("Spelled out: {parts}"),
+            one_space: PlanLabel::platform("1 space"),
+            several_spaces: PlanLabel::platform("{count} spaces"),
+            one_character: PlanLabel::platform("character {number}"),
+            several_characters: PlanLabel::platform("{count} times character {number}"),
+            because: SPELLED_NAME.because(),
+        } },
         setting_roles: Cow::Borrowed(SETTING_ROLES),
         setting_default_as_declared: GnomeRule::new(
             "gnome.setting.default-as-declared",
@@ -927,6 +935,12 @@ const ROW_IN_DOUBT: GnomeRule = GnomeRule::new(
     "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/nautilus-name-cell.blp (the place, as in Files); \
      https://developer.gnome.org/hig/guidelines/ui-icons.html (the size); \
      docs/decisions/0050-gnome-mark-on-a-doubtful-row.md (that there is a mark, and why it is not dimmed)",
+);
+const SPELLED_NAME: GnomeRule = GnomeRule::new(
+    "gnome.collection.spells-out-what-is-hidden",
+    "The list shows a name as it is, and if something is hidden in it, the tooltip and a screen reader spell it out.",
+    "docs/decisions/0071-a-name-that-cannot-be-seen.md sections 2 and 4; that what cannot be seen is to be shown on request and by number or sign: \
+     https://www.unicode.org/reports/tr55/#Invisibles",
 );
 const JOB_NOTIFICATION: GnomeRule = GnomeRule::new(
     "gnome.job.notification",

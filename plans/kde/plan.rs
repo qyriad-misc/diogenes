@@ -32,12 +32,12 @@ use diogenes_plan::kde::{
     KdeRowsLookedAt, KdeScrollStep, KdeSettingChoicePlan, KdeSettingControl,
     KdeSettingNotWrittenPlan, KdeSettingRowPlan, KdeSettingsGroupPlan,
     KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken, KdeSetupGuiOptions,
-    KdeSortWords, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem,
-    KdeTabNamesPlan, KdeTabsPlan, KdeTextElide, KdeTitleOfAnArchive, KdeToolBarEntry,
-    KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority,
-    KdeTreeViewPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
-    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
-    KdeWithoutASelectionPlan, KdeXmlGuiPlan,
+    KdeSortWords, KdeSpelledNamePlan, KdeStandardAction, KdeStandardShortcut,
+    KdeTabCommand, KdeTabMenuItem, KdeTabNamesPlan, KdeTabsPlan, KdeTextElide,
+    KdeTitleOfAnArchive, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan,
+    KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan,
+    KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan, KdeWelcomePagePlan, KdeWindowFrame,
+    KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -2363,6 +2363,18 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             value: Some(KdeFactValueLines::OneLineCutInItsMiddle),
                                         },
                                         KdeFactPlan {
+                                            fact: FactId("name-spelled"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("name-spelled"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            value: Some(KdeFactValueLines::OneLineCutInItsMiddle),
+                                        },
+                                        KdeFactPlan {
                                             fact: FactId("kind"),
                                             label: PlanLabel {
                                                 text: PlanLabelText::Phrase {
@@ -4081,6 +4093,47 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         because: Because::Rule {
             rule: IdiomRuleId("kde.collection.emblem-if-in-doubt"),
             cites: "docs/decisions/0024-contradictory-archives.md item 3; https://develop.kde.org/hig/icons/monochrome/emblem/, and drawn as Dolphin draws them: https://invent.kde.org/frameworks/kguiaddons/-/blob/v6.33.0/src/util/kiconutils.cpp#L132",
+        },
+    },
+    spelled_name: KdeSpelledNamePlan {
+        spoken: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Spelled out: {parts}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_space: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("1 space"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_spaces: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} spaces"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_character: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_characters: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} times character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("kde.collection.spells-out-what-is-hidden"),
+            cites: "docs/decisions/0071-a-name-that-cannot-be-seen.md sections 2 and 4; that what cannot be seen is to be shown on request and by number or sign: https://www.unicode.org/reports/tr55/#Invisibles",
         },
     },
     log: KdeLogPlan {

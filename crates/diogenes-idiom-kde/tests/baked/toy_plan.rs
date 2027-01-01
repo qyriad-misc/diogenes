@@ -3270,6 +3270,47 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             cites: "docs/decisions/0024-contradictory-archives.md item 3",
         },
     },
+    spelled_name: diogenes_plan::kde::KdeSpelledNamePlan {
+        spoken: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Spelled out: {parts}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_space: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("1 space"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_spaces: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("{count} spaces"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        one_character: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several_characters: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("{count} times character {number}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("kde.collection.spells-out-what-is-hidden"),
+            cites: "docs/decisions/0071-a-name-that-cannot-be-seen.md",
+        },
+    },
     log: diogenes_plan::kde::KdeLogPlan {
         category: alloc::borrow::Cow::Borrowed("org.example.herbarium"),
         because: diogenes_plan::Because::Rule {

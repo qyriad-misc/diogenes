@@ -15,7 +15,7 @@ use diogenes_archive_model::{
     EntryCompressionMethod, EntryDisagreementCounts, JobArchiveFingerprint, OwnHeaderComparisonEnd,
 };
 use diogenes_store::{
-    CellKind, CellValue, DocumentLocation, EntryId, FactBasis, FactSubject, FactsCancelled, PublishedListing, StoreFactSource, StoredCellKind, StoredCellValue,
+    CellKind, CellValue, DocumentLocation, EntryId, FactBasis, FactSubject, FactsCancelled, PublishedListing, StoreFactSource, StoredCellKind, StoredCellValue, spelled_text,
 };
 use diogenes_ui_model::{ColumnId, FactId, FactSheetId, MessageKey, PhraseKey};
 
@@ -156,6 +156,10 @@ fn fact_of_entry(fact: FactId, basis: &FactBasis, entry: EntryId, totals: EntryT
     let shown = |column: ColumnId| owned(list.cell(entry, column));
     match fact {
         FACT_NAME => shown(COLUMN_NAME),
+        FACT_NAME_SPELLED => match list.cell(entry, COLUMN_NAME) {
+            CellValue::Text(name) => spelled(name),
+            _ => None,
+        },
         FACT_KIND => shown(COLUMN_KIND),
         FACT_MODIFIED => shown(COLUMN_MODIFIED),
         FACT_CREATED => shown(COLUMN_CREATED),
@@ -189,6 +193,11 @@ fn count(count: u64) -> Option<StoredCellValue> {
     (count > 0).then_some(StoredCellValue::Count(count))
 }
 
+/// `None`: nothing is hidden in it, and it says itself what it is.
+fn spelled(name: &str) -> Option<StoredCellValue> {
+    spelled_text(name).map(|spelled| StoredCellValue::Text(spelled.to_string()))
+}
+
 fn owned(value: CellValue<'_>) -> Option<StoredCellValue> {
     Some(match value {
         CellValue::Text(text) => StoredCellValue::Text(text.to_owned()),
@@ -219,6 +228,10 @@ fn fact_of_archive(fact: FactId, archive: &ArchiveAsRead<'_>) -> Option<StoredCe
         FACT_NAME => match location {
             DocumentLocation::File(path) => Some(StoredCellValue::Text(path.file_name()?.to_string_lossy().into_owned())),
             // Its temporary file is never to be shown (0006 D1.2).
+            DocumentLocation::Nested { .. } => None,
+        },
+        FACT_NAME_SPELLED => match location {
+            DocumentLocation::File(path) => spelled(&path.file_name()?.to_string_lossy()),
             DocumentLocation::Nested { .. } => None,
         },
         FACT_FORMAT => session.map(|session| StoredCellValue::Text(format_called(&session.format))),
@@ -458,6 +471,18 @@ mod tests {
     }
 
     /// 0037 item 4.5: what is not known yet is said as that, and no sum stands for less than it says.
+    #[test]
+    fn a_name_is_spelled_out_if_something_is_hidden_in_it_and_only_beside_the_list() {
+        let named = |sheet, place: &str| {
+            let location = at(place);
+            let archive = ArchiveAsRead { location: &location, read: PublishedListing::Complete, session: None, file: None, own_headers: None, totals: EntryTotals::default() };
+            told(sheet, &archive).into_iter().filter(|fact| fact.starts_with("name")).collect::<Vec<_>>()
+        };
+        assert_eq!(named(SHEET_DETAILS, "/tmp/a .zip "), ["name: a .zip ", "name-spelled: a .zip␣"]);
+        assert_eq!(named(SHEET_DETAILS, "/tmp /a b.zip"), ["name: a b.zip"], "of its folder nothing is said");
+        assert_eq!(named(SHEET_ARCHIVE_FACTS, "/tmp/a .zip "), [""; 0], "the title of that window has the name");
+    }
+
     #[test]
     fn what_is_not_known_is_said_and_is_no_zero() {
         let session = session(ArchiveContentsFacts::AfterAllEntries);

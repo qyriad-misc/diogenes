@@ -74,6 +74,8 @@ pub struct KdePlan {
     pub settings: Option<KdeSettingsPlan>,
     /// How a row says that other programs may see something else in its place, whichever list it is in.
     pub row_in_doubt: KdeRowInDoubtPlan,
+    /// How a row says what is hidden in its name, whichever list it is in.
+    pub spelled_name: KdeSpelledNamePlan,
     /// Where what is only for whoever looks into a problem goes, such as what a job noted of each entry.
     pub log: KdeLogPlan,
     /// What each setting offered here is until the person sets it (0048 section 3; C17).
@@ -1068,6 +1070,32 @@ pub struct KdeRowInDoubtPlan {
     pub emblem: KdeIconName,
     /// What it means.
     pub description: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// How a row says what is hidden in its name, such as a blank at its end (0071): the store's `spelled_text`, and nothing where that has nothing.
+///
+/// For the eye it is that text itself, `report.pdf␣`. For the ear it is made of these words, a part after the other with ", " between them.
+/// Only the column that the row is known by has any of it, and the list goes on showing the name as it is.
+///
+/// The cell with the row's icon has the spelled form as a line of its tool tip (`ToolTipRole`) and [`spoken`](Self::spoken) as a sentence of its
+/// accessible description (`AccessibleDescriptionRole`), in both after what is said of a row in doubt ([`KdeRowInDoubtPlan`]) and before how much
+/// of a folder a search shows ([`KdePartlyShownPlan`]): the first two are about the thing itself, and the last goes with the search.
+/// If nothing at all can be seen of the name, the parts alone are the row's accessible name, "3 spaces", and `spoken` is left out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeSpelledNamePlan {
+    /// "{parts}" are what follows, and between them what can be seen of the name.
+    pub spoken: PlanLabel,
+    /// One U+0020.
+    pub one_space: PlanLabel,
+    /// "{count}" of them in a row.
+    pub several_spaces: PlanLabel,
+    /// Any other character that cannot be seen, or a sign of a spelled form that the name has itself: "{number}" is as U+200B.
+    pub one_character: PlanLabel,
+    /// "{count}" of the character "{number}" in a row.
+    pub several_characters: PlanLabel,
     /// Why so.
     pub because: Because,
 }

@@ -1015,6 +1015,14 @@
             description: platform_says("This item is described in two ways."),
             because: rule("gnome.collection.mark-if-in-doubt", "docs/decisions/0050-gnome-mark-on-a-doubtful-row.md"),
         },
+        spelled_name: GnomeSpelledNamePlan {
+            spoken: PlanLabel::platform("Spelled out: {parts}"),
+            one_space: PlanLabel::platform("1 space"),
+            several_spaces: PlanLabel::platform("{count} spaces"),
+            one_character: PlanLabel::platform("character {number}"),
+            several_characters: PlanLabel::platform("{count} times character {number}"),
+            because: rule("gnome.collection.spells-out-what-is-hidden", "docs/decisions/0071-a-name-that-cannot-be-seen.md"),
+        },
         name_order: GnomeNameOrderPlan { order: GnomeNameOrder::AsInFiles, because: rule("gnome.collection.order-of-names", "docs/decisions/0048-defaults-and-the-platform.md section 5") },
         automation: GnomeAutomationPlan {
             interface: text!("org.example.Herbarium1"),

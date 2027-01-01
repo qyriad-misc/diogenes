@@ -78,6 +78,7 @@ impl<'a> MacosResolver<'a> {
             setting_defaults: self.setting_defaults().into(),
             settings: self.settings(),
             row_in_doubt: self.rules.row_in_doubt.node.clone(),
+            spelled_name: self.rules.spelled_name.node.clone(),
             automation: self.automation(&actions),
             document_types: self.document_types().into(),
             runtime_classes: self.runtime_classes().into(),

@@ -97,6 +97,7 @@ impl<'a> KdeResolver<'a> {
             refusals: self.refusals(),
             settings: self.settings(),
             row_in_doubt: self.rules.row_in_doubt.node.clone(),
+            spelled_name: self.rules.spelled_name.node.clone(),
             log: KdeLogPlan { category: self.definition.identity.id.into(), because: self.rules.log.because() },
             setting_defaults: self.setting_defaults().into(),
             quit_with_jobs: self.quit_with_jobs(&actions, &catalog_actions),

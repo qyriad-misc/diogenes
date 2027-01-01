@@ -77,6 +77,7 @@ pub const SHEET_DETAILS: FactSheetId = FactSheetId("details");
 
 // Those that a column has too are what the column says; of several entries, their sum, or nothing.
 pub const FACT_NAME: FactId = FactId("name");
+pub const FACT_NAME_SPELLED: FactId = FactId("name-spelled");
 pub const FACT_KIND: FactId = FactId("kind");
 pub const FACT_SIZE: FactId = FactId("size");
 pub const FACT_PACKED_SIZE: FactId = FactId("packed-size");
@@ -186,6 +187,7 @@ pub const PHRASE_FILE: PhraseKey = PhraseKey("file");
 pub const PHRASE_FILES: PhraseKey = PhraseKey("files");
 pub const PHRASE_FILE_COUNT: PhraseKey = PhraseKey("file-count");
 pub const PHRASE_NAME: PhraseKey = PhraseKey("name");
+pub const PHRASE_NAME_SPELLED: PhraseKey = PhraseKey("name-spelled");
 pub const PHRASE_SIZE: PhraseKey = PhraseKey("size");
 pub const PHRASE_MODIFIED: PhraseKey = PhraseKey("modified");
 pub const PHRASE_KIND: PhraseKey = PhraseKey("kind");

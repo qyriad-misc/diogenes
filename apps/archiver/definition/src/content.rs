@@ -99,6 +99,8 @@ pub(crate) const SHEET_ARCHIVE: FactSheetDeclaration = FactSheetDeclaration {
 pub(crate) const SHEET_BESIDE_THE_LIST: FactSheetDeclaration = FactSheetDeclaration {
     facts: &[
         fact(FACT_NAME, PHRASE_NAME, CellValueType::Text),
+        // Only of a name in which something is hidden (0071).
+        FactDeclaration { another_form_of: Some(FACT_NAME), ..fact(FACT_NAME_SPELLED, PHRASE_NAME_SPELLED, CellValueType::Text) },
         fact(FACT_KIND, PHRASE_KIND, CellValueType::Kind),
         fact(FACT_FORMAT, PHRASE_FORMAT, CellValueType::Text),
         fact(FACT_CONTENTS, PHRASE_CONTENTS, CellValueType::Text),

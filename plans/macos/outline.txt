@@ -222,6 +222,8 @@ settings: taken: AtOnce, title_of_one_pane: “Diogenes Settings”, width: 520,
 
 row_in_doubt: symbol: exclamationmark.triangle.fill, description: “This item is described in two different ways.”  [macos.collection.emblem-if-in-doubt]
 
+spelled_name: spoken: “Spelled out: {parts}”, one_space: “1 space”, several_spaces: “{count} spaces”, one_character: “character {number}”, several_characters: “{count} times character {number}”  [macos.collection.spells-out-what-is-hidden]
+
 automation:
   dictionary: suite_name: "Diogenes Suite", suite_code: 'DgAr'  [macos.scripting.one-suite]
     commands:

@@ -1520,3 +1520,18 @@ fn a_list_without_rows_says_why_or_the_plan_says_why_not() {
         }
     });
 }
+
+/// 0071 section 4. The words are for a screen reader: `␣` and `⟨U+200B⟩` are for the eye.
+#[test]
+fn what_is_hidden_in_a_name_is_said_by_kind_and_number() {
+    let GnomeSpelledNamePlan { spoken, one_space, several_spaces, one_character, several_characters, because } = plan().spelled_name;
+    let words = [spoken, one_space, several_spaces, one_character, several_characters].map(|label| said(&label));
+    assert_eq!(words, ["Spelled out: {parts}", "1 space", "{count} spaces", "character {number}", "{count} times character {number}"]);
+    assert!(matches!(because, Because::Rule { rule: IdiomRuleId("gnome.collection.spells-out-what-is-hidden"), .. }), "{because:?}");
+
+    assert_fails("GNOME", "does not have {parts}", |plan| plan.spelled_name.spoken = PlanLabel::platform("Something is hidden in it"));
+    assert_fails("GNOME", "does not have {count}", |plan| plan.spelled_name.several_spaces = PlanLabel::platform("spaces"));
+    assert_fails("GNOME", "does not have {number}", |plan| plan.spelled_name.one_character = PlanLabel::platform("a character"));
+    assert_fails("GNOME", "does not have {number}", |plan| plan.spelled_name.several_characters = PlanLabel::platform("{count} characters"));
+    assert_fails("GNOME", "say nothing", |plan| plan.spelled_name.one_space = PlanLabel::platform(""));
+}

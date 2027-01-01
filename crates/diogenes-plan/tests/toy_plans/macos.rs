@@ -878,6 +878,14 @@
             description: platform_says("This item is described in two different ways."),
             because: rule("macos.collection.emblem-if-in-doubt", CHECKLIST),
         },
+        spelled_name: MacosSpelledNamePlan {
+            spoken: PlanLabel::platform("Spelled out: {parts}"),
+            one_space: PlanLabel::platform("1 space"),
+            several_spaces: PlanLabel::platform("{count} spaces"),
+            one_character: PlanLabel::platform("character {number}"),
+            several_characters: PlanLabel::platform("{count} times character {number}"),
+            because: rule("macos.collection.spells-out-what-is-hidden", "docs/decisions/0071-a-name-that-cannot-be-seen.md"),
+        },
         automation: MacosAutomationPlan {
             dictionary: MacosScriptingDictionary {
                 suite_name: text!("Herbarium Suite"),

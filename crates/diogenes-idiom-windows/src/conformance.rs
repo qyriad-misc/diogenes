@@ -5,7 +5,7 @@ use std::fmt;
 
 use diogenes_plan::windows::{
     WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsCatalogCommand, WindowsClassicMenuItem, WindowsCommandBarItem, WindowsGatheringStep, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsJobAnswer, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobQuestionsPlan, WindowsJobRowPlan, WindowsJobSurface,
-    WindowsKeyChord, WindowsLabelPosition, WindowsPartRealisation, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan, WindowsSettingControl, WindowsCollectionBandPlan
+    WindowsKeyChord, WindowsLabelPosition, WindowsPartRealisation, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan, WindowsSettingControl, WindowsCollectionBandPlan, WindowsSpelledNamePlan,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole};
@@ -75,6 +75,7 @@ pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Ve
     check.windows_every_end_of_a_job_is_told();
     check.windows_every_setting_on_a_page_has_a_row();
     check.windows_nothing_is_without_words();
+    check.windows_a_spelled_name_says_what_is_hidden();
     check.failures
 }
 
@@ -901,6 +902,18 @@ impl<'a> Check<'a> {
         }
         for row in rows.iter().filter(|row| !on_pages.iter().any(|setting| setting.id == row.setting)) {
             self.fail("WINDOWS", format!("the frame for settings has a row for `{}`, which is on no page that is offered on Windows", row.setting.0));
+        }
+    }
+
+    /// 0071 section 4. Without its number a character that cannot be seen is not told from another, and without the parts nothing is said at all.
+    fn windows_a_spelled_name_says_what_is_hidden(&mut self) {
+        let WindowsSpelledNamePlan { spoken, one_space: _, several_spaces, one_character, several_characters, because: _ } = &self.plan.spelled_name;
+        let must_have: [(&PlanLabel, &[&str]); 4] = [(spoken, &["{parts}"]), (several_spaces, &["{count}"]), (one_character, &["{number}"]), (several_characters, &["{count}", "{number}"])];
+        for (label, arguments) in must_have {
+            let says = render_label(label, self.definition.phrases);
+            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
+                self.fail("WINDOWS", format!("“{says}”, of what is hidden in a name, does not have {argument} in it, so nobody learns what it is"));
+            }
         }
     }
 

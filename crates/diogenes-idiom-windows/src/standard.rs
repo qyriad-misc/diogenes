@@ -16,7 +16,7 @@ use diogenes_plan::windows::{
     WindowsActionEffect, WindowsCatalogCommand, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
     WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobReportPlan, WindowsJobRowPlan,
     WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenByAFolderPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
-    WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsSettingsTaken, WindowsVirtualKey,
+    WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsSpelledNamePlan, WindowsSettingsTaken, WindowsVirtualKey,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -420,6 +420,14 @@ impl WindowsIdiomRules {
             glyph: WindowsGlyph('\u{E7BA}'), // Warning
             description: tells("This item is described in two different ways."),
             because: ROW_IN_DOUBT.because(),
+        } },
+        spelled_name: WindowsNodeRule { rule: SPELLED_NAME, node: WindowsSpelledNamePlan {
+            spoken: PlanLabel::platform("Spelled out: {parts}"),
+            one_space: PlanLabel::platform("1 space"),
+            several_spaces: PlanLabel::platform("{count} spaces"),
+            one_character: PlanLabel::platform("character {number}"),
+            several_characters: PlanLabel::platform("{count} times character {number}"),
+            because: SPELLED_NAME.because(),
         } },
         // "If the notification is required to be in view until the status is resolved …
         // set the IsClosable property to false."
@@ -1557,6 +1565,12 @@ const ROW_IN_DOUBT: WindowsRule = WindowsRule::new(
     "windows.collection.overlay-if-in-doubt",
     "An item about which the archive says two things has an overlay on its icon, as a shortcut has its arrow, and says so in words as well.",
     "docs/decisions/0024-contradictory-archives.md item 3; https://learn.microsoft.com/windows/win32/controls/image-lists#image-overlays",
+);
+const SPELLED_NAME: WindowsRule = WindowsRule::new(
+    "windows.collection.spells-out-what-is-hidden",
+    "The list shows a name as it is, and if something is hidden in it, the tooltip and a screen reader spell it out.",
+    "docs/decisions/0071-a-name-that-cannot-be-seen.md sections 2 and 4; that what cannot be seen is to be shown on request and by number or sign: \
+     https://www.unicode.org/reports/tr55/#Invisibles",
 );
 /// "Implement modeless progress dialogs so that they continue to run even if the owner window
 /// is closed"; "the Close button on the title bar should have the same effect as the Cancel or

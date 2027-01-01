@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeFolderOnTheWay, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
-    KdeMergePoint, KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeKeySequence, KdeNotDonePlan,
+    KdeMergePoint, KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeSpelledNamePlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeKeySequence, KdeNotDonePlan,
 };
 use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -170,6 +170,8 @@ pub struct KdeIdiomRules {
     pub empty: KdeEmptyViewRule,
     /// How a row says that it is in doubt.
     pub row_in_doubt: KdeNodeRule<KdeRowInDoubtPlan>,
+    /// How a row says what is hidden in its name.
+    pub spelled_name: KdeNodeRule<KdeSpelledNamePlan>,
     /// Where in a hierarchy the view is.
     pub location: KdeRule,
     /// Narrowing the list by typing.
@@ -709,7 +711,7 @@ pub struct KdePanelRule {
     pub icon_of_several: &'static str,
     /// How the value of one stands in it.
     pub values: KdeFactValueLines,
-    /// And if it is a name: the fact that is called as the column is that says which row is what.
+    /// And if it is a name: the fact that is called as the column is that says which row is what, and any that is another form of that one.
     pub name: KdeFactValueLines,
     /// Why these. No node's reason either.
     pub lines: KdeRule,
@@ -1165,7 +1167,7 @@ impl KdeIdiomRules {
             tool_bar, tool_bar_twins, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
             context_menu, context_activation_first, context_by_relevance,
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, dialog_names_its_document, empty_start,
-            collection, hierarchy, activation, columns, column_widths: _, column_width, sorting, sort_words: _, column_choice, column_memory, elides, scrolls, reveals, outward_arrow, opens_a_lone_folder, empty, row_in_doubt,
+            collection, hierarchy, activation, columns, column_widths: _, column_width, sorting, sort_words: _, column_choice, column_memory, elides, scrolls, reveals, outward_arrow, opens_a_lone_folder, empty, row_in_doubt, spelled_name,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
             gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, job_line, cleaning_up: _, queued: _, making_folders, job_endings, not_done, log, refusals, settings, setting_controls, setting_roles, setting_default_as_declared, quit_with_jobs, quit_from_outside, automation,
         } = self;
@@ -1177,7 +1179,7 @@ impl KdeIdiomRules {
             *tool_bar_twins, *tool_bar_selection, *tool_bar_hamburger, hamburger_menu.rule,
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *dialog_names_its_document, *empty_start,
-            *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, reveals.rule, outward_arrow.rule, opens_a_lone_folder.1, empty.rule, empty.folder, empty.not_all_was_read, row_in_doubt.rule,
+            *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, reveals.rule, outward_arrow.rule, opens_a_lone_folder.1, empty.rule, empty.folder, empty.not_all_was_read, row_in_doubt.rule, spelled_name.rule,
             *location, filter.rule, filter.keys, filter.case, filter.folders, filter.partly_shown.rule, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_browser.lines, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.1, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
             making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, not_done.rule, *log, refusals.rule, refusals.setting_not_written.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,

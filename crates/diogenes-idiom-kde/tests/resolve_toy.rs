@@ -1400,12 +1400,16 @@ fn in_the_panel_a_name_has_one_line_and_every_other_value_what_it_takes() {
     let mut sheets = HERBARIUM_APP.fact_sheets.to_vec();
     sheets.iter_mut().for_each(|sheet| {
         let name = FactDeclaration { label: PhraseKey("name"), ..FactDeclaration::new(FactId("specimen")) };
-        sheet.facts = [&[name], sheet.facts].concat().leak();
+        let spelled = FactDeclaration { label: sheet.facts[0].label, another_form_of: Some(FactId("specimen")), ..FactDeclaration::new(FactId("specimen-spelled")) };
+        sheet.facts = [&[name, spelled], sheet.facts].concat().leak();
     });
     let plan = standard(&AppDefinition { fact_sheets: sheets.leak(), ..HERBARIUM_APP });
     let KdePartRealisation::InfoPanel { values: KdeFactValueLines::AsManyAsItTakes, facts, .. } = realised(&plan, PART_DETAILS) else { panic!("{:?}", realised(&plan, PART_DETAILS)) };
     let (name, others) = facts.split_first().unwrap();
     assert_eq!((name.fact, name.value), (FactId("specimen"), Some(KdeFactValueLines::OneLineCutInItsMiddle)), "it is called as the column that says which row is what");
+    // It is as long, and has as little of a place where a line could end (0071).
+    let (spelled, others) = others.split_first().unwrap();
+    assert_eq!((spelled.fact, spelled.value), (FactId("specimen-spelled"), Some(KdeFactValueLines::OneLineCutInItsMiddle)), "it is another form of the name");
     assert!(others.len() > 3 && others.iter().all(|fact| fact.value.is_none()), "{others:?}");
     // In a dialog there is room.
     let in_the_dialog = plan.windows.iter().flat_map(|window| window.parts.iter()).find_map(|part| if let KdePartRealisation::FormRows { values, facts } = &part.realised_as { Some((*values, facts)) } else { None });
@@ -1868,4 +1872,19 @@ fn a_list_without_rows_says_why_or_the_plan_says_why_not() {
             }
         }
     });
+}
+
+/// 0071 section 4. The words are for a screen reader: `␣` and `⟨U+200B⟩` are for the eye.
+#[test]
+fn what_is_hidden_in_a_name_is_said_by_kind_and_number() {
+    let KdeSpelledNamePlan { spoken, one_space, several_spaces, one_character, several_characters, because } = plan().spelled_name;
+    let words = [spoken, one_space, several_spaces, one_character, several_characters].map(|label| said(&label));
+    assert_eq!(words, ["Spelled out: {parts}", "1 space", "{count} spaces", "character {number}", "{count} times character {number}"]);
+    assert!(matches!(because, Because::Rule { rule: IdiomRuleId("kde.collection.spells-out-what-is-hidden"), .. }), "{because:?}");
+
+    assert_fails("KDE", "does not have {parts}", |plan| plan.spelled_name.spoken = PlanLabel::platform("Something is hidden in it"));
+    assert_fails("KDE", "does not have {count}", |plan| plan.spelled_name.several_spaces = PlanLabel::platform("spaces"));
+    assert_fails("KDE", "does not have {number}", |plan| plan.spelled_name.one_character = PlanLabel::platform("a character"));
+    assert_fails("KDE", "does not have {number}", |plan| plan.spelled_name.several_characters = PlanLabel::platform("{count} characters"));
+    assert_fails("KDE", "say nothing", |plan| plan.spelled_name.one_space = PlanLabel::platform(""));
 }

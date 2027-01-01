@@ -2,7 +2,7 @@
 
 use diogenes_plan::kde::{
     KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobEndingsPlan, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
-    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingsPlan, KdeTitleOfAnArchive, KdeWindowFrame, KdeViewWithoutRowsPlan,
+    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingsPlan, KdeTitleOfAnArchive, KdeWindowFrame, KdeViewWithoutRowsPlan, KdeSpelledNamePlan,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
 use diogenes_ui_model::AppDefinition;
@@ -85,6 +85,8 @@ impl<'a> Said<'a> {
         self.labels.extend([line, &message.details, &leftover.heading, &leftover.open_folder]);
         self.messages.extend([&report.text, &report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.folder_not_there, &leftover.given_up]);
         self.messages.push(&plan.row_in_doubt.description);
+        let KdeSpelledNamePlan { spoken, one_space, several_spaces, one_character, several_characters, because: _ } = &plan.spelled_name;
+        self.labels.extend([spoken, one_space, several_spaces, one_character, several_characters]);
         self.message_box(&go_ahead.message_box);
         self.labels.push(&go_ahead.about);
         self.messages.push(&go_ahead.text_of_one);

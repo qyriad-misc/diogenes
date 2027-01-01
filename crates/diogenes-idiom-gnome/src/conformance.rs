@@ -5,7 +5,7 @@ use std::fmt;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomeMenuPlan, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
-    GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl, GnomeShortcutsSection, GnomeWindowTitle,
+    GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl, GnomeShortcutsSection, GnomeWindowTitle, GnomeSpelledNamePlan,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::ColumnStanding;
@@ -69,6 +69,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.gnome_every_setting_on_a_page_has_a_row();
     check.gnome_what_a_window_remembers_has_a_name_of_its_own();
     check.gnome_nothing_is_without_words();
+    check.gnome_a_spelled_name_says_what_is_hidden();
     check.gnome_what_a_search_found_says_where_it_is();
     check.failures
 }
@@ -872,6 +873,18 @@ impl<'a> Check<'a> {
         }
         for row in rows.iter().filter(|row| !on_pages.iter().any(|setting| setting.id == row.setting)) {
             self.fail("GNOME", format!("the dialog for settings has a row for `{}`, which is on no page that is offered on GNOME", row.setting.0));
+        }
+    }
+
+    /// 0071 section 4. Without its number a character that cannot be seen is not told from another, and without the parts nothing is said at all.
+    fn gnome_a_spelled_name_says_what_is_hidden(&mut self) {
+        let GnomeSpelledNamePlan { spoken, one_space: _, several_spaces, one_character, several_characters, because: _ } = &self.plan.spelled_name;
+        let must_have: [(&PlanLabel, &[&str]); 4] = [(spoken, &["{parts}"]), (several_spaces, &["{count}"]), (one_character, &["{number}"]), (several_characters, &["{count}", "{number}"])];
+        for (label, arguments) in must_have {
+            let says = render_label(label, self.definition.phrases);
+            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
+                self.fail("GNOME", format!("“{says}”, of what is hidden in a name, does not have {argument} in it, so nobody learns what it is"));
+            }
         }
     }
 

@@ -38,6 +38,7 @@ const BY_THE_JOB: Presence = Presence::Perhaps("what KDE's window for a job says
 const BY_THE_END: Presence = Presence::Perhaps("an end is told by a sentence for each class of things that there was one of (KdeJobEndingsPlan)");
 const BY_THE_NAME: Presence = Presence::Perhaps("a box about a job has one title for an archive with a name, and one for an archive without or for several (KdeTitleOfAnArchive)");
 const BY_THE_REFUSAL: Presence = Presence::Perhaps("which text a box has follows from what was refused (KdeRefusalsPlan)");
+const BY_WHAT_IS_HIDDEN: Presence = Presence::Perhaps("what is hidden in a name is said only of a name in which something is (KdeSpelledNamePlan)");
 const BY_THE_DOUBT: Presence = Presence::Perhaps("which of the texts for going ahead is put follows from the job's doubt and its numbers (KdeGoAheadPlan)");
 const BY_THE_LISTING: Presence = Presence::When("what is said of an archive that could not be read is there if it could not, which the store says (KdeUnreadablePlan)", |now| now.notices.contains(&"unreadable"));
 const OF_THE_HAMBURGER: Presence = Presence::NotInTheTree("KHamburgerMenu fills its menu when it is shown, and Wayland shows no menu to an app that has had no click");
@@ -75,6 +76,11 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeMessageWidgetPlan.text", LABEL, Presence::Always),
     shown("KdePartlyShownPlan.text", &["tree item", "table cell"], Presence::Perhaps("a folder says how many of its files are shown only if a search hides some of them (KdePartlyShownPlan)")),
     shown("KdeRowInDoubtPlan.description", &["tree item", "table cell"], Presence::Always),
+    shown("KdeSpelledNamePlan.spoken", &["tree item", "table cell"], BY_WHAT_IS_HIDDEN),
+    shown("KdeSpelledNamePlan.one_space", &["tree item", "table cell"], BY_WHAT_IS_HIDDEN),
+    shown("KdeSpelledNamePlan.several_spaces", &["tree item", "table cell"], BY_WHAT_IS_HIDDEN),
+    shown("KdeSpelledNamePlan.one_character", &["tree item", "table cell"], BY_WHAT_IS_HIDDEN),
+    shown("KdeSpelledNamePlan.several_characters", &["tree item", "table cell"], BY_WHAT_IS_HIDDEN),
     shown("KdeTabMenuItem.label", &["menu item"], Presence::Perhaps("the menu of a tab is there once somebody has opened it")),
     shown("KdeTabsPlan.detach", &[], Presence::InOtherWords),
     shown("KdeTabsPlan.merge_all", &[], Presence::InOtherWords),

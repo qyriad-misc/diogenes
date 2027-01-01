@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::windows::{
     WindowsActionEffect, WindowsCatalogCommand, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsFileDialogMode, WindowsFormControl, WindowsHousing,
     WindowsInfoBarSeverity, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobReportPlan, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
-    WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenByAFolderPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
+    WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenByAFolderPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsSpelledNamePlan,
     WindowsSettingsTaken,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
@@ -167,6 +167,8 @@ pub struct WindowsIdiomRules {
     pub in_doubt: WindowsRule,
     /// How a row says that it is in doubt.
     pub row_in_doubt: WindowsNodeRule<WindowsRowInDoubtPlan>,
+    /// How a row says what is hidden in its name.
+    pub spelled_name: WindowsNodeRule<WindowsSpelledNamePlan>,
     /// A lasting condition.
     pub notice: WindowsNoticeRule,
 
@@ -795,7 +797,7 @@ impl WindowsIdiomRules {
             flyout, flyout_icon_row, flyout_last,
             browser_frame, fact_sheet_frame, properties_caption, housing, bands, status, empty_start,
             collection, hierarchy, empty_folder, not_all_was_read, columns, column_widths: _, column_width, sorting, column_choice, column_memory,
-            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, row_in_doubt, notice,
+            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, row_in_doubt, spelled_name, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, setting_roles, setting_default_as_declared, automation,
         } = self;
 
@@ -807,7 +809,7 @@ impl WindowsIdiomRules {
             *flyout, flyout_icon_row.rule, flyout_last.rule,
             browser_frame.rule, fact_sheet_frame.rule, properties_caption.1, *bands, status.rule, *empty_start,
             *collection, hierarchy.rule, empty_folder.1, *not_all_was_read, *column_width, sorting.rule, column_choice.rule, column_memory.rule,
-            *location, filter.rule, filter.case, filter.nothing_found.1, filter.nothing_found_in_what_was_read.1, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, *unreadable, *way_past, *in_doubt, row_in_doubt.rule, notice.rule,
+            *location, filter.rule, filter.case, filter.nothing_found.1, filter.nothing_found_in_what_was_read.1, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, *unreadable, *way_past, *in_doubt, row_in_doubt.rule, spelled_name.rule, notice.rule,
             *open_lists_documents, *question, *automation,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_frame.rule, jobs.notification.rule,
             job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule,
