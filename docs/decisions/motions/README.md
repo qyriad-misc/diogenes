@@ -14,6 +14,7 @@ Nothing has to happen first. A motion leaves this list when its decision is writ
 
 | Motion | Question | Due before |
 |---|---|---|
+| [73](73-the-count-that-is-cut.md) | On KDE, what says how much of a folder a search shows, when "1 of 12,357 files" does not fit its cell. Raised by M3.AK | M3 closes |
 
 What became of the sixteen that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 50 and 65 to 68 on 2026-12-31, 71 and 72 on 2027-01-01. The review at the end of M3 had raised 55 to 59, 50 and 61 to 64 were held, 65 and 66 came of reading the new rulings together, and 67 and 68 of the owner's answers of 2026-12-31:
 
