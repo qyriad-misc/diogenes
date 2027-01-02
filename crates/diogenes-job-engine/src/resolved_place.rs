@@ -35,7 +35,8 @@ mod macos {
     use std::path::{Path, PathBuf};
 
     /// The kernel takes this off the head of a whole path, and refuses every link in the rest. Shortcuts hands
-    /// files over with it. `realpath` goes through a path name by name, and there is no folder of this name.
+    /// files over with it. `realpath` keeps it, so that a file would have two places, one with it and one without
+    /// (`docs/research/one-file-by-two-paths.md`).
     const NO_LINKS: &[u8] = b"/.nofollow/";
 
     pub(super) fn resolved_place(path: &Path) -> io::Result<PathBuf> {
