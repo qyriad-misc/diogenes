@@ -1615,3 +1615,13 @@ As of 2027-01-01, KDE Frameworks 6.33.0 on Qt 6.12.1. *Read:* [ksqueezedtextlabe
 - So two people who select the same name get two different texts, by whether they paste with the middle button or with Ctrl+V. KDE evidently means a selection to have all of it. That is a fault of the class's; nobody was told.
 
 To falsify: such a label in a session with a primary selection, and `wl-paste --primary` beside `wl-paste`.
+
+## A window that a test makes narrower can get its old width back
+
+As of 2027-01-02, Qt 6.12.1 on Wayland, in KWin (`tools/headless-run --desktop kde`). A widget of 300 pixels' width is shown as a window of its own, events are processed, and it is given 150 by `QWidget::resize`. Now and then it has 300 again after the next round of events, **and keeps it:** it had it for the whole second in which it was looked at 40 times. With one program at a time in 3 of 100 runs, with 16 at once on four cores in 17 of 200; in some others the width of 150 stayed when 300 was asked for again. Offscreen never, in 60.
+
+That the compositor's answer to an earlier size comes late and is obeyed is inferred, and the protocol was not recorded. What fits it: a widget of a fixed width *inside* a window was never touched, in 500 runs in the same session.
+
+So a test that is about a width sets that of a widget in a window, and not the window's. `toolkit_against_qt` did the other thing for the lines of a text, and went red in CI twice on 2027-01-02. Waiting does not help, since nothing more comes.
+
+To falsify: that test at `074e409a`, 200 times, 16 at once, in such a session.

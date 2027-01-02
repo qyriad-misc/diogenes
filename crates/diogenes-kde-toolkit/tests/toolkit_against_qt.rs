@@ -176,14 +176,25 @@ mod linux {
     }
 
     /// A place so many pixels wide, with one such text in it below its label.
-    fn in_lines(ui: KdeUiThread, width: i32) -> (KdeQtOwned<qt::QWidget>, KdeQtParented<qt::QTextEdit>) {
-        let place = new_widget(ui);
-        place.resize(ui, width, 600).unwrap();
+    /// A window, a place in it that is so wide, and a text in lines in that.
+    ///
+    /// The place is no window itself. How wide a window is the compositor says too: in a session it may answer late with the size that the window had
+    /// before, and a test that had made it narrower would measure that, for good.
+    fn in_lines(ui: KdeUiThread, width: i32) -> (KdeQtOwned<qt::QWidget>, KdeQtParented<qt::QWidget>, KdeQtParented<qt::QTextEdit>) {
+        let window = new_widget(ui);
+        window.resize(ui, width + 100, 600).unwrap();
+        let place = lay_out_as_column(ui, &window).unwrap().add_row(ui, new_widget(ui), 0, KdeRowFill::Centred).unwrap();
+        be_as_wide_as(ui, &place, width);
         let rows = lay_out_as_fact_rows(ui, &place).unwrap();
         let (_, field) = rows.add_fact_below(ui, new_label(ui, "A label:"), new_text_in_lines(ui, MOST_LINES)).unwrap();
         rows.end_with_empty(ui).unwrap();
-        place.show(ui).unwrap();
-        (place, field)
+        window.show(ui).unwrap();
+        (window, place, field)
+    }
+
+    fn be_as_wide_as(ui: KdeUiThread, place: &KdeQtParented<qt::QWidget>, width: i32) {
+        // SAFETY: on the UI thread; the place is alive.
+        unsafe { sys::QWidget_SetFixedWidth(place.raw(ui).unwrap().as_ptr(), width) };
     }
 
     const MOST_LINES: u32 = 12;
@@ -201,7 +212,7 @@ mod linux {
     }
 
     fn a_text_in_lines_is_whole(ui: KdeUiThread) {
-        let (place, field) = in_lines(ui, 300);
+        let (_window, place, field) = in_lines(ui, 300);
         let raw: *mut sys::QWidget = field.raw(ui).unwrap().as_ptr().cast();
         // SAFETY: on the UI thread; the field is alive, and Qt is not in the middle of anything. The measures are a value for us to delete.
         let lines = || unsafe {
@@ -227,10 +238,10 @@ mod linux {
 
         field.set_text_in_lines(ui, &long).unwrap();
         let before = lines();
-        place.resize(ui, 150, 600).unwrap();
+        be_as_wide_as(ui, &place, 150);
         let narrow = lines();
         assert!(narrow > before && !scrolls(), "{before} lines, and {narrow} in half of the width");
-        place.resize(ui, 300, 600).unwrap();
+        be_as_wide_as(ui, &place, 300);
         assert_eq!(lines(), before, "the height goes back too");
 
         field.set_text_in_lines(ui, &"a\u{200f}".repeat(2_000)).unwrap();
@@ -259,7 +270,7 @@ mod linux {
 
     /// Qt's own turns every U+00A0 into a space.
     fn a_text_in_lines_is_copied_as_it_is(ui: KdeUiThread) {
-        let (_place, field) = in_lines(ui, 300);
+        let (_window, _place, field) = in_lines(ui, 300);
         let raw = field.raw(ui).unwrap().as_ptr();
         for text in ["a\u{a0}b⟨U+202E⟩c", "<b>one</b>", "one\ntwo"] {
             field.set_text_in_lines(ui, text).unwrap();
@@ -276,7 +287,7 @@ mod linux {
     }
 
     fn ctrl_and_the_wheel_do_not_enlarge_a_text_in_lines(ui: KdeUiThread) {
-        let (_place, field) = in_lines(ui, 300);
+        let (_window, _place, field) = in_lines(ui, 300);
         field.set_text_in_lines(ui, &"a\u{200f}".repeat(2_000)).unwrap();
         let raw: *mut sys::QWidget = field.raw(ui).unwrap().as_ptr().cast();
         // SAFETY: on the UI thread; the field is alive, the event and its points are ours to delete, and it is read before the call returns.
