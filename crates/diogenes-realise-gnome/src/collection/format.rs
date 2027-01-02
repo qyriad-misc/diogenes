@@ -186,9 +186,19 @@ mod tests {
 
     const FORMAT: GnomeCellFormat = GnomeCellFormat { clock: GnomeClockFormat::TwentyFourHours };
 
-    /// In the C locale, which a test binary is in: nothing has called `setlocale`.
+    const ALONE: &str = "DIOGENES_TEST_ALONE";
+
+    /// In the C locale, which a process is in until somebody calls `setlocale`. GTK does when it is initialised, for every test that shares the
+    /// process, so this one runs in one of its own.
     #[test]
     fn values_read_as_files_and_file_roller_write_them() {
+        if std::env::var_os(ALONE).is_none() {
+            let this = "collection::format::tests::values_read_as_files_and_file_roller_write_them";
+            let output = std::process::Command::new(std::env::current_exe().unwrap()).args(["--exact", this, "--nocapture"]).env(ALONE, "1").output().unwrap();
+            let said = String::from_utf8_lossy(&output.stdout);
+            assert!(output.status.success() && said.contains("1 passed"), "{said}{}", String::from_utf8_lossy(&output.stderr));
+            return;
+        }
         let texts = [
             (CellValue::Text("a b"), "a b"),
             (CellValue::Text("nul\0hidden.exe"), "nul\u{FFFD}hidden.exe"),
