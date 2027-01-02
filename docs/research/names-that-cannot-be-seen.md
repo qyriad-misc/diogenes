@@ -106,3 +106,29 @@ In the lists, for comparison: U+3164 alone is a box in both, with its number on 
 ## 9. Not known
 
 What VoiceOver and Narrator say of such a cell, and how a voice says "U+202E".
+
+## 10. Noncharacters: U+FDD0 to U+FDEF, and the last two code points of every plane
+
+As of 2027-01-01. Found by a name with U+FDD0, at which a line ended in KDE's panel.
+
+**What Unicode says.** There are 66, "permanently reserved", and they "will never have characters assigned to them". They are valid in every encoding form, and for a program's use inside itself. Of one that comes from outside: "It is good practice … to recognize it as a noncharacter and to take appropriate action, such as replacing it with U+FFFD � REPLACEMENT CHARACTER, to indicate the problem in the text. It is not recommended to simply delete noncharacter code points from such text, because of the potential security issues" ([core specification 17.0, 23.7](https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-23/)). They are neither `White_Space` nor control characters nor `Default_Ignorable_Code_Point`.
+
+**Run,** `x`, the code point and `yz`, with Qt 6.12.1 (Noto Sans 10, a headless KDE session) and GTK 4.24.1 with Pango 1.58.2 (a headless GNOME session), in the development shell. Tried: U+FDD0, FDD1, FDD2, FDEF, FFFE, FFFF, 1FFFE, 1FFFF, 2FFFF, EFFFE, EFFFF, FFFFE, 10FFFF.
+
+| | U+FDD0, U+FDD1 | the eleven others |
+|---|---|---|
+| Qt, from UTF-8 and back | the same | the same |
+| Qt, a list, and a `QLabel` that nobody can select in | a box, in one line | a box |
+| Qt, a `QLabel` or `KSqueezedTextLabel` that can be selected in, and a `QTextEdit` | **two lines, and no box** | a box |
+| Qt, `QTextDocument::toPlainText` | **U+000A in its place** | the same |
+| Qt, `QTextCursor::selectedText` | **U+2029 in its place** | the same |
+| GTK, a `GtkLabel`, of one line, or that can be selected in | a box with the number in it, in one line | the same; the box of one beyond U+FFFF has six digits |
+| GTK, `gtk_label_get_text` | the same | the same |
+
+- *Read:* `QTextCursor::insertText` begins a block at U+FDD0 and U+FDD1 as at a line feed ([qtextcursor.cpp, 6.12.1](https://github.com/qt/qtbase/blob/v6.12.1/src/gui/text/qtextcursor.cpp#L1448)), since those two are the document's own marks of a frame (`QTextBeginningOfFrame`, `QTextEndOfFrame`, [qtextdocument_p.h 55](https://github.com/qt/qtbase/blob/v6.12.1/src/gui/text/qtextdocument_p.h#L55)). A label that can be selected in is made of such a document, and a plain one is not.
+- So by these a name that is copied from KDE's panel would have a line break where it has U+FDD0. Not tried.
+- **For comparison,** U+FDCF and U+FDF0 on either side of the block are letters of Arabic and are drawn. U+0378, which has no character yet, is a box in both. U+FFF9 has a picture in Noto Sans and a box on GNOME. U+E000, of private use, has a picture in some font in both.
+
+What we do with them is 0071, amendment 9. Not tried: AppKit and WinUI.
+
+To falsify: a label with `x<U+FDD0>y` in it, with and without `Qt::TextSelectableByMouse`.

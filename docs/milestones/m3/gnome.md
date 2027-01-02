@@ -444,6 +444,7 @@ An archive with the 19 names of `docs/research/names-that-cannot-be-seen.md` and
 | several beside ordinary ones | **what the list tells:** a row without a name, a "�" in "over�txt.exe", and that the icon of one "invoice.pdf" is not that of the other. **What it does not:** that two rows called "report.pdf" and two called "zerowidth.txt" have different names, and why | `gnome-name-spelled-beside-others.png` |
 | a name of 65,532 bytes in which every second character is hidden | the tooltip has both ends of it. Before, the app ended there, and for 65,000 × "a" too (0071, amendment 3) | `gnome-name-spelled-tip-hostile.png` |
 | the signs, six times as large | `␣` and `⟨⟩` are themselves | `gnome-name-spelled-signs-enlarged.png` |
+| `invoice<U+FDD0>final.pdf`, looked at on 2027-01-01 after 0071 amendment 9 | "invoice�final.pdf" in the list and in "Name", and `invoice⟨U+FDD0⟩final.pdf` below it, in two lines, broken after the number | `gnome-name-spelled-noncharacter.png` |
 
 **In the accessibility tree,** all of it in `gnome-name-spelled-a11y.txt`:
 

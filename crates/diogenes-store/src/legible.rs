@@ -15,14 +15,15 @@ const LINE_BREAK: char = '\u{23CE}';
 /// **Every string that an archive, a path or a job's report had a hand in goes through this
 /// on its way to a toolkit, a title and a log included.** A name is data. It may hold a
 /// NUL, at which a C string ends (Qt cuts the text short there, and the GLib bindings
-/// panic); an escape sequence, which a terminal obeys; or U+202E, which turns the letters
-/// after it around, so that `txt.exe` reads as `exe.txt`.
+/// panic); an escape sequence, which a terminal obeys; U+202E, which turns the letters
+/// after it around, so that `txt.exe` reads as `exe.txt`; or U+FDD0, which ends a line in Qt.
 ///
 /// | In the text | Shown |
 /// |---|---|
 /// | a line break: LF, VT, FF, CR, NEL, U+2028, U+2029 | `⏎` |
 /// | any other control character, NUL and tab among them | `�` |
 /// | an explicit bidirectional control: U+202A–U+202E, U+2066–U+2069 | `�` |
+/// | a noncharacter: U+FDD0–U+FDEF, and the last two code points of every plane | `�` |
 /// | anything else | itself |
 ///
 /// The sign is there and not nothing: that something odd is in a name is worth seeing. What it
@@ -64,8 +65,17 @@ fn stand_in(character: char) -> Option<char> {
         '\n' | '\u{B}' | '\u{C}' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}' => Some(LINE_BREAK),
         '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' => Some(NOT_SHOWABLE),
         control if control.is_control() => Some(NOT_SHOWABLE),
+        // What Unicode advises for one that comes from outside (core specification, 23.7).
+        never_one if is_noncharacter(never_one) => Some(NOT_SHOWABLE),
         _ => None,
     }
+}
+
+/// One of the 66 code points that Unicode gives to no character, now or later, and leaves to programs for marks of their own: U+FDD0–U+FDEF, and
+/// the last two of each of the 17 planes. They are valid in UTF-8, so a name can have them, and a program that gets one may take it for its
+/// own mark: Qt's documents begin a frame with U+FDD0 and end it with U+FDD1.
+pub(crate) fn is_noncharacter(character: char) -> bool {
+    matches!(character, '\u{FDD0}'..='\u{FDEF}') || u32::from(character) & 0xFFFE == 0xFFFE
 }
 
 #[cfg(test)]
@@ -82,6 +92,8 @@ mod tests {
             // Read by anyone who looks as `right-to-left-exe.txt`.
             ("right-to-left-\u{202e}txt.exe", "right-to-left-�txt.exe"),
             ("\u{2067}a\u{2069}\u{202a}b\u{202c}", "�a��b�"),
+            // Qt would end the line at the first two.
+            ("a\u{fdd0}b\u{fdd1}c\u{fdef}d\u{fffe}e\u{ffff}f\u{1fffe}g\u{10ffff}", "a�b�c�d�e�f�g�"),
         ];
         for (text, expected) in shown {
             assert_eq!(legible_text(text), expected, "{text:?}");
@@ -90,7 +102,7 @@ mod tests {
 
     #[test]
     fn what_a_label_can_carry_is_untouched_and_not_copied() {
-        for text in ["", "a b.txt", " ", "cafe\u{301}", "👩\u{200d}🚀", "تقرير\u{200f}.pdf", "bad-�.txt", "␀"] {
+        for text in ["", "a b.txt", " ", "cafe\u{301}", "👩\u{200d}🚀", "تقرير\u{200f}.pdf", "bad-�.txt", "␀", "\u{fdcf}\u{fdf0}\u{fffc}\u{1fffd}"] {
             assert!(matches!(legible_text(text), Cow::Borrowed(same) if same == text), "{text:?}");
         }
     }
@@ -100,9 +112,15 @@ mod tests {
     fn nothing_is_left_that_would_need_it_again() {
         let everything: String = ('\0'..=char::MAX).collect();
         let shown = legible_text(&everything);
-        assert!(!shown.chars().any(char::is_control));
+        assert!(!shown.chars().any(|character| character.is_control() || is_noncharacter(character)));
         assert_eq!(legible_text(&shown), shown);
         assert_eq!(shown.chars().count(), everything.chars().count());
+    }
+
+    /// As many as Unicode has, for good (D14 and 23.7 of the core specification).
+    #[test]
+    fn there_are_66_noncharacters() {
+        assert_eq!(('\0'..=char::MAX).filter(|character| is_noncharacter(*character)).count(), 66);
     }
 
     #[test]

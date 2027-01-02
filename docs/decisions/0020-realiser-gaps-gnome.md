@@ -294,4 +294,5 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
 ### 2026-12-31: by 0071 (built by M3.AO)
 
 13. **Item 6** stands, and so does what `legible_text` does. Beside it there is `spelled_text`, which takes the true name and says what is hidden in it, for the side pane, the tool tip and the screen reader. Whoever wants to show something hidden adds to that and not to `legible_text`.
+    *2027-01-01 (third reading):* `legible_text` does one thing more since 0071 amendment 9: `�` stands for a noncharacter too, U+FDD0 among them, at which Qt ends a line.
     One sentence of the function's *documentation* gives way: that "two names that differ must not look the same". They still can: "by a blank at the end, by the two forms of "é", by letters of another script" (0071 section 5).

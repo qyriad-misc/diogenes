@@ -3,6 +3,8 @@
 use std::fmt;
 use std::num::NonZeroUsize;
 
+use crate::legible::is_noncharacter;
+
 /// A name in which something is hidden, taken apart. `Display` is the form for the eye: `report.pdf␣`, `zero⟨U+200B⟩width`. The one for
 /// the ear is made from the parts, with the words of the plan.
 ///
@@ -155,10 +157,10 @@ impl Before {
     }
 }
 
-/// It leaves no ink. Whether that hides something is another question.
+/// It leaves no ink, or the box that stands for whatever has no picture. Whether that hides something is another question.
 fn is_unseen(character: char) -> bool {
-    // U+2800 is braille without a dot, and in neither of Unicode's sets.
-    character.is_whitespace() || character.is_control() || character == '\u{2800}' || is_default_ignorable(character)
+    // U+2800 is braille without a dot, and in none of Unicode's sets.
+    character.is_whitespace() || character.is_control() || character == '\u{2800}' || is_noncharacter(character) || is_default_ignorable(character)
 }
 
 /// `Default_Ignorable_Code_Point` in Unicode 18.0.0
@@ -245,6 +247,11 @@ mod tests {
             ("a\u{fe0f}", "a⟨U+FE0F⟩"),
             ("tag\u{e0041}", "tag⟨U+E0041⟩"),
             ("a \u{a0}b", "a␣⟨U+00A0⟩b"),
+            // Noncharacters, which no font has a picture for, and two of which end a line in Qt.
+            ("x\u{fdd0}y\u{fdd1}z", "x⟨U+FDD0⟩y⟨U+FDD1⟩z"),
+            ("\u{fdef}\u{fffe}\u{ffff}\u{ffff}", "⟨U+FDEF⟩⟨U+FFFE⟩⟨U+FFFF×2⟩"),
+            ("a\u{1fffe}b\u{10ffff}", "a⟨U+1FFFE⟩b⟨U+10FFFF⟩"),
+            ("a \u{fdd0}", "a␣⟨U+FDD0⟩"),
             // Its own signs, which would else be taken for ours.
             ("a ␣ ", "a ⟨U+2423⟩␣"),
             ("⟨U+200B⟩\u{200b}", "⟨U+27E8⟩U+200B⟩⟨U+200B⟩"),
@@ -283,6 +290,8 @@ mod tests {
             "␣␣␣",
             "⟨x⟩",
             "bad-\u{fffd}.txt",
+            // Beside the noncharacters, and characters.
+            "\u{fdcf}\u{fdf0}\u{fffc}",
         ];
         for name in ordinary {
             assert_eq!(spelled_text(name), None, "{name:?}");
@@ -291,7 +300,7 @@ mod tests {
 
     #[test]
     fn a_name_of_blanks_alone_has_nothing_to_see() {
-        for name in [" ", "   ", "\u{3000} \u{200b}", "\u{2800}"] {
+        for name in [" ", "   ", "\u{3000} \u{200b}", "\u{2800}", "\u{ffff}"] {
             assert!(spelled_text(name).unwrap().nothing_is_seen(), "{name:?}");
         }
         for name in ["a ", " ␣"] {
@@ -323,7 +332,7 @@ mod tests {
     /// So that two names that differ are never spelled alike.
     #[test]
     fn every_spelled_form_says_which_name_it_is_of() {
-        let awkward = ['a', ' ', '\u{200b}', '\u{200d}', '\u{200f}', 'ا', 'ก', '\u{fe0f}', '␣', '⟨', '\n', '\u{1F3F4}'];
+        let awkward = ['a', ' ', '\u{200b}', '\u{200d}', '\u{200f}', 'ا', 'ก', '\u{fe0f}', '␣', '⟨', '\n', '\u{fdd0}', '\u{1F3F4}'];
         let mut spelled = 0;
         for length in 1..=5 {
             for which in 0..awkward.len().pow(length) {
