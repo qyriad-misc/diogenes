@@ -1582,6 +1582,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("name-spelled"),
@@ -1593,6 +1594,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("kind"),
@@ -1604,6 +1606,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("format"),
@@ -1615,6 +1618,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("contents"),
@@ -1626,6 +1630,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("archive-size"),
@@ -1637,6 +1642,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("files"),
@@ -1648,6 +1654,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("folders"),
@@ -1659,6 +1666,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("size"),
@@ -1670,6 +1678,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("packed-size"),
@@ -1681,6 +1690,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("ratio"),
@@ -1692,6 +1702,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("modified"),
@@ -1703,6 +1714,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("created"),
@@ -1714,6 +1726,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("encrypted"),
@@ -1725,6 +1738,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("comment"),
@@ -1736,6 +1750,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                     ],
                                 ),
@@ -1942,6 +1957,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("contents"),
@@ -1953,6 +1969,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("archive-size"),
@@ -1964,6 +1981,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("modified"),
@@ -1975,6 +1993,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("files"),
@@ -1986,6 +2005,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("folders"),
@@ -1997,6 +2017,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("size"),
@@ -2008,6 +2029,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("packed-size"),
@@ -2019,6 +2041,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("ratio"),
@@ -2030,6 +2053,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("methods"),
@@ -2041,6 +2065,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("encryption"),
@@ -2052,6 +2077,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("same-names"),
@@ -2063,6 +2089,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("shared-data"),
@@ -2074,6 +2101,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("data-before"),
@@ -2085,6 +2113,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("data-after"),
@@ -2096,6 +2125,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         GnomeFactRowPlan {
                                             fact: FactId("contradictions"),
@@ -2107,6 +2137,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                     ],
                                 ),

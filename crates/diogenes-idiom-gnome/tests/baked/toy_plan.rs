@@ -1393,6 +1393,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         diogenes_plan::gnome::GnomeFactRowPlan {
                                             fact: diogenes_ui_model::FactId("total-size"),
@@ -1404,6 +1405,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         diogenes_plan::gnome::GnomeFactRowPlan {
                                             fact: diogenes_ui_model::FactId("specimen-count"),
@@ -1415,6 +1417,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         diogenes_plan::gnome::GnomeFactRowPlan {
                                             fact: diogenes_ui_model::FactId("identified"),
@@ -1426,6 +1429,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         diogenes_plan::gnome::GnomeFactRowPlan {
                                             fact: diogenes_ui_model::FactId("locked"),
@@ -1437,6 +1441,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                     ],
                                 ),
@@ -1653,6 +1658,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         diogenes_plan::gnome::GnomeFactRowPlan {
                                             fact: diogenes_ui_model::FactId("total-size"),
@@ -1664,6 +1670,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         diogenes_plan::gnome::GnomeFactRowPlan {
                                             fact: diogenes_ui_model::FactId("specimen-count"),
@@ -1675,6 +1682,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         diogenes_plan::gnome::GnomeFactRowPlan {
                                             fact: diogenes_ui_model::FactId("identified"),
@@ -1686,6 +1694,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                         diogenes_plan::gnome::GnomeFactRowPlan {
                                             fact: diogenes_ui_model::FactId("locked"),
@@ -1697,6 +1706,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            without_its_middle_if_longer_than_a_tooltip: true,
                                         },
                                     ],
                                 ),

@@ -492,11 +492,11 @@
                         part: PART_DETAILS,
                         realised_as: GnomePartRealisation::UtilityPane {
                             rows: list![
-                                GnomeFactRowPlan { fact: FACT_CURATOR, title: title("curator") },
-                                GnomeFactRowPlan { fact: FACT_TOTAL_SIZE, title: title("total-size") },
-                                GnomeFactRowPlan { fact: FactId("specimen-count"), title: title("specimens") },
-                                GnomeFactRowPlan { fact: FactId("identified"), title: title("identified") },
-                                GnomeFactRowPlan { fact: FactId("locked"), title: title("locked") },
+                                GnomeFactRowPlan { fact: FACT_CURATOR, title: title("curator"), without_its_middle_if_longer_than_a_tooltip: true },
+                                GnomeFactRowPlan { fact: FACT_TOTAL_SIZE, title: title("total-size"), without_its_middle_if_longer_than_a_tooltip: true },
+                                GnomeFactRowPlan { fact: FactId("specimen-count"), title: title("specimens"), without_its_middle_if_longer_than_a_tooltip: true },
+                                GnomeFactRowPlan { fact: FactId("identified"), title: title("identified"), without_its_middle_if_longer_than_a_tooltip: true },
+                                GnomeFactRowPlan { fact: FactId("locked"), title: title("locked"), without_its_middle_if_longer_than_a_tooltip: true },
                             ],
                             shown_at_first: false,
                             remembered_as: text!("side-pane-shown"),
@@ -577,11 +577,11 @@
                 parts: list![GnomePartPlan {
                     part: PART_PROPERTIES,
                     realised_as: GnomePartRealisation::PropertyRows { rows: list![
-                        GnomeFactRowPlan { fact: FACT_CURATOR, title: title("curator") },
-                        GnomeFactRowPlan { fact: FACT_TOTAL_SIZE, title: title("total-size") },
-                        GnomeFactRowPlan { fact: FactId("specimen-count"), title: title("specimens") },
-                        GnomeFactRowPlan { fact: FactId("identified"), title: title("identified") },
-                        GnomeFactRowPlan { fact: FactId("locked"), title: title("locked") },
+                        GnomeFactRowPlan { fact: FACT_CURATOR, title: title("curator"), without_its_middle_if_longer_than_a_tooltip: true },
+                        GnomeFactRowPlan { fact: FACT_TOTAL_SIZE, title: title("total-size"), without_its_middle_if_longer_than_a_tooltip: true },
+                        GnomeFactRowPlan { fact: FactId("specimen-count"), title: title("specimens"), without_its_middle_if_longer_than_a_tooltip: true },
+                        GnomeFactRowPlan { fact: FactId("identified"), title: title("identified"), without_its_middle_if_longer_than_a_tooltip: true },
+                        GnomeFactRowPlan { fact: FactId("locked"), title: title("locked"), without_its_middle_if_longer_than_a_tooltip: true },
                     ] },
                     because: rule("gnome.part.detail-in-fact-sheet", DIALOGS),
                 }],

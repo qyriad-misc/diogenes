@@ -840,6 +840,10 @@ pub struct GnomeFactRowPlan {
     pub fact: FactId,
     /// The row's title.
     pub title: PlanLabel,
+    /// Whether a value that is longer than any tooltip (`fit_for_a_tooltip` of the store) has lost its middle. No name that a disk can hold is, in any
+    /// form. One in an archive can be thirty times as long, and while GTK looks where its lines may end the window stands still: for twice as many
+    /// letters four times as long, which comes to minutes.
+    pub without_its_middle_if_longer_than_a_tooltip: bool,
 }
 
 /// The `GtkColumnView` of a collection.

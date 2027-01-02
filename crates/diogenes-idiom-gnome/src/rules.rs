@@ -174,6 +174,8 @@ pub struct GnomeIdiomRules {
     pub detail_in_browser: GnomeUtilityPaneRule,
     /// Facts by themselves.
     pub detail_in_fact_sheet: GnomeRule,
+    /// The values of facts, in either place.
+    pub fact_values: GnomeFactValuesRule,
     /// What stands in for a list that is not there.
     pub placeholder: GnomeRule,
     /// The button in it.
@@ -588,6 +590,15 @@ pub struct GnomeUtilityPaneRule {
     pub rule: GnomeRule,
 }
 
+/// The values of facts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeFactValuesRule {
+    /// Whether one that is longer than any tooltip has lost its middle.
+    pub without_their_middle_if_longer_than_a_tooltip: bool,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
 /// A list with nothing in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GnomeEmptyListRule {
@@ -909,7 +920,7 @@ impl GnomeIdiomRules {
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog, list_keys,
             browser_window, fact_sheet_window, fact_sheet_subtitle: _, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, list_tab, columns, column_widths: _, column_width, sorting, column_chooser, column_memory, entry_transfer,
-            location, empty_list, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
+            location, empty_list, filter, detail_in_browser, detail_in_fact_sheet, fact_values, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, row_in_doubt, spelled_name, setting_roles, setting_default_as_declared, name_order, automation,
         } = self;
 
@@ -921,7 +932,7 @@ impl GnomeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
             *collection, hierarchy.rule, activation.rule, selection.rule, list_tab.rule, *column_width, sorting.rule, column_chooser.rule, column_memory.rule, entry_transfer.rule,
-            *location, empty_list.rule, empty_list.not_all_was_read, filter.rule, filter.case, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, filter.escape.rule, filter.found.rule, filter.first_find, settings.rule, row_in_doubt.rule, spelled_name.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
+            *location, empty_list.rule, empty_list.not_all_was_read, filter.rule, filter.case, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, filter.escape.rule, filter.found.rule, filter.first_find, settings.rule, row_in_doubt.rule, spelled_name.rule, detail_in_browser.rule, *detail_in_fact_sheet, fact_values.rule, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
             jobs.words.rule, jobs.row.rule, jobs.toast.rule, jobs.report.rule, jobs.leftover.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
             job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.window_asked_to_close.rule, refusals.rule, *setting_default_as_declared, name_order.rule,

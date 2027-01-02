@@ -12,11 +12,11 @@ use diogenes_plan::{Because, PlanLabel, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef, DetailDescribes,
-    FactSheetId, FactSheetSceneDeclaration, Presentable, SceneDeclaration,
+    FactSheetId, FactSheetSceneDeclaration, PartId, Presentable, SceneDeclaration,
 };
 
 use super::{GnomeResolver, is_offered, lists, role_of, takes_out};
-use crate::rules::{GnomeColumnRule, GnomeRule, GnomeTailItem};
+use crate::rules::{GnomeColumnRule, GnomeFactValuesRule, GnomeRule, GnomeTailItem};
 use crate::wording;
 
 impl<'a> GnomeResolver<'a> {
@@ -317,7 +317,7 @@ impl<'a> GnomeResolver<'a> {
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.detail_in_browser;
             let pane = GnomePartRealisation::UtilityPane {
-                rows: self.fact_rows(detail.facts),
+                rows: self.fact_rows(detail.id, detail.facts),
                 shown_at_first: rule.shown_at_first,
                 remembered_as: Cow::Borrowed(rule.remembered_as),
                 several_selected: (detail.describes_now(true) == DetailDescribes::TheSelection).then(|| wording::words(rule.several_selected)),
@@ -507,10 +507,16 @@ impl<'a> GnomeResolver<'a> {
     // ---- fact sheets ----------------------------------------------------------------------------
 
     /// The facts of a sheet that there are on GNOME, in its order: the same for both places that show some.
-    fn fact_rows(&self, sheet: FactSheetId) -> Cow<'static, [GnomeFactRowPlan]> {
+    fn fact_rows(&mut self, part: PartId, sheet: FactSheetId) -> Cow<'static, [GnomeFactRowPlan]> {
+        let GnomeFactValuesRule { without_their_middle_if_longer_than_a_tooltip, rule } = self.rules.fact_values;
+        self.record(DeclaredRef::Part(part), &rule);
         let sheet = self.definition.fact_sheets.iter().find(|declared| declared.id == sheet && is_offered(declared.offered_on));
         let facts = sheet.into_iter().flat_map(|sheet| sheet.facts).filter(|fact| is_offered(fact.offered_on));
-        let rows = facts.map(|fact| GnomeFactRowPlan { fact: fact.id, title: PlanLabel { access_key: None, ..self.heading(fact.label) } });
+        let rows = facts.map(|fact| GnomeFactRowPlan {
+            fact: fact.id,
+            title: PlanLabel { access_key: None, ..self.heading(fact.label) },
+            without_its_middle_if_longer_than_a_tooltip: without_their_middle_if_longer_than_a_tooltip,
+        });
         rows.collect::<Vec<_>>().into()
     }
 
@@ -546,7 +552,8 @@ impl<'a> GnomeResolver<'a> {
         self.record(subject, &window.rule);
         self.record(subject, &header);
         let parts = if is_offered(scene.detail.offered_on) {
-            vec![self.part(scene.detail.id, GnomePartRealisation::PropertyRows { rows: self.fact_rows(scene.detail.facts) }, self.rules.detail_in_fact_sheet)]
+            let rows = self.fact_rows(scene.detail.id, scene.detail.facts);
+            vec![self.part(scene.detail.id, GnomePartRealisation::PropertyRows { rows }, self.rules.detail_in_fact_sheet)]
         } else {
             Vec::new()
         };

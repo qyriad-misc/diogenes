@@ -449,6 +449,15 @@ impl GnomeIdiomRules {
             "Facts in a dialog of their own are rows of a name and a value.",
             "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/style-classes.html#property-rows",
         ),
+        fact_values: GnomeFactValuesRule {
+            // Our own. Files shows all of a name, and a disk has none that is longer than 255 bytes.
+            without_their_middle_if_longer_than_a_tooltip: true,
+            rule: GnomeRule::new(
+                "gnome.detail.values-longer-than-a-tooltip-lose-their-middle",
+                "A value is there in as many lines as it takes, and one longer than any name that a disk can hold has lost its middle.",
+                "docs/research/names-that-cannot-be-seen.md (section 6: what GTK does with a name of 65,000 letters)",
+            ),
+        },
         placeholder: GnomeRule::new(
             "gnome.part.placeholder",
             "In place of a list that is not there stands a page with a picture, a heading and a line of explanation.",
