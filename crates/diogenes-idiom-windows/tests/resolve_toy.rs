@@ -613,7 +613,7 @@ fn nothing_offers_to_replace_a_folder() {
         plan.job_questions.name_taken_by_a_folder.prompt.buttons.to_mut().push(replace);
     });
     assert_fails("C12", "does not say in which folder", |plan| plan.job_questions.name_taken_by_a_folder.prompt.body = None);
-    assert_fails("C12", "does not have {worked_on}", |plan| plan.job_questions.name_taken.about = PlanLabel::platform("{activity}"));
+    assert_fails("C21", "what says which job asks", |plan| plan.job_questions.name_taken.about = PlanLabel::platform("{activity}"));
 }
 
 /// 0028 item 9, each part broken once.
@@ -672,10 +672,10 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
         |asks| &mut asks.go_ahead.lacks_files.body,
     ];
     for (body, says) in words.into_iter().zip(["{worked_on} {item_count}", "{item_count} {folders}", "{worked_on} {destination} {needed}", "{worked_on} {needed} {free}"]) {
-        assert_eq!(failures(&|plan| *body(&mut plan.job_questions) = unsaid(says)), ["C12"], "{says}");
+        assert_eq!(failures(&|plan| *body(&mut plan.job_questions) = unsaid(says)), ["C21"], "{says}");
     }
     assert!(failures(&|plan| plan.job_questions.go_ahead.left = WindowsJobQuestionLeft::SetsAside).contains(&"C12"));
-    assert_eq!(failures(&|plan| plan.job_presentation.row.making_folders = PlanLabel::platform("Making folders: {done}")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_presentation.row.making_folders = PlanLabel::platform("Making folders: {done}")), ["C21"]);
     // Three can be left, and would never be seen again.
     assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12", "C12", "WINDOWS"]);
 }
@@ -791,9 +791,9 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     assert_eq!(failures(&|told| told.close = words("Cancel")), ["C16"]);
     // It has no way out, or does not say what was not done, or why, or how much of it.
     assert_eq!(failures(&|told| told.close = words("")), ["C16", "WINDOWS"], "and a button without a word is wrong anywhere");
-    assert_eq!(failures(&|told| told.same_operation = words("It Has Failed")), ["C16"]);
-    assert_eq!(failures(&|told| told.line = words("“{name}”")), ["C16"]);
-    assert_eq!(failures(&|told| told.more = told.mistake.clone()), ["C16"]);
+    assert_eq!(failures(&|told| told.same_operation = words("It Has Failed")), ["C21"]);
+    assert_eq!(failures(&|told| told.line = words("“{name}”")), ["C21"]);
+    assert_eq!(failures(&|told| told.more = told.mistake.clone()), ["C21"]);
     assert_eq!(failures(&|told| told.lines = 0), ["C16"]);
     // One cause with two names.
     assert_eq!(failures(&|told| told.one = words("{activity} “{worked_on}” Was Not Possible")), ["C16"]);
@@ -868,6 +868,23 @@ fn a_setting_with_a_role_is_what_people_are_used_to() {
     assert!(matches!(known_better.because, Because::Override { .. }));
     assert!(matches!(default(&WindowsIdiomRules::STANDARD, &[set("windows.setting.folders-before-files", true)]).1[..], [IdiomDiagnostic::RedundantOverride { .. }]));
     assert!(matches!(default(&WindowsIdiomRules::STANDARD, &[set("windows.setting.default-as-declared", false)]).1[..], [IdiomDiagnostic::OverrideDidNotApply { .. }]));
+}
+
+/// 0065 section 3, each way once: a name that there is not, one that nobody fills there beside the right one, and none where one has to be.
+#[test]
+fn a_text_with_other_arguments_than_its_slot_does_not_conform() {
+    assert_eq!(
+        failures_with(|plan| plan.job_presentation.ended.completed = PlanLabel::platform("{activity} “{workedon}” failed")),
+        ["C21: the title of a job that is done says “{activity} “{workedon}” failed”: `{workedon}` is no argument: a person would see the braces; it has no `{worked_on}`, which is the name of what an operation works on, or was to; it may have `{worked_on}`, `{activity}`"],
+    );
+    assert_eq!(
+        failures_with(|plan| plan.job_presentation.progress_frame.caption_of_a_known_total = PlanLabel::platform("{percent}% of {total}")),
+        ["C21: the caption of the frame of jobs whose total is known says “{percent}% of {total}”: nobody fills `{total}` there; it may have `{percent}`"],
+    );
+    assert_eq!(
+        failures_with(|plan| plan.job_presentation.report.heading = PlanLabel::platform("Details")),
+        ["C21: what stands over the report of a job says “Details”: it has no `{worked_on}`, which is the name of what an operation works on, or was to"],
+    );
 }
 
 /// What of a plan with one thing changed does not conform: the properties, and what is said of them.
@@ -1053,17 +1070,17 @@ fn an_end_that_does_not_say_how_many_does_not_conform() {
         &mut plan.job_presentation.ended
     }
     // Each class, with one in place of several and the other way round.
-    assert_fails("WINDOWS", "were left out", |plan| ended(plan).left_out_many = ended(plan).left_out_one.clone());
-    assert_fails("WINDOWS", "were left incomplete", |plan| ended(plan).left_incomplete_many = ended(plan).left_incomplete_one.clone());
+    assert_fails("C21", "it has no `{count}`", |plan| ended(plan).left_out_many = ended(plan).left_out_one.clone());
+    assert_fails("C21", "it has no `{count}`", |plan| ended(plan).left_incomplete_many = ended(plan).left_incomplete_one.clone());
     assert_fails("WINDOWS", "have another name", |plan| ended(plan).called_otherwise_one = ended(plan).called_otherwise_many.clone());
     assert_fails("WINDOWS", "were kept as chosen", |plan| ended(plan).kept_as_chosen_one = ended(plan).kept_as_chosen_many.clone());
-    assert_fails("WINDOWS", "were finished before the job stopped", |plan| ended(plan).in_place_many = ended(plan).in_place_some.clone());
-    assert_fails("WINDOWS", "told apart and to give no number", |plan| ended(plan).in_place_some = ended(plan).in_place_many.clone());
-    assert_fails("WINDOWS", "told apart and to give no number", |plan| ended(plan).in_place_perhaps = ended(plan).in_place_some.clone());
+    assert_fails("C21", "it has no `{count}`", |plan| ended(plan).in_place_many = ended(plan).in_place_some.clone());
+    assert_fails("C21", "nobody knows how many they are says “{count} items", |plan| ended(plan).in_place_some = ended(plan).in_place_many.clone());
+    assert_fails("WINDOWS", "told apart", |plan| ended(plan).in_place_perhaps = ended(plan).in_place_some.clone());
     let report = |plan: &mut WindowsPlan, change: &dyn Fn(&mut WindowsJobReportPlan)| change(&mut plan.job_presentation.report);
-    assert_fails("WINDOWS", "not named in the report", |plan| report(plan, &|report| report.not_named_many = report.not_named_one.clone()));
-    assert_fails("WINDOWS", "has no {name}", |plan| report(plan, &|report| report.now_called = report.not_named_one.clone()));
-    assert_fails("WINDOWS", "has no {worked_on}", |plan| report(plan, &|report| report.heading = PlanLabel::platform("Details")));
+    assert_fails("C21", "it has no `{count}`", |plan| report(plan, &|report| report.not_named_many = report.not_named_one.clone()));
+    assert_fails("C21", "it has no `{name}`", |plan| report(plan, &|report| report.now_called = report.not_named_one.clone()));
+    assert_fails("C21", "it has no `{worked_on}`", |plan| report(plan, &|report| report.heading = PlanLabel::platform("Details")));
     assert_fails("WINDOWS", "say nothing", |plan| plan.job_presentation.row.close = PlanLabel::platform(""));
 }
 
@@ -1122,8 +1139,8 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
 
     let tells = |text: &'static str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true };
     assert_fails("C12", "has to say `{go_on}`", |plan: &mut WindowsPlan| plan.job_questions.go_ahead.prompt.buttons.to_mut()[0].label = PlanLabel::platform("Extract anyway"));
-    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{worked_on}”"));
-    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
+    assert_fails("C21", "what says which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{worked_on}”"));
+    assert_fails("C21", "what says which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
     assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_bytes.heading = PlanLabel::platform("{activity} Without Enough Space?"));
     assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_files.body = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));
     assert_fails("C12", "nothing says what the button for that is called", |plan| plan.jobs.to_mut()[1].go_on = None);
@@ -1313,9 +1330,9 @@ fn what_is_hidden_in_a_name_is_said_by_kind_and_number() {
     assert_eq!(words, ["Spelled out: {parts}", "1 space", "{count} spaces", "character {number}", "{count} times character {number}"]);
     assert!(matches!(because, Because::Rule { rule: IdiomRuleId("windows.collection.spells-out-what-is-hidden"), .. }), "{because:?}");
 
-    assert_fails("WINDOWS", "does not have {parts}", |plan| plan.spelled_name.spoken = PlanLabel::platform("Something is hidden in it"));
-    assert_fails("WINDOWS", "does not have {count}", |plan| plan.spelled_name.several_spaces = PlanLabel::platform("spaces"));
-    assert_fails("WINDOWS", "does not have {number}", |plan| plan.spelled_name.one_character = PlanLabel::platform("a character"));
-    assert_fails("WINDOWS", "does not have {number}", |plan| plan.spelled_name.several_characters = PlanLabel::platform("{count} characters"));
+    assert_fails("C21", "it has no `{parts}`", |plan| plan.spelled_name.spoken = PlanLabel::platform("Something is hidden in it"));
+    assert_fails("C21", "it has no `{count}`", |plan| plan.spelled_name.several_spaces = PlanLabel::platform("spaces"));
+    assert_fails("C21", "it has no `{number}`", |plan| plan.spelled_name.one_character = PlanLabel::platform("a character"));
+    assert_fails("C21", "it has no `{number}`", |plan| plan.spelled_name.several_characters = PlanLabel::platform("{count} characters"));
     assert_fails("WINDOWS", "say nothing", |plan| plan.spelled_name.one_space = PlanLabel::platform(""));
 }

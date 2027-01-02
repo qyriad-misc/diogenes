@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use archiver_definition::ids::ArchiverOperation;
-use diogenes_plan::render_message;
+use diogenes_plan::{PlanArgument, render_message};
 use diogenes_ui_model::OperationId;
 
 use super::accessibility::AccessibleNode;
@@ -104,7 +104,7 @@ struct UnreachableRuns<'a> {
 impl UnreachableRuns<'_> {
     fn refused(&self, operation: OperationId, archive: &str, why: &diogenes_plan::PlanMessage) -> RefusedThings {
         let folder = FOLDER_ELSEWHERE.rsplit('/').next().unwrap_or_default();
-        let message = render_message(why, archiver_definition::ARCHIVER.messages).replace("{folder}", folder);
+        let message = render_message(why, archiver_definition::ARCHIVER.messages).replace(&PlanArgument::Folder.to_string(), folder);
         RefusedThings { operation, things: vec![(Some(archive.to_owned()), message)] }
     }
 

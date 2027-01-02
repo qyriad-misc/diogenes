@@ -5,7 +5,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::render_message;
+use diogenes_plan::{PlanArgument, render_message};
 
 use super::accessibility::AccessibleNode;
 use super::job_runs::{ARCHIVE, PATIENCE, SMALL, ask_helper, left_over, make_archive, make_with_helper, wait_until, windows, with_session, with_session_on};
@@ -137,7 +137,7 @@ fn name_of_the_log(checks: &KdeChecks, staged: &StagedProduct) -> Result<Compari
 const KEPT: &[(&str, u64)] = &[("one.bin", 1), ("two.bin", 1)];
 
 fn left_out(checks: &KdeChecks) -> String {
-    render_message(&checks.plan().job_endings.left_out_many, ARCHIVER.messages).replace("{count}", &TORN.len().to_string())
+    render_message(&checks.plan().job_endings.left_out_many, ARCHIVER.messages).replace(&PlanArgument::Count.to_string(), &TORN.len().to_string())
 }
 
 /// The message with this text, in a page.
@@ -181,7 +181,7 @@ fn report_of<'a>(shown: &'a [AccessibleNode], text: &str) -> Option<(&'a str, Ve
 
 /// Each class' sentence, and below that each thing, whatever its name is like.
 fn differences_of_the_report(checks: &KdeChecks, shown: &[AccessibleNode], capture: &str) -> Vec<String> {
-    let text = render_message(&checks.plan().job_endings.report.text, ARCHIVER.messages).replace("{worked_on}", "torn.zip");
+    let text = render_message(&checks.plan().job_endings.report.text, ARCHIVER.messages).replace(&PlanArgument::WorkedOn.to_string(), "torn.zip");
     let Some((title, lines)) = report_of(shown, &text) else { return vec![format!("nothing says “{text}” ({capture}.png)")] };
     let mut differences = Vec::new();
     let planned = title_about_worked_on(&checks.plan().job_endings.report.title, Some("torn.zip"));
@@ -266,7 +266,7 @@ fn kept_without_a_window(checks: &KdeChecks, session: &mut AppSession, folder: &
         Some(ended) => vec![format!("the app ended with {ended}")],
         None => vec!["both have been answered, and the app still runs".to_owned()],
     };
-    let kept = render_message(&checks.plan().job_endings.kept_as_chosen_many, ARCHIVER.messages).replace("{count}", &KEPT.len().to_string());
+    let kept = render_message(&checks.plan().job_endings.kept_as_chosen_many, ARCHIVER.messages).replace(&PlanArgument::Count.to_string(), &KEPT.len().to_string());
     // What Plasma shows of a job that has finished is what it was told last.
     let told = events(&log)?;
     let before_its_end = told.iter().take_while(|event| event.did != "terminate");

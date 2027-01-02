@@ -5,6 +5,7 @@ use std::path::Path;
 
 use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_FILES, FACT_FORMAT, FACT_KIND, FACT_NAME, FACT_NAME_SPELLED, FACT_SIZE, SCENE_PROPERTIES};
 use diogenes_plan::kde::{KdeActionEffect, KdeActionName, KdeFactPlan, KdePartRealisation};
+use diogenes_plan::PlanArgument;
 use diogenes_ui_model::FactId;
 
 use super::accessibility::AccessibleNode;
@@ -86,8 +87,8 @@ fn compare_what_is_hidden(checks: &KdeChecks, staged: &StagedProduct, captures: 
 /// A row without a name to see has its blanks for a name, and one with a blank at its end is described.
 fn is_told_what_is_hidden(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let plan = &checks.plan().spelled_name;
-    let blanks = label(&plan.several_spaces).replace("{count}", "3");
-    let report_pdf = label(&plan.spoken).replace("{parts}", &format!("report.pdf, {}", label(&plan.one_space)));
+    let blanks = label(&plan.several_spaces).replace(&PlanArgument::Count.to_string(), "3");
+    let report_pdf = label(&plan.spoken).replace(&PlanArgument::Parts.to_string(), &format!("report.pdf, {}", label(&plan.one_space)));
     let wanted = [(blanks.as_str(), ""), ("report.pdf ", report_pdf.as_str()), ("zebra.txt", "")];
     let missing = || {
         let shown = windows(session, "hidden")?;
@@ -218,7 +219,7 @@ fn beside_the_list(checks: &KdeChecks, session: &AppSession) -> Result<Compariso
     differences.extend(long_name(session, &title, facts)?);
     session.press_keys(&["Ctrl+a", "wait:400"])?;
     expect(&mut differences, session, "panel-of-several", |shown| panel(shown, &title), facts, &[(FACT_NAME, None), (FACT_FILES, Some("3")), (FACT_SIZE, Some(ALL_OF_THEM))])?;
-    let heading = several.replace("{count}", "3");
+    let heading = several.replace(&PlanArgument::Count.to_string(), "3");
     if panel(&windows(session, "panel-of-several")?, &title).is_none_or(|place| place.find(|node| node.role == "label" && node.name == heading && node.is_showing()).is_none()) {
         differences.push(format!("with all of them selected it does not say “{heading}” (panel-of-several.png)"));
     }

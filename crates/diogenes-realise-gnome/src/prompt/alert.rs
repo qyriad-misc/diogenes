@@ -8,7 +8,7 @@ use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeResponseAppearance};
 use gtk::{gdk, glib};
 
-use crate::wording::{GnomeWording, fill};
+use crate::wording::GnomeWording;
 
 /// A dialog that is not shown yet. Unless it is told otherwise libadwaita gives the focus to its default
 /// response, or else to the first, whatever is above them.
@@ -57,10 +57,10 @@ pub(super) fn appearance_of(planned: GnomeResponseAppearance) -> adw::ResponseAp
 }
 
 impl GnomeAlert {
-    /// `arguments` are those of the heading; the body is ready.
-    pub(super) fn new(plan: &'static GnomeAlertDialogPlan, wording: GnomeWording, arguments: &[(&str, &str)], body: Option<&str>) -> Self {
+    /// Both texts are ready, in place of the plan's.
+    pub(super) fn new(plan: &'static GnomeAlertDialogPlan, wording: GnomeWording, heading: &str, body: Option<&str>) -> Self {
         // Neither text is markup, which is the default and is relied on: both may quote an archive.
-        let dialog = adw::AlertDialog::new(Some(&fill(&wording.plain(&plan.heading), arguments)), body);
+        let dialog = adw::AlertDialog::new(Some(heading), body);
         for (at, response) in plan.responses.iter().enumerate() {
             let id = id_of(at);
             dialog.add_response(&id, &wording.with_mnemonic(&response.label));

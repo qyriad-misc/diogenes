@@ -14,7 +14,7 @@ use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeCollectionExtent, KdeFileDialogMode, KdeFileDialogPlan, KdeGatheringDialog, KdeGuiItem, KdeMenuItem, KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxText, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeTitleOfWorkedOn, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
     KdeWindowFrame, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
-use diogenes_plan::{PlanLabel, render_label, render_message};
+use diogenes_plan::{PlanArgument, PlanLabel, render_label, render_message};
 use diogenes_ui_model::{ActionId, ContentsDoubt, JobCircumstance, OperationId};
 
 use super::accessibility::{AccessibleNode, read_applications};
@@ -148,7 +148,7 @@ impl KdeChecks {
     /// the app's own, and KDE for one of KDE's.
     pub(super) fn action_words(&self) -> ActionWords {
         let kde_s = |name: &KdeActionName| match KDE_ACTION_WORDS.iter().find(|(known, _)| *known == name.0) {
-            Some((_, words)) => Ok(words.replace("{app}", ARCHIVER.identity.display_name)),
+            Some((_, words)) => Ok(words.replace(&PlanArgument::App.to_string(), ARCHIVER.identity.display_name)),
             None => Err(format!("KDE words `{}`, and KDE_ACTION_WORDS in xtask/src/verify/kde.rs does not have its words", name.0)),
         };
         let own = self.plan.actions.iter().map(|action| {
@@ -487,7 +487,7 @@ impl DesktopChecks for KdeChecks {
         // Several are about no one archive.
         let archive = if let [(archive, _)] = &things[..] { archive.as_deref() } else { None };
         let line = |(archive, message): &(Option<String>, String)| match archive {
-            Some(archive) => label(&plan.line).replace("{name}", archive).replace("{message}", message),
+            Some(archive) => label(&plan.line).replace(&PlanArgument::Name.to_string(), archive).replace(&PlanArgument::Message.to_string(), message),
             None => message.clone(),
         };
         let holds = match &things[..] {
@@ -515,7 +515,7 @@ impl DesktopChecks for KdeChecks {
             heading: ("dialog", format!("{} — {}", going_ahead::filled(&label(title)), ARCHIVER.identity.display_name)),
             says: going_ahead::with_the_job_above(&label(&plan.about), &label(&extraction.activity), &render_message(text, ARCHIVER.messages)),
             cancel: "Cancel".to_owned(),
-            proceed: proceed.ok_or("the plan's question has no button that goes ahead")?.replace("{go_on}", &go_on),
+            proceed: proceed.ok_or("the plan's question has no button that goes ahead")?.replace(&PlanArgument::GoOn.to_string(), &go_on),
         })
     }
 
@@ -582,13 +582,13 @@ impl DesktopChecks for KdeChecks {
 /// not found; it words its fields otherwise ("File name:", "Files of type:").
 /// What a box is titled that is about this archive, or about one without a name.
 pub(super) fn title_about_worked_on(KdeTitleOfWorkedOn { named, nameless }: &KdeTitleOfWorkedOn, archive: Option<&str>) -> String {
-    let title = archive.map_or_else(|| label(nameless), |archive| label(named).replace("{worked_on}", archive));
+    let title = archive.map_or_else(|| label(nameless), |archive| label(named).replace(&PlanArgument::WorkedOn.to_string(), archive));
     format!("{title} — {}", ARCHIVER.identity.display_name)
 }
 
 pub(super) fn title_of_what_was_not_done(plan: &KdePlan, operation: OperationId, archive: Option<&str>) -> String {
     let act = plan.jobs.iter().find(|job| job.operation == operation).map(|job| label(&job.act)).unwrap_or_default();
-    title_about_worked_on(&plan.not_done.title, archive).replace("{act}", &act)
+    title_about_worked_on(&plan.not_done.title, archive).replace(&PlanArgument::Act.to_string(), &act)
 }
 
 pub(super) fn compare_file_dialog(applications: &[AccessibleNode], planned: &KdeFileDialogPlan) -> ComparisonOutcome {

@@ -14,7 +14,7 @@ use std::time::Duration;
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::ArchiverOperation;
 use diogenes_plan::gnome::{GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCatalogAction, GnomeGatheringStep, GnomeHeaderControl, GnomeJobAnswer, GnomeJobPresentationPlan, GnomeNameTakenPlan};
-use diogenes_plan::{PlanLabel, render_label, render_message};
+use diogenes_plan::{PlanArgument, PlanLabel, render_label, render_message};
 use diogenes_ui_model::JobCircumstance;
 use serde::Deserialize;
 
@@ -299,7 +299,7 @@ fn compare_by_keyboard(checks: &GnomeChecks, folder: &Path, file: &str, session:
     }
     session.press_keys(&through_the_menu)?;
     std::thread::sleep(Duration::from_secs(2));
-    let heading = words(&checks.plan().job_questions.name_taken.dialog.heading).replace("{name}", file);
+    let heading = words(&checks.plan().job_questions.name_taken.dialog.heading).replace(&PlanArgument::Name.to_string(), file);
     let differences = if is_shown(&windows(session, "again")?, &heading) { Vec::new() } else { vec![format!("the second time nothing asks “{heading}”: after the menu the list did not have the keyboard")] };
     session.press_keys(&["Escape"])?;
     Ok(ComparisonOutcome::of(differences, || format!("{file} was extracted from the menu, and then asked about")))
@@ -332,7 +332,7 @@ fn compare_whose_window_asks(checks: &GnomeChecks, file: &str, session: &AppSess
     checks.activate(session, GnomeActionName { group: GnomeActionGroup::Win, id: archiver_definition::ArchiverAction::ExtractHere.id() })?;
     std::thread::sleep(Duration::from_secs(2));
 
-    let heading = words(&checks.plan().job_questions.name_taken.dialog.heading).replace("{name}", file);
+    let heading = words(&checks.plan().job_questions.name_taken.dialog.heading).replace(&PlanArgument::Name.to_string(), file);
     let windows = windows(session, "beside-another-window")?;
     let asking: Vec<String> = windows.iter().filter(|window| is_shown(std::slice::from_ref(window), &heading)).map(|window| window.name.clone()).collect();
     let differences = match (&asking[..], windows.len()) {
@@ -600,8 +600,8 @@ fn compare_name_taken_by_a_folder(checks: &GnomeChecks, folder: &Path, file: &st
     std::thread::sleep(Duration::from_millis(u64::from(asks.name_taken.unanswerable_for_ms) + 1000));
     let shown = windows(session, "question")?;
     let where_it_is = folder.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
-    let body = asks.name_taken_by_a_folder.dialog.body.as_ref().map(|body| render_message(body, ARCHIVER.messages)).unwrap_or_default().replace("{destination}", &where_it_is);
-    let heading = words(&asks.name_taken_by_a_folder.dialog.heading).replace("{name}", file);
+    let body = asks.name_taken_by_a_folder.dialog.body.as_ref().map(|body| render_message(body, ARCHIVER.messages)).unwrap_or_default().replace(&PlanArgument::Destination.to_string(), &where_it_is);
+    let heading = words(&asks.name_taken_by_a_folder.dialog.heading).replace(&PlanArgument::Name.to_string(), file);
     let says = |text: &str| shown.iter().flat_map(AccessibleNode::walk).any(|node| node.name.contains(text));
     let mut differences: Vec<String> = [&heading, &body, ARCHIVE].into_iter().filter(|text| !says(text)).map(|text| format!("the question does not say “{text}” (question.png)")).collect();
     let replace = asks.name_taken.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace)).ok_or("the plan has no button that replaces")?;
@@ -623,7 +623,7 @@ impl NameTakenRun<'_> {
     }
 
     fn heading(&self, name: &str) -> String {
-        words(&self.plan().dialog.heading).replace("{name}", &format!("{name}.bin"))
+        words(&self.plan().dialog.heading).replace(&PlanArgument::Name.to_string(), &format!("{name}.bin"))
     }
 
     fn is_new(&self, file: &str) -> bool {
@@ -663,7 +663,7 @@ impl NameTakenRun<'_> {
         let done = match step {
             NameTakenStep::SkipAndEscapeTooSoon => {
                 let heading = words(&self.plan().dialog.heading);
-                let (before, after) = heading.split_once("{name}").ok_or("the plan's heading does not say which name is taken")?;
+                let (before, after) = heading.split_once(&PlanArgument::Name.to_string()).ok_or("the plan's heading does not say which name is taken")?;
                 let said = ask_helper(self.session, &["press-and-escape", "button", &words(button(GnomeJobAnswer::Skip)?), before, after])?;
                 let (waited, next) = said.trim().split_once(' ').ok_or_else(|| format!("the helper says {said:?}"))?;
                 if waited.parse::<u32>().map_err(|error| error.to_string())? >= self.plan().unanswerable_for_ms {
@@ -734,7 +734,7 @@ const SEVERAL: usize = 600;
 fn compare_question_left(checks: &GnomeChecks, scenario: &'static str, folder: &Path, session: &AppSession, report: &mut VerifyReport) {
     let plan = &checks.plan().job_questions.entry_failed;
     let heading = words(&plan.dialog.heading);
-    let (before, _) = heading.split_once("{item}").expect("the heading says which entry it is");
+    let (before, _) = heading.split_once(&PlanArgument::Item.to_string()).expect("the heading says which entry it is");
     let asks = |windows: &[AccessibleNode]| windows.iter().find_map(|window| Some(window.find(|node| node.role == "label" && node.name.starts_with(before) && node.is_showing())?.name.clone()));
     let row = &checks.plan().job_presentation.row;
     let (answer, waiting) = (words(&row.answer), words(&checks.plan().job_presentation.waiting));
@@ -834,5 +834,5 @@ pub(super) fn in_words(checks: &GnomeChecks, label: &PlanLabel) -> String {
 /// The same of an extraction from another archive.
 pub(super) fn in_words_of(checks: &GnomeChecks, label: &PlanLabel, archive: &str) -> String {
     let planned = checks.plan().jobs.iter().find(|job| job.operation == ArchiverOperation::Extract.id()).expect("plan --check: every operation that runs as a job is planned");
-    words(label).replace("{activity}", &words(&planned.activity)).replace("{act}", &words(&planned.act)).replace("{worked_on}", archive)
+    words(label).replace(&PlanArgument::Activity.to_string(), &words(&planned.activity)).replace(&PlanArgument::Act.to_string(), &words(&planned.act)).replace(&PlanArgument::WorkedOn.to_string(), archive)
 }

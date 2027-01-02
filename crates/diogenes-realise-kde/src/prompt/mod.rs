@@ -15,6 +15,7 @@ use std::rc::{Rc, Weak};
 
 use diogenes_kde_toolkit::{KdeApplication, KdeDialogMethods, KdeDialogParent, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, qt};
 use diogenes_plan::kde::{KdeBeforeConsequence, KdeMessageBoxPlan};
+use diogenes_plan::PlanArgument;
 use diogenes_store::job::{JobControl, JobId, JobPromptQuestion};
 use diogenes_store::{DocumentId, Intent, PromptAnswer, PromptId, PromptQuestion, StoreView};
 use diogenes_ui_model::ActionId;
@@ -218,11 +219,8 @@ impl KdeShell {
             },
             PromptQuestion::JobsUnfinished { jobs } => match &self.plan.quit_with_jobs {
                 Some(plan) => {
-                    let value_of = |name: &str| match name {
-                        "app" => Some(self.definition.identity.display_name.to_owned()),
-                        "jobs" => Some(jobs.iter().filter_map(|job| self.in_words(view, *job)).collect::<Vec<_>>().join(", ")),
-                        _ => None,
-                    };
+                    let called = || jobs.iter().filter_map(|job| self.in_words(view, *job)).collect::<Vec<_>>().join(", ");
+                    let value_of = |name: &str| value_before_quitting(PlanArgument::named(name)?, self.definition.identity.display_name, called);
                     new_message_box(ui, self.wording, plan, parent, value_of, answered).map(Some)
                 }
                 None => Ok(None),
@@ -325,6 +323,15 @@ enum KdeAsking {
     AnsweredAlready(PromptAnswer),
 }
 
+/// What stands for `argument` in the question of an app that is to end with `jobs` undone.
+fn value_before_quitting(argument: PlanArgument, app: &str, jobs: impl Fn() -> String) -> Option<String> {
+    match argument {
+        PlanArgument::App => Some(app.to_owned()),
+        PlanArgument::Jobs => Some(jobs()),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -345,5 +352,13 @@ mod tests {
         assert!(!asked.has_been_answered(prompt, first), "the other asks");
         assert!(asked.has_been_answered(prompt, second));
         assert!(!asked.has_been_answered(prompt, second), "once");
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_question_before_quitting_takes_is_filled() {
+        let slot = diogenes_plan::PlanTextSlot::KDE_QUESTION_BEFORE_QUITTING;
+        let says = crate::wording::fill(&slot.text_with_all(), |argument| value_before_quitting(argument, "Herbarium", || "Exporting a.zip".to_owned()));
+        crate::wording::in_slots::assert_filled(&slot, &says);
     }
 }

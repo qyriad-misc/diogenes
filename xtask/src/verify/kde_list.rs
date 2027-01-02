@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdePartRealisation, KdePlan, KdeStandardAction, KdeTreeViewPlan};
-use diogenes_plan::render_message;
+use diogenes_plan::{PlanArgument, render_message};
 use diogenes_ui_model::EmptyListCase;
 
 use super::accessibility::AccessibleNode;
@@ -160,7 +160,7 @@ fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
 fn of_the_plan_s_folder(plan: &KdePlan, [files, total]: &[&str; 2]) -> Result<String, String> {
     let parts = plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| &part.realised_as);
     let text = parts.filter_map(|part| if let KdePartRealisation::FilterBar { partly_shown: Some(says), .. } = part { Some(render_message(&says.text, ARCHIVER.messages)) } else { None }).next();
-    Ok(text.ok_or("the plan does not say how a folder tells how much of it is shown")?.replace("{files}", files).replace("{total}", total))
+    Ok(text.ok_or("the plan does not say how a folder tells how much of it is shown")?.replace(&PlanArgument::Files.to_string(), files).replace(&PlanArgument::Total.to_string(), total))
 }
 
 /// `Left` closes a folder, and leads out to the one that something is in, as in any `QTreeView`.

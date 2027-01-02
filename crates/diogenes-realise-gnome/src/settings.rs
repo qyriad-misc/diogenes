@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeSettingControl, GnomeSettingRowPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken};
-use diogenes_plan::PlanMessage;
+use diogenes_plan::{PlanArgument, PlanMessage};
 use diogenes_store::{Intent, SettingChange, SettingChangeable, SettingChanger, SettingTarget, SettingValue, StoreHandle, StoreView};
 use diogenes_ui_model::{AppDefinition, ChoiceId, SettingId, SettingType};
 use gtk::{gdk, gio, glib};
@@ -131,7 +131,7 @@ impl GnomeSettingsDialog {
         }
         for banner in &self.banners {
             if let Some(because) = nothing_is_stored {
-                banner.set_title(&fill(&self.wording.message(&self.plan.no_storage), &[("because", because)]));
+                banner.set_title(&that_nothing_can_be_changed(self.plan, self.wording, because));
             }
             banner.set_revealed(nothing_is_stored.is_some());
             // One that is not revealed is still told of by a screen reader.
@@ -356,6 +356,10 @@ impl GnomeSettingControlShown {
             GnomeSettingWidget::Spin(row) => row.set_subtitle(text),
         }
     }
+}
+
+fn that_nothing_can_be_changed(plan: &GnomeSettingsPlan, wording: GnomeWording, because: &str) -> String {
+    fill(&wording.message(&plan.no_storage), &[(PlanArgument::Because, because)])
 }
 
 #[cfg(test)]
@@ -610,5 +614,15 @@ mod tests {
         }
         let GnomeSettingWidget::Switch(switch) = &open.row(0).row else { panic!() };
         assert_eq!(switch.subtitle().as_deref(), Some("What it is for"), "and no administrator is blamed");
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_banner_takes_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+        use crate::wording::in_slots::{assert_filled, message_of};
+
+        let plan = GnomeSettingsPlan { no_storage: message_of(&Slot::GNOME_NO_SETTING_CAN_BE_CHANGED), ..PLAN.clone() };
+        assert_filled(&Slot::GNOME_NO_SETTING_CAN_BE_CHANGED, &that_nothing_can_be_changed(&plan, GnomeWording { phrases: &[], messages: &[] }, "it is broken"));
     }
 }

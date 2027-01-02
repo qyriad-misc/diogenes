@@ -15,7 +15,7 @@ use diogenes_plan::gnome::{
     GnomeHeaderItem, GnomeJobAnswer, GnomeMenuEntry, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
     GnomeStatusPagePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
-use diogenes_plan::{PlanLabel, render_label, render_message};
+use diogenes_plan::{PlanArgument, PlanLabel, render_label, render_message};
 use diogenes_ui_model::{ActionId, ContentsDoubt, JobCircumstance};
 use serde::Deserialize;
 
@@ -353,19 +353,19 @@ impl DesktopChecks for GnomeChecks {
         let plan = &self.plan().refusals;
         let act = self.plan().jobs.iter().find(|job| job.operation == *operation).map(|job| label(&job.act)).unwrap_or_default();
         let (heading, body) = match &things[..] {
-            [(Some(archive), message)] => (label(&plan.one).replace("{worked_on}", archive), message.clone()),
+            [(Some(archive), message)] => (label(&plan.one).replace(&PlanArgument::WorkedOn.to_string(), archive), message.clone()),
             [(None, message)] => (label(&plan.same_operation), message.clone()),
             several => {
                 let line = |(archive, message): &(Option<String>, String)| match archive {
-                    Some(archive) => label(&plan.line).replace("{name}", archive).replace("{message}", message),
+                    Some(archive) => label(&plan.line).replace(&PlanArgument::Name.to_string(), archive).replace(&PlanArgument::Message.to_string(), message),
                     None => message.clone(),
                 };
                 let shown = several.len().min(plan.lines as usize);
-                let more = render_message(&plan.more, ARCHIVER.messages).replace("{count}", &(several.len() - shown).to_string());
+                let more = render_message(&plan.more, ARCHIVER.messages).replace(&PlanArgument::Count.to_string(), &(several.len() - shown).to_string());
                 (label(&plan.same_operation), several[..shown].iter().map(line).chain((several.len() > shown).then_some(more)).collect::<Vec<_>>().join("\n\n"))
             }
         };
-        let heading = heading.replace("{act}", &act);
+        let heading = heading.replace(&PlanArgument::Act.to_string(), &act);
         // The dump writes a line break so.
         let holds = vec![("label", heading.clone()), ("label", body.replace('\n', "⏎"))];
         RefusalShown { role: "alert", name: heading, holds, button: label(&plan.close) }
@@ -384,7 +384,7 @@ impl DesktopChecks for GnomeChecks {
             heading: ("label", going_ahead::filled(&label(heading))),
             says: going_ahead::with_the_job_above(&label(&plan.about), &label(&extraction.activity), &render_message(body, ARCHIVER.messages)),
             cancel: response(GnomeJobAnswer::StopJob)?,
-            proceed: response(GnomeJobAnswer::GoAhead)?.replace("{go_on}", &go_on),
+            proceed: response(GnomeJobAnswer::GoAhead)?.replace(&PlanArgument::GoOn.to_string(), &go_on),
         })
     }
 

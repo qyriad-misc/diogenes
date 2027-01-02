@@ -40,7 +40,7 @@ Library crates are `crates/diogenes-*`; this app's crates are
 |---|---|---|
 | `diogenes-ui-hints` | ui-pure | The enums idiom rules read and realisers may not name (0001 D4.4; 0002 D9) |
 | `diogenes-ui-model` | ui-pure | The vocabulary: `AppDefinition`, declarations, wire ids, `Platform`, `closed_keys!` (0001 D1–D2; 0002 D1–D8) |
-| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest`, `SettingDefaultPlan`; the two rules that run, `place_document` and `PlanJobLineOrder::told` (0001 D3.2, D7; 0018 item 5; 0021 item 4; 0048; 0054) |
+| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanArgument` (what a platform's words leave open) and `PlanTextSlot` (which of them each text takes, 0065), `PlanDigest`, `SettingDefaultPlan`; the two rules that run, `place_document` and `PlanJobLineOrder::told` (0001 D3.2, D7; 0018 item 5; 0021 item 4; 0048; 0054) |
 | `diogenes-idiom-{macos,windows,kde,gnome}` | ui-pure | Rule tables, `resolve_<p>`, override types, artifact emitters (0001 D3, D5, D6) |
 | `diogenes-store` | store | The UI-thread store, `update`, `StoreApplication`, intents, messages, effects, snapshots, selection, settings; `store::job`, the job names realisers use (0003; 0011; 0012 E4; 0045). The library's, for an app whose collection is the listing of an archive (0052) |
 | `diogenes-realise-{macos,windows,kde,gnome}` | ui-toolkit | Executes a plan against the toolkit; holds the waker, change sink and collection adapter (0001 D4; 0003 D9) |
@@ -468,7 +468,6 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0053, sections 2 to 7 | an end that nobody has read is written down when it comes, so a quit closes what tells of it and the next window says it | M8.Both-b |
 | 0060 | a failure crosses as an English text with its values still typed, and whoever shows it formats them; a refusal says whether its words are its own or the plan's, which three about settings are | M8.Both-f, M8.Both-g |
 | 0064 | a measure that something else determines is planned as that relation, and one that is only a choice as a number with its own reason; a realiser has neither, and `plan --check` looks. Rows of jobs on GNOME wrap in what the narrowest screen leaves, at every text size | M3.AM |
-| 0065 | in a plan's words, what a job works on is `{worked_on}` and an open document `{document}`, and no longer `{archive}`; each text says which arguments it takes, and C21 holds it to that | M3.AL |
 | 0067 | a plan that asks for the widest text of a value that has none is refused by C22, and a realiser has no number of its own for it: such a column is as wide as its title. KDE has both; the others do not yet. On macOS and Windows sizes, dates, shares and flags are as wide as their format's widest text, and the other widths are called estimates until M8 has looked | M3.AM |
 | 0069 | folders stay on top of a list that is turned round on GNOME, KDE and macOS and go below the files on Windows, if a look at Explorer bears the accounts out; the plan says it, and Windows' setting has words of its own | M8.Win-i |
 | 0070, section 5 | a cancelled job's finished files are written down when it has no window on KDE, as in 0053, and the next window says them. Today the log has them and nobody else | M8.Both-b |
@@ -486,7 +485,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 3. Otherwise the build fails in `archiver-plans`' build script, naming the
    stale plan and the command to run (0001 D3.5).
 4. `cargo xtask plan --write` resolves all four platforms on this host, runs
-   the conformance properties on each plan, C1 to C20 and what a platform has of its own, and rewrites
+   the conformance properties on each plan, C1 to C22 and what a platform has of its own, and rewrites
    `plans/<platform>/plan.rs` and that platform's artifacts (0001 D3.3–D3.6;
    0002 D10.4). A failed property, an override that did not apply or changed
    nothing, or a purity violation fails here (0001 D5.2).

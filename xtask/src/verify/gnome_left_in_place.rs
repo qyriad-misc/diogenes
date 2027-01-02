@@ -8,7 +8,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::render_message;
+use diogenes_plan::{PlanArgument, render_message};
 
 use super::gnome::GnomeChecks;
 use super::gnome_ends::Ends;
@@ -67,7 +67,7 @@ fn finished(checks: &GnomeChecks, folder: &Path) -> Finished {
     if files.is_empty() || files.iter().any(|name| name == LARGE.0) {
         differences.push(format!("the job was to be cancelled between its small files and {}; the folder has {files:?}", LARGE.0));
     }
-    Finished { says: render_message(message, ARCHIVER.messages).replace("{count}", &files.len().to_string()), differences }
+    Finished { says: render_message(message, ARCHIVER.messages).replace(&PlanArgument::Count.to_string(), &files.len().to_string()), differences }
 }
 
 #[derive(Debug)]
@@ -213,7 +213,7 @@ fn without_a_window(checks: &GnomeChecks, session: &mut AppSession, folder: &Pat
         }
         fs::rename(folder, &moved).map_err(|error| error.to_string())?;
         session.press("button", &run.open_folder())?;
-        let not_shown = render_message(&presentation.toast.folder_not_shown, ARCHIVER.messages).replace("{folder}", MOVED);
+        let not_shown = render_message(&presentation.toast.folder_not_shown, ARCHIVER.messages).replace(&PlanArgument::Folder.to_string(), MOVED);
         if !wait_until(|| windows(session, "not-shown").is_ok_and(|shown| super::gnome_jobs::is_shown(&shown, &not_shown))) {
             differences.push(format!("nothing says “{not_shown}” in the window for jobs (not-shown.png)"));
         }

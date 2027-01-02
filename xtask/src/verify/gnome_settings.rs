@@ -8,7 +8,7 @@ use std::process::Command;
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::{CHOICE_DIGIT_BY_DIGIT, GROUP_FOLDERS_FIRST, ORDER_OF_NAMES};
 use diogenes_plan::gnome::{GnomeActionEffect, GnomeSettingControl, GnomeSettingsPlan};
-use diogenes_plan::render_message;
+use diogenes_plan::{PlanArgument, render_message};
 use diogenes_ui_model::{ChoiceId, ParamConstant, SettingId};
 
 use super::gnome::GnomeChecks;
@@ -306,7 +306,7 @@ impl SettingsRuns<'_> {
         let mut differences = self.expect_rows(session, "nothing-can-be-set", |setting| self.by_default(setting), false)?;
         expect_list(&mut differences, session, "nothing-can-be-set", FOLDERS_FIRST)?;
         let because = render_message(&self.checks.plan().refusals.no_storage.app_is_incomplete, ARCHIVER.messages);
-        let banner = render_message(&self.plan.no_storage, ARCHIVER.messages).replace("{because}", &because);
+        let banner = render_message(&self.plan.no_storage, ARCHIVER.messages).replace(&PlanArgument::Because.to_string(), &because);
         if !is_shown(&windows(session, "nothing-can-be-set")?, &banner) {
             differences.push(format!("nothing says “{banner}” (nothing-can-be-set.png)"));
         }

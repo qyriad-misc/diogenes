@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use diogenes_kde_toolkit::{KdeConfigEntries, KdeConfigEntry, KdeConfigFile, KdeConfigNotWritten, KdeUiThread};
-use diogenes_plan::PlanLabel;
+use diogenes_plan::{PlanArgument, PlanLabel};
 use diogenes_plan::kde::{KdePlan, KdeSettingNotWrittenPlan};
 use diogenes_store::{
     Message, NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingNotKept, SettingNotSaved, SettingStorage, SettingTarget, SettingsWrite, SettingsWriteNumber,
@@ -53,8 +53,8 @@ impl KdeWhyNotSaved {
         self.wording.plain(clause)
     }
 
-    fn say_with(self, clause: &PlanLabel, arguments: &[(&str, String)]) -> String {
-        fill(&self.wording.plain(clause), |name| arguments.iter().find(|(argument, _)| *argument == name).map(|(_, value)| value.clone()))
+    fn say_with(self, clause: &PlanLabel, arguments: &[(PlanArgument, String)]) -> String {
+        fill(&self.wording.plain(clause), |argument| arguments.iter().find(|(filled, _)| *filled == argument).map(|(_, value)| value.clone()))
     }
 
     /// `KConfig` says no more than that it could not write, so this tries for itself what it does (`QSaveFile`): make a file beside it,
@@ -62,17 +62,26 @@ impl KdeWhyNotSaved {
     fn of(self, KdeConfigNotWritten { file }: &KdeConfigNotWritten) -> String {
         let words = self.words;
         let Some(folder) = file.as_deref().and_then(Path::parent) else { return self.say(&words.not_said) };
-        let in_the_folder = |clause: &PlanLabel| self.say_with(clause, &[("folder", folder.display().to_string())]);
         match try_to_write_in(folder) {
-            Err(error) => match error.kind() {
-                io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded | io::ErrorKind::FileTooLarge => self.say(&words.disk_full),
-                io::ErrorKind::ReadOnlyFilesystem => self.say(&words.disk_read_only),
-                io::ErrorKind::PermissionDenied => in_the_folder(&words.not_allowed),
-                io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => in_the_folder(&words.no_folder),
-                _ => self.say_with(&words.folder, &[("folder", folder.display().to_string()), ("error", error.to_string())]),
-            },
-            Ok(()) => self.say_with(&words.file, &[("file", file.as_deref().unwrap_or(folder).display().to_string())]),
+            Err(error) => self.of_an_error(&error, folder),
+            Ok(()) => self.say_with(&words.file, &[(PlanArgument::File, file.as_deref().unwrap_or(folder).display().to_string())]),
         }
+    }
+
+    fn of_an_error(self, error: &io::Error, folder: &Path) -> String {
+        let words = self.words;
+        let in_the_folder = |clause: &PlanLabel| self.say_with(clause, &[(PlanArgument::Folder, folder.display().to_string())]);
+        match error.kind() {
+            io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded | io::ErrorKind::FileTooLarge => self.say(&words.disk_full),
+            io::ErrorKind::ReadOnlyFilesystem => self.say(&words.disk_read_only),
+            io::ErrorKind::PermissionDenied => in_the_folder(&words.not_allowed),
+            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => in_the_folder(&words.no_folder),
+            _ => self.say_with(&words.folder, &[(PlanArgument::Folder, folder.display().to_string()), (PlanArgument::Error, error.to_string())]),
+        }
+    }
+
+    fn of_waiting(self, seconds: u64) -> String {
+        self.say_with(&self.words.not_in_time, &[(PlanArgument::Seconds, seconds.to_string())])
     }
 }
 
@@ -202,7 +211,7 @@ impl SettingStorage for KdeSettingStorage {
         }
         let (mut known, why) = (locked(&self.known), self.why);
         let of_unknown_end = std::mem::take(&mut known.underway).into_values().flat_map(|write| write.changes).map(|SettingChange { setting, to }| {
-            let because = why.say_with(&why.words.not_in_time, &[("seconds", LONGEST_END.as_secs().to_string())]);
+            let because = why.of_waiting(LONGEST_END.as_secs());
             SettingNotSaved { setting, to, because }
         });
         let of_unknown_end: Vec<_> = of_unknown_end.collect();
@@ -215,4 +224,31 @@ fn try_to_write_in(folder: &Path) -> io::Result<()> {
     let written = std::fs::write(&tried, [b'\n'; 4096]);
     let _ = std::fs::remove_file(&tried); // If it is not there, that is right.
     written
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wording::in_slots::{assert_filled, label_of};
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_reasons_take_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+
+        let words = KdeSettingNotWrittenPlan {
+            not_allowed: label_of(&Slot::KDE_SETTINGS_FOLDER),
+            no_folder: label_of(&Slot::KDE_SETTINGS_FOLDER),
+            folder: label_of(&Slot::KDE_SETTINGS_FOLDER_AND_ERROR),
+            file: label_of(&Slot::KDE_SETTINGS_FILE),
+            not_in_time: label_of(&Slot::KDE_SETTING_NOT_WRITTEN_IN_TIME),
+            ..crate::toy_plans::written::KDE_PLAN.refusals.setting_not_written.clone()
+        };
+        let why = KdeWhyNotSaved { words: Box::leak(Box::new(words)), wording: KdeWording { phrases: &[], messages: &[] } };
+        for (slot, kind) in [(Slot::KDE_SETTINGS_FOLDER, io::ErrorKind::PermissionDenied), (Slot::KDE_SETTINGS_FOLDER, io::ErrorKind::NotFound), (Slot::KDE_SETTINGS_FOLDER_AND_ERROR, io::ErrorKind::Other)] {
+            assert_filled(&slot, &why.of_an_error(&kind.into(), Path::new("/etc")));
+        }
+        assert_filled(&Slot::KDE_SETTINGS_FILE, &why.of(&KdeConfigNotWritten { file: Some(std::env::temp_dir().join("herbariumrc")) }));
+        assert_filled(&Slot::KDE_SETTING_NOT_WRITTEN_IN_TIME, &why.of_waiting(5));
+    }
 }

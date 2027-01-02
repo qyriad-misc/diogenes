@@ -171,6 +171,6 @@ All of it is built. 1 is a change of form, 2 fills a gap; neither departs from t
 
 3. **Section 3, the last item, for KDE:** its plan gets `KdeJobPlan::act` too, and an override `RelabelJob`, as GNOME's has by amendment 2. macOS and Windows get no field, as ruled. The old text stands as history.
 
-### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+### 2026-12-27: by 0065 (built on 2027-01-02: roadmap M3.AL)
 
 4. `{archive}` in this record is `{worked_on}` since 0065. The old text stands as history.

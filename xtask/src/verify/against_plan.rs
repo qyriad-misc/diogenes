@@ -21,6 +21,7 @@ use std::time::SystemTime;
 
 use archiver_definition::ARCHIVER;
 use diogenes_ui_model::{EmptyListCase, JobCircumstance};
+use diogenes_plan::PlanArgument;
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::report::{ComparisonOutcome, VerifyReport};
@@ -36,12 +37,9 @@ pub(super) struct WordPattern(Vec<PatternPiece>);
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum PatternPiece {
     Words(String),
-    /// The name of an argument, without its braces.
+    /// The name of an argument, without its braces. A sentence of the engine's calls its own as it likes.
     Argument(String),
 }
-
-/// What can be in the hole of that name. A name that is not among these may be anything: an archive can be called so.
-const NUMBERS: &[&str] = &["count", "done", "files", "total", "item_count", "folders", "size", "needed", "free"];
 
 impl WordPattern {
     pub(super) fn read(text: &str) -> Self {
@@ -65,7 +63,7 @@ impl WordPattern {
         self.0.iter().any(|piece| match piece {
             PatternPiece::Words(words) => words.chars().any(char::is_alphabetic),
             // One of a few words that the plan has, and what the engine can say.
-            PatternPiece::Argument(name) => matches!(name.as_str(), "activity" | "act" | "message"),
+            PatternPiece::Argument(name) => matches!(PlanArgument::named(name), Some(PlanArgument::Activity | PlanArgument::Act | PlanArgument::Message)),
         })
     }
 
@@ -155,13 +153,13 @@ impl KnownWords {
 }
 
 /// The hole that a realiser fills, whose toolkit alone knows why something could not be saved.
-const LEFT_TO_THE_REALISER: &str = "because";
+const LEFT_TO_THE_REALISER: PlanArgument = PlanArgument::Because;
 
 impl KnownWords {
     /// What a realiser puts into a sentence of the engine has to be the plan's, or the engine's too.
     fn may_end_so(&self, pattern: &WordPattern, text: &str) -> bool {
         let [.., PatternPiece::Words(before), PatternPiece::Argument(last)] = &pattern.0[..] else { return true };
-        if last != LEFT_TO_THE_REALISER {
+        if PlanArgument::named(last) != Some(LEFT_TO_THE_REALISER) {
             return true;
         }
         let Some((_, because)) = text.split_once(before.as_str()) else { return true };
@@ -174,19 +172,26 @@ fn matches(pieces: &[PatternPiece], text: &str, known: &KnownWords) -> bool {
         None => text.is_empty(),
         Some((PatternPiece::Words(words), rest)) => text.strip_prefix(words.as_str()).is_some_and(|text| matches(rest, text, known)),
         Some((PatternPiece::Argument(name), rest)) => {
+            let argument = PlanArgument::named(name);
             let ends = text.char_indices().map(|(at, character)| at + character.len_utf8());
-            ends.into_iter().any(|end| fits(name, &text[..end], known) && matches(rest, &text[end..], known))
+            ends.into_iter().any(|end| fits(argument, &text[..end], known) && matches(rest, &text[end..], known))
         }
     }
 }
 
-fn fits(argument: &str, value: &str, known: &KnownWords) -> bool {
+/// A name that is none of these may be anything: an archive can be called so.
+fn fits(argument: Option<PlanArgument>, value: &str, known: &KnownWords) -> bool {
     match argument {
-        "activity" => known.activities.iter().any(|activity| activity == value),
-        "act" => known.acts.iter().any(|act| act == value),
-        "message" => known.is_of_the_engine(value),
+        Some(PlanArgument::Activity) => known.activities.iter().any(|activity| activity == value),
+        Some(PlanArgument::Act) => known.acts.iter().any(|act| act == value),
+        Some(PlanArgument::Message) => known.is_of_the_engine(value),
+        // "+12". The sign is the locale's, and may have a mark of direction on either side (docs/research/kde-idiom-rules.md).
+        Some(PlanArgument::MoreFiles) => {
+            let without_marks = |text| str::trim_start_matches(text, ['\u{61c}', '\u{200e}', '\u{200f}']);
+            without_marks(value).strip_prefix('+').is_some_and(|number| without_marks(number).starts_with(char::is_numeric)) && value.len() < 24
+        }
         // "4.2 MB", "150000".
-        _ if NUMBERS.contains(&argument) => value.starts_with(|first: char| first.is_ascii_digit()) && value.len() < 24,
+        Some(amount) if amount.is_an_amount() => value.starts_with(|first: char| first.is_ascii_digit()) && value.len() < 24,
         _ => true,
     }
 }
@@ -1364,6 +1369,13 @@ mod tests {
         assert!(is("“{name}”: {message}", "“a.zip”: A file could not be opened: Too many open files."));
         assert!(!is("“{name}”: {message}", "“a.zip”: Oh dear."));
         assert!(!WordPattern::read("{worked_on}").has_words());
+        // As each of the four kinds of locale writes it.
+        for added in ["+1", "+12,356", "\u{61c}+١٢٬٣٥٦", "\u{200e}+12,356", "\u{200e}+\u{200e}۱۲٬۳۵۶"] {
+            assert!(is("{more_files}", added), "{added:?}");
+        }
+        for other in ["1", "-1", "+", "+ one", "1 file", "1 of 13"] {
+            assert!(!is("{more_files}", other), "{other:?}");
+        }
         // The end of this one is the realiser's to fill, from the plan.
         assert!(known().is_of_the_engine("It could not be saved: the system did not store it."));
         assert!(!known().is_of_the_engine("It could not be saved: the disk is having a bad day."));

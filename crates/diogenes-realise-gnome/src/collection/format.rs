@@ -29,7 +29,6 @@ use diogenes_ui_model::CellValueType;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use crate::wording::fill;
 
 /// Whether the time is written "14:30" or "02:30 PM".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -177,7 +176,7 @@ fn share(reading: ShareReading) -> String {
     let number: glib::GString = unsafe {
         glib::translate::from_glib_full(glib::ffi::g_strdup_printf(c"%'.*f".as_ptr(), std::ffi::c_int::from(decimals), number))
     };
-    format!("{sign}{}", fill(PERCENT_PATTERN, &[("number", &number)]))
+    format!("{sign}{}", PERCENT_PATTERN.replace("{number}", &number))
 }
 
 #[cfg(test)]

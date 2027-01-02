@@ -1,7 +1,7 @@
 //! The plan's words as GTK wants them, and what is said when the plan has a noun this
 //! realiser cannot execute yet.
 
-use diogenes_plan::{PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
+use diogenes_plan::{PlanArgument, PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
 use diogenes_store::job::JobFailure;
 use diogenes_store::{DocumentLocation, legible_text};
 use diogenes_ui_model::{AppDefinition, MessageDeclaration, PhraseDeclaration};
@@ -47,11 +47,18 @@ impl GnomeWording {
     }
 }
 
-/// `text` with the value of each `{name}` in its place (0003 D5.5).
+/// `text`, which is a plan's, with the value of each argument in its place (0003 D5.5). One that nobody has a value for stays as it is,
+/// and is noticed: conformance check C21 refuses a plan that has one (0065 section 3).
+pub(crate) fn fill(text: &str, arguments: &[(PlanArgument, &str)]) -> String {
+    let arguments: Vec<_> = arguments.iter().map(|(argument, value)| (argument.name(), *value)).collect();
+    fill_by_name(text, &arguments)
+}
+
+/// The same of a text of the app's own, in a question that it declares: what an argument is called is then up to the app.
 ///
 /// In one pass, because a value may have an argument's name in it: an archive may be called
-/// `{count}.zip`. A name that nobody has a value for stays as it is, and is noticed.
-pub(crate) fn fill(text: &str, arguments: &[(&str, &str)]) -> String {
+/// `{count}.zip`.
+pub(crate) fn fill_by_name(text: &str, arguments: &[(&str, &str)]) -> String {
     let mut filled = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(from) = rest.find('{') {
@@ -98,15 +105,38 @@ pub(crate) fn warn_not_written(what: impl std::fmt::Display) {
     glib::g_warning!("diogenes", "the plan wants {what}, which the GNOME realiser cannot do yet; the app goes on without it");
 }
 
+/// For the tests of what fills a text (0065 section 4): texts with everything that their slots take.
+#[cfg(test)]
+pub(crate) mod in_slots {
+    use diogenes_plan::{PlanLabelText, PlanMessageText, PlanTextSlot};
+
+    use super::*;
+
+    pub(crate) fn label_of(slot: &PlanTextSlot) -> PlanLabel {
+        PlanLabel { text: PlanLabelText::Platform { text: slot.text_with_all().into() }, ..PlanLabel::platform("") }
+    }
+
+    pub(crate) fn message_of(slot: &PlanTextSlot) -> PlanMessage {
+        PlanMessage { text: PlanMessageText::Platform { text: slot.text_with_all().into() }, shows_final_full_stop: false }
+    }
+
+    /// The values that the test has put in are in no braces.
+    pub(crate) fn assert_filled(slot: &PlanTextSlot, text: &str) {
+        assert!(slot.takes().next().is_some() && !text.is_empty() && !text.contains(['{', '}']), "{}: “{text}”", slot.what);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn a_value_is_put_in_once_whatever_is_in_it() {
-        assert_eq!(fill("{activity} “{worked_on}”", &[("activity", "Extracting"), ("worked_on", "{activity}{.zip")]), "Extracting “{activity}{.zip”");
-        assert_eq!(fill("{done} of {total}", &[("done", "1 MB")]), "1 MB of {total}");
-        assert_eq!(fill("nothing", &[("done", "1 MB")]), "nothing");
+        assert_eq!(fill("{activity} “{worked_on}”", &[(PlanArgument::Activity, "Extracting"), (PlanArgument::WorkedOn, "{activity}{.zip")]), "Extracting “{activity}{.zip”");
+        assert_eq!(fill("{done} of {total}", &[(PlanArgument::Done, "1 MB")]), "1 MB of {total}");
+        assert_eq!(fill("nothing", &[(PlanArgument::Done, "1 MB")]), "nothing");
+        // No argument of a plan's: an app calls its own as it likes.
+        assert_eq!(fill_by_name("“{partner}”", &[("partner", "{partner}")]), "“{partner}”");
     }
 
     #[test]

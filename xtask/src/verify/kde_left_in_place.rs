@@ -6,7 +6,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::render_message;
+use diogenes_plan::{PlanArgument, render_message};
 
 use super::job_runs::{CANCELLED_LOG, FINISHED_FIRST, LARGE, PATIENCE, files_beside_the_archive, go_on, hold_when_some_are_finished, left_over, wait_until, windows, with_session};
 use super::kde::KdeChecks;
@@ -44,7 +44,7 @@ fn says_of_what_is_there(checks: &KdeChecks, folder: &Path) -> Result<String, St
     }
     let endings = &checks.plan().job_endings;
     let planned = if files.len() == 1 { &endings.in_place_one } else { &endings.in_place_many };
-    Ok(render_message(planned, ARCHIVER.messages).replace("{count}", &files.len().to_string()))
+    Ok(render_message(planned, ARCHIVER.messages).replace(&PlanArgument::Count.to_string(), &files.len().to_string()))
 }
 
 fn differences_of_the_line_in_the_log(session: &AppSession) -> Result<Vec<String>, String> {

@@ -1,7 +1,7 @@
 //! What is hidden in the name of a row, and the rest of what a row says of itself beside what it shows (0071 section 4).
 
 use diogenes_plan::gnome::GnomeSpelledNamePlan;
-use diogenes_plan::render_label;
+use diogenes_plan::{PlanArgument, render_label};
 use diogenes_store::{SpelledPart, SpelledText, character_number, legible_text, spelled_text};
 use diogenes_ui_model::PhraseDeclaration;
 
@@ -31,16 +31,16 @@ impl GnomeSpelledNameWords {
         let said = |part: &SpelledPart<'_>| match *part {
             SpelledPart::Text(text) => text.to_owned(),
             SpelledPart::Unseen { character: ' ', count: times } if times.get() == 1 => self.one_space.clone(),
-            SpelledPart::Unseen { character: ' ', count: times } => fill(&self.several_spaces, &[("count", &count(times.get() as u64))]),
-            SpelledPart::Unseen { character, count: times } if times.get() > 1 => fill(&self.several_characters, &[("count", &count(times.get() as u64)), ("number", &character_number(character))]),
-            SpelledPart::Unseen { character, .. } | SpelledPart::OwnSign(character) => fill(&self.one_character, &[("number", &character_number(character))]),
+            SpelledPart::Unseen { character: ' ', count: times } => fill(&self.several_spaces, &[(PlanArgument::Count, &count(times.get() as u64))]),
+            SpelledPart::Unseen { character, count: times } if times.get() > 1 => fill(&self.several_characters, &[(PlanArgument::Count, &count(times.get() as u64)), (PlanArgument::Number, &character_number(character))]),
+            SpelledPart::Unseen { character, .. } | SpelledPart::OwnSign(character) => fill(&self.one_character, &[(PlanArgument::Number, &character_number(character))]),
         };
         spelled.parts().iter().map(said).collect::<Vec<_>>().join(", ")
     }
 
     /// "Spelled out: report.pdf, 1 space".
     pub fn spoken(&self, spelled: &SpelledText<'_>) -> String {
-        fill(&self.spoken, &[("parts", &self.parts(spelled))])
+        fill(&self.spoken, &[(PlanArgument::Parts, &self.parts(spelled))])
     }
 }
 
@@ -142,5 +142,27 @@ mod tests {
         assert_eq!(tooltip_of_a_name("a b.txt", Some("a b.txt".to_owned())).as_deref(), Some("a b.txt"));
         assert_eq!(tooltip_of_a_name("   ", None).as_deref(), Some("␣␣␣"));
         assert_eq!(tooltip_of_a_name("line\nbreak", Some("line⏎break".to_owned())).as_deref(), Some("line⏎break\nline⟨U+000A⟩break"));
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_a_spelled_name_takes_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+        use crate::wording::in_slots::{assert_filled, label_of};
+
+        let plan = GnomeSpelledNamePlan {
+            spoken: label_of(&Slot::NAME_SPELLED_OUT),
+            one_space: PlanLabel::platform("1 space"),
+            several_spaces: label_of(&Slot::SEVERAL_SPACES),
+            one_character: label_of(&Slot::HIDDEN_CHARACTER),
+            several_characters: label_of(&Slot::SEVERAL_HIDDEN_CHARACTERS),
+            because: Because::Authored { reason: "a test" },
+        };
+        let words = GnomeSpelledNameWords::of(&plan, &[]);
+        for (slot, name) in [(Slot::SEVERAL_SPACES, "   "), (Slot::HIDDEN_CHARACTER, "\u{3000}"), (Slot::SEVERAL_HIDDEN_CHARACTERS, "\u{3000}\u{3000}")] {
+            let spelled = spelled_text(name).unwrap();
+            assert_filled(&slot, &words.parts(&spelled));
+            assert_filled(&Slot::NAME_SPELLED_OUT, &words.spoken(&spelled));
+        }
     }
 }

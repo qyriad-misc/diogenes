@@ -1,12 +1,17 @@
 //! "Open Folder": a folder in whatever shows folders here.
 
 use adw::prelude::*;
+use diogenes_plan::PlanArgument;
 use diogenes_store::job::JobWirePath;
 use diogenes_store::legible_text;
 use gtk::{gio, glib};
 
 use super::GnomeJobWords;
 use crate::wording::fill;
+
+fn that_it_is_not_shown(words: &GnomeJobWords, folder: &str) -> String {
+    fill(&words.wording.message(&words.plan.job_presentation.toast.folder_not_shown), &[(PlanArgument::Folder, folder)])
+}
 
 /// Whoever pressed the button is told if it cannot be done, in `toasts`, which is their window's: GTK asks for the folder before it starts
 /// anything, and says what came of it to nobody but us. The reason is the system's and in the log.
@@ -18,7 +23,7 @@ pub(super) fn show_folder(folder: &JobWirePath, words: GnomeJobWords, window: Op
         glib::g_warning!("diogenes", "the folder “{called}” could not be shown: {because}");
         // Gone: with the window, and then nobody waits for it.
         if let Some(toasts) = toasts.and_then(|toasts| toasts.upgrade()) {
-            let says = fill(&words.wording.message(&words.plan.job_presentation.toast.folder_not_shown), &[("folder", &name)]);
+            let says = that_it_is_not_shown(&words, &name);
             // Not markup: it is a name.
             toasts.add_toast(adw::Toast::builder().title(says).use_markup(false).build());
         }
@@ -33,4 +38,22 @@ pub(super) fn show_folder(folder: &JobWirePath, words: GnomeJobWords, window: Op
             not_shown(&error.to_string());
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use diogenes_plan::PlanTextSlot;
+
+    use super::*;
+    use crate::wording::GnomeWording;
+    use crate::wording::in_slots::{assert_filled, message_of};
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_is_said_of_a_folder_that_is_not_shown_is_filled() {
+        let mut plan = crate::toy_plans::written::GNOME_PLAN.clone();
+        plan.job_presentation.toast.folder_not_shown = message_of(&PlanTextSlot::GNOME_FOLDER_NOT_SHOWN);
+        let words = GnomeJobWords { plan: Box::leak(Box::new(plan)), wording: GnomeWording { phrases: &[], messages: &[] } };
+        assert_filled(&PlanTextSlot::GNOME_FOLDER_NOT_SHOWN, &that_it_is_not_shown(&words, "docs"));
+    }
 }

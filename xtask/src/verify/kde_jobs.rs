@@ -12,7 +12,7 @@ use std::time::Duration;
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::ArchiverOperation;
 use diogenes_plan::kde::{KdeActionEffect, KdeActionName, KdeGatheringDialog, KdeJobPlan, KdeJobQuestionCancel};
-use diogenes_plan::{PlanLabel, render_label, render_message};
+use diogenes_plan::{PlanArgument, PlanLabel, render_label, render_message};
 use diogenes_ui_model::JobCircumstance;
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -618,7 +618,7 @@ fn compare_after_the_questions(checks: &KdeChecks, session: &AppSession, folder:
     let dialogs: Vec<&AccessibleNode> = windows.iter().filter(|window| window.role != "frame").collect();
     let endings = &checks.plan().job_endings;
     // They were there already, and stayed as somebody chose.
-    let kept = render_message(if skipped == 1 { &endings.kept_as_chosen_one } else { &endings.kept_as_chosen_many }, ARCHIVER.messages).replace("{count}", &skipped.to_string());
+    let kept = render_message(if skipped == 1 { &endings.kept_as_chosen_one } else { &endings.kept_as_chosen_many }, ARCHIVER.messages).replace(&PlanArgument::Count.to_string(), &skipped.to_string());
     if !dialogs.is_empty() {
         differences.push(format!("nothing should be open but the window; the windows are {}", self::names(&windows)));
     }

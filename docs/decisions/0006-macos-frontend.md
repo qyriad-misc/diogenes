@@ -820,7 +820,7 @@ Appended after 0027 (jobs that outlive their windows) was decided. Nothing above
     `StorePlatformRequest::QuitDecided`, which comes when each job has ended. While it waits, the store's waker must run in the modal-panel mode
     too. macOS is the one platform whose Quit asks (0027 item 5).
 
-### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+### 2026-12-27: by 0065 (built on 2027-01-02: roadmap M3.AL)
 
 The list by 0027 above used 13 and 14 a second time. This one goes on after 17, the highest number in the record.
 

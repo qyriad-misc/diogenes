@@ -9,7 +9,7 @@ use diogenes_plan::kde::{KdeGuiItem, KdeMessageBoxAnswer, KdeMessageBoxButton, K
 use diogenes_plan::PlanLabel;
 use diogenes_store::PromptAnswer;
 
-use crate::wording::{KdeWording, fill, report};
+use crate::wording::{KdeWording, fill_by_name, report};
 
 /// The box, not shown yet. `value_of` has what stands for each `{name}` in its text; `answered`
 /// runs once.
@@ -25,7 +25,7 @@ pub(super) fn new_message_box(
         KdeMessageBoxText::Message(message) => wording.message(message),
         KdeMessageBoxText::Heading(heading) => wording.plain(heading),
     };
-    new_message_box_saying(ui, wording, plan, [&wording.plain(&plan.title), &fill(&text, value_of)], None, parent, answered)
+    new_message_box_saying(ui, wording, plan, [&wording.plain(&plan.title), &fill_by_name(&text, value_of)], None, parent, answered)
 }
 
 /// The same with this title and this text, both ready, in place of the plan's, and with these words on the button that

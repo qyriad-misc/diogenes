@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeFactRowPlan, GnomePartRealisation, GnomePlanCondition, GnomeWindowPlan, GnomeWindowTitle};
+use diogenes_plan::{PlanArgument, PlanLabel};
 use diogenes_store::{DocumentId, Intent, StoreHandle, StoreTurn, StoreView, StoredCellValue, fit_for_a_tooltip};
 use diogenes_ui_model::{CollectionId, FactId, PartId};
 use gtk::{gio, glib};
@@ -174,7 +175,7 @@ impl GnomeFactsPane {
         }
         let selected = self.collection.map_or(0, |collection| view.selection_summary(document, collection).rows);
         if self.headed.replace(Some(selected)) != Some(selected) {
-            let heading = self.several_selected.as_ref().filter(|_| selected > 1).map(|heading| fill(heading, &[("count", &count(selected))]));
+            let heading = self.several_selected.as_ref().filter(|_| selected > 1).map(|heading| how_many_are_selected(heading, selected));
             self.rows.is_headed(&heading.unwrap_or_default());
         }
     }
@@ -273,7 +274,7 @@ impl GnomeFactDialogs {
             GnomeWindowTitle::Fixed(title) => (shell.wording.plain(title), String::new()),
             GnomeWindowTitle::OverTheDocument { title, subtitle } => {
                 let name = shell.store.with(|store| store.view().location(document).and_then(name_of));
-                let subtitle = name.map(|name| fill(&shell.wording.plain(subtitle), &[("document", &name)]));
+                let subtitle = name.map(|name| about_which_document(subtitle, shell.wording, &name));
                 (shell.wording.plain(title), subtitle.unwrap_or_default())
             }
             GnomeWindowTitle::DocumentElseApplication => (window.title().unwrap_or_default().into(), String::new()),
@@ -314,13 +315,20 @@ impl GnomeFactDialogs {
     }
 }
 
+fn how_many_are_selected(heading: &str, selected: u64) -> String {
+    fill(heading, &[(PlanArgument::Count, &count(selected))])
+}
+
+fn about_which_document(subtitle: &PlanLabel, wording: GnomeWording, name: &str) -> String {
+    fill(&wording.plain(subtitle), &[(PlanArgument::Document, name)])
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
 
     use diogenes_store::testing::{CountingWaker, RecordingApplication, RecordingExecutor, RecordingSettingStorage, SYNTHETIC_APP};
     use diogenes_store::{AppState, DocumentLocation, RequestOrigin, Store, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning};
-    use diogenes_plan::PlanLabel;
     use diogenes_ui_model::Platform;
 
     use super::*;
@@ -427,5 +435,16 @@ mod tests {
             assert_eq!(shown(&rows, &whole), whole);
         }
         assert_eq!(shown(&GnomeFactRows::new(&planned(false), WORDING), &endless), endless, "an app that would rather wait says so in its plan");
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_headings_of_facts_take_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+        use crate::wording::in_slots::{assert_filled, label_of};
+
+        assert_filled(&Slot::SEVERAL_SELECTED, &how_many_are_selected(&Slot::SEVERAL_SELECTED.text_with_all(), 2));
+        let slot = Slot::GNOME_SUBTITLE_OF_A_DOCUMENTS_FACTS;
+        assert_filled(&slot, &about_which_document(&label_of(&slot), WORDING, "a.zip"));
     }
 }

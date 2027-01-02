@@ -485,7 +485,7 @@ Items 8 to 12 had no numbers until then. They have them in the order in which th
 
 13. **Amendment 10, its last sentence,** is done: M3.G built the look-up of the schema and the comparison of the digests (0045, amendments 42 to 48).
 
-### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+### 2026-12-27: by 0065 (built on 2027-01-02: roadmap M3.AL)
 
 14. **D5, the policies' names:** `ExtractAfterDrop` and `ExtractOnFirstRequest` are `MakeAfterDrop` and `MakeOnFirstRequest`, and `ExtractOnPaste` is `MakeOnPaste`. What they do does not change. The old text stands as history.
 

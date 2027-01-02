@@ -1,18 +1,18 @@
 //! Every label and message of a plan, to find the ones whose words nobody wrote.
 
 use diogenes_plan::kde::{
-    KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobEndingsPlan, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
+    KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobEndingsPlan, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxText,
     KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingsPlan, KdeTitleOfWorkedOn, KdeWindowFrame, KdeViewWithoutRowsPlan, KdeSpelledNamePlan,
 };
-use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
+use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanSaid, PlanTextSlot, PlanTold};
 use diogenes_ui_model::AppDefinition;
 
 /// A diagnostic for each phrase and message that is named and not declared.
 pub(crate) fn wording_in(plan: &KdePlan, definition: &AppDefinition) -> Vec<IdiomDiagnostic> {
     let said = Said::by(plan);
-    let phrases = said.labels.iter().filter_map(|label| label.undeclared_phrase(definition.phrases)).map(|key| IdiomDiagnostic::UndeclaredPhrase { key });
+    let phrases = said.labels.said().filter_map(|label| label.undeclared_phrase(definition.phrases)).map(|key| IdiomDiagnostic::UndeclaredPhrase { key });
     let messages =
-        said.messages.iter().filter_map(|told| told.undeclared_message(definition.messages)).map(|key| IdiomDiagnostic::UndeclaredMessage { key });
+        said.messages.said().filter_map(|told| told.undeclared_message(definition.messages)).map(|key| IdiomDiagnostic::UndeclaredMessage { key });
 
     let mut missing = Vec::new();
     for diagnostic in phrases.chain(messages) {
@@ -23,11 +23,11 @@ pub(crate) fn wording_in(plan: &KdePlan, definition: &AppDefinition) -> Vec<Idio
     missing
 }
 
-/// What a plan says anywhere.
+/// What a plan says anywhere, each text with what whoever shows it puts in.
 #[derive(Debug, Default)]
 pub(crate) struct Said<'a> {
-    pub(crate) labels: Vec<&'a PlanLabel>,
-    pub(crate) messages: Vec<&'a PlanMessage>,
+    pub(crate) labels: PlanSaid<'a, PlanLabel>,
+    pub(crate) messages: PlanSaid<'a, PlanMessage>,
 }
 
 /// What is said of each class of what a job did not do as asked, and of what a cancelled one had finished, for one and for several. Without `..`, so that a class that is
@@ -48,12 +48,12 @@ pub(crate) fn sentences_of(endings: &KdeJobEndingsPlan) -> [(&'static str, &Plan
     ]
 }
 
-/// What the boxes about a job are titled that has ended or never began (0059).
-pub(crate) fn titles_of_boxes_about_jobs(plan: &KdePlan) -> [(&'static str, &KdeTitleOfWorkedOn); 3] {
+/// What the boxes about a job are titled that has ended or never began (0059): the slot of the title with a name, and of the one without.
+fn titles_of_boxes_about_jobs(plan: &KdePlan) -> [(&KdeTitleOfWorkedOn, [&'static PlanTextSlot; 2]); 3] {
     [
-        ("something that was not done", &plan.not_done.title),
-        ("what a cancelled job left behind", &plan.job_endings.left_behind_title),
-        ("what a job did not do as asked", &plan.job_endings.report.title),
+        (&plan.not_done.title, [&PlanTextSlot::KDE_TITLE_OF_WHAT_WAS_NOT_DONE, &PlanTextSlot::KDE_NAMELESS_TITLE_OF_WHAT_WAS_NOT_DONE]),
+        (&plan.job_endings.left_behind_title, [&PlanTextSlot::KDE_TITLE_OF_WHAT_A_JOB_DID, &PlanTextSlot::KDE_NAMELESS_TITLE_OF_WHAT_A_JOB_DID]),
+        (&plan.job_endings.report.title, [&PlanTextSlot::KDE_TITLE_OF_WHAT_A_JOB_DID, &PlanTextSlot::KDE_NAMELESS_TITLE_OF_WHAT_A_JOB_DID]),
     ]
 }
 
@@ -69,6 +69,7 @@ impl<'a> Said<'a> {
             KdeActionMaker::Custom(custom) => Some(&custom.label),
             KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
         }));
+        self.labels.extend(plan.actions.iter().filter_map(|action| action.description.as_ref()));
         self.labels.extend(plan.catalog_actions.iter().filter_map(|action| match &action.made_by {
             KdeCatalogActionMaker::Custom(custom) => Some(&custom.label),
             KdeCatalogActionMaker::ActionMenu { label, .. } => Some(label),
@@ -80,34 +81,57 @@ impl<'a> Said<'a> {
         let KdeJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed: _, go_ahead, while_unanswered } = &plan.job_questions;
         self.labels.extend([&name_taken.title, &name_taken.refused_title, &name_taken_by_a_folder.title, while_unanswered]);
         self.labels.extend([&plan.queued.at_once, &plan.queued.same_device, &plan.queued.unfinished, &plan.cleaning_up]);
-        self.messages.extend([&password.prompt_for_entry, &password.prompt_for_the_whole, &password.after_a_wrong_one]);
+        self.messages.with(&PlanTextSlot::KDE_QUESTION_FOR_THE_PASSWORD_OF_AN_ITEM, [&password.prompt_for_entry]);
+        self.messages.with(&PlanTextSlot::KDE_QUESTION_FOR_THE_PASSWORD_OF_THE_WHOLE, [&password.prompt_for_the_whole]);
+        self.messages.push(&password.after_a_wrong_one);
         let KdeJobEndingsPlan { line, message, report, leftover, .. } = &plan.job_endings;
-        self.labels.extend(titles_of_boxes_about_jobs(plan).into_iter().flat_map(|(_, title)| [&title.named, &title.nameless]));
-        self.messages.extend(sentences_of(&plan.job_endings).into_iter().flat_map(|(_, one, many)| [one, many]).chain([&plan.job_endings.in_place_some, &plan.job_endings.in_place_perhaps]));
-        self.labels.extend([line, &message.details, &leftover.heading, &leftover.open_folder]);
-        self.messages.extend([&report.text, &report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.folder_not_there, &leftover.given_up]);
+        for (title, [named, nameless]) in titles_of_boxes_about_jobs(plan) {
+            self.labels.with(named, [&title.named]);
+            self.labels.with(nameless, [&title.nameless]);
+        }
+        for (one, several) in sentences_of(&plan.job_endings).map(|(_, one, several)| (one, several)).into_iter().chain([(&report.not_named_one, &report.not_named_many)]) {
+            self.messages.with(&PlanTextSlot::ONE_ITEM_OF_AN_ENDING, [one]);
+            self.messages.with(&PlanTextSlot::SEVERAL_ITEMS_OF_AN_ENDING, [several]);
+        }
+        self.messages.with(&PlanTextSlot::UNCOUNTED_ITEMS_OF_AN_ENDING, [&plan.job_endings.in_place_some, &plan.job_endings.in_place_perhaps]);
+        self.labels.with(&PlanTextSlot::KDE_LINE_OF_A_JOB, [line]);
+        self.labels.extend([&message.details, &leftover.heading, &leftover.open_folder]);
+        self.messages.with(&PlanTextSlot::HEADING_OF_A_REPORT, [&report.text]);
+        self.messages.with(&PlanTextSlot::OTHER_NAME_IN_A_REPORT, [&report.now_called]);
+        self.messages.extend([&leftover.will_try_again, &leftover.folder_not_there, &leftover.given_up]);
         self.messages.push(&plan.row_in_doubt.description);
         let KdeSpelledNamePlan { spoken, one_space, several_spaces, one_character, several_characters, because: _ } = &plan.spelled_name;
-        self.labels.extend([spoken, one_space, several_spaces, one_character, several_characters]);
-        self.message_box(&go_ahead.message_box);
-        self.labels.push(&go_ahead.about);
-        self.messages.push(&go_ahead.text_of_one);
-        for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
-            self.labels.push(&words.title);
-            self.messages.push(&words.text);
-            self.messages.extend(&words.text_of_one);
+        self.labels.push(one_space);
+        self.labels.with(&PlanTextSlot::NAME_SPELLED_OUT, [spoken]);
+        self.labels.with(&PlanTextSlot::SEVERAL_SPACES, [several_spaces]);
+        self.labels.with(&PlanTextSlot::HIDDEN_CHARACTER, [one_character]);
+        self.labels.with(&PlanTextSlot::SEVERAL_HIDDEN_CHARACTERS, [several_characters]);
+        self.message_box(&go_ahead.message_box, [&PlanTextSlot::HEADING_OF_MANY_FOLDERS, &PlanTextSlot::TEXT_OF_MANY_FOLDERS, &PlanTextSlot::BUTTON_THAT_GOES_ON]);
+        self.labels.with(&PlanTextSlot::JOB_THAT_ASKS, [&go_ahead.about]);
+        self.messages.with(&PlanTextSlot::TEXT_OF_MANY_FOLDERS_OF_ONE, [&go_ahead.text_of_one]);
+        for (words, title, text, of_one) in [
+            (&go_ahead.so_far, &PlanTextSlot::HEADING_OF_MANY_FOLDERS, &PlanTextSlot::TEXT_OF_MANY_FOLDERS, &PlanTextSlot::TEXT_OF_MANY_FOLDERS_OF_ONE),
+            (&go_ahead.lacks_bytes, &PlanTextSlot::HEADING_OF_TOO_LITTLE_ROOM, &PlanTextSlot::TEXT_OF_TOO_LITTLE_ROOM, &PlanTextSlot::TEXT_OF_TOO_LITTLE_ROOM_FOR_ONE),
+            (&go_ahead.lacks_files, &PlanTextSlot::HEADING_OF_TOO_LITTLE_ROOM, &PlanTextSlot::TEXT_OF_TOO_LITTLE_ROOM, &PlanTextSlot::TEXT_OF_TOO_LITTLE_ROOM_FOR_ONE),
+        ] {
+            self.labels.with(title, [&words.title]);
+            self.messages.with(text, [&words.text]);
+            self.messages.with(of_one, &words.text_of_one);
         }
-        self.labels.extend([&plan.making_folders.of_a_known_total, &plan.making_folders.of_an_unknown_total]);
+        self.labels.with(&PlanTextSlot::FOLDERS_OF_A_KNOWN_TOTAL, [&plan.making_folders.of_a_known_total]);
+        self.labels.with(&PlanTextSlot::FOLDERS_OF_AN_UNKNOWN_TOTAL, [&plan.making_folders.of_an_unknown_total]);
         let KdeRefusalsPlan { line, several, settings_not_saved, mistake, setting_not_written, because: _ } = &plan.refusals;
-        self.labels.push(line);
+        self.labels.with(&PlanTextSlot::LINE_OF_A_REFUSAL, [line]);
         self.messages.extend([several, settings_not_saved, mistake]);
-        self.labels.extend(clauses_of(setting_not_written).map(|(clause, _)| clause));
+        for (clause, slot) in clauses_of(setting_not_written) {
+            self.labels.with(slot, [clause]);
+        }
         plan.settings.iter().for_each(|settings| self.settings(settings));
-        plan.quit_with_jobs.iter().for_each(|message_box| self.message_box(message_box));
+        plan.quit_with_jobs.iter().for_each(|message_box| self.message_box(message_box, [&PlanTextSlot::WORDS_ONLY, &PlanTextSlot::KDE_QUESTION_BEFORE_QUITTING, &PlanTextSlot::WORDS_ONLY]));
 
         for window in plan.windows.iter() {
             match &window.frame {
-                KdeWindowFrame::Dialog { title } => self.labels.push(title),
+                KdeWindowFrame::Dialog { title } => self.labels.with(&PlanTextSlot::TITLE_OF_A_DOCUMENTS_FACTS, [title]),
                 KdeWindowFrame::XmlGuiWindow(gui) => {
                     gui.menu_bar.iter().for_each(|menu| self.menu(menu));
                     self.labels.extend(gui.tool_bars.iter().filter_map(|bar| bar.title.as_ref()));
@@ -146,11 +170,11 @@ impl<'a> Said<'a> {
 
         for consequence in plan.consequences.iter() {
             match &consequence.before {
-                KdeBeforeConsequence::Ask(message_box) => self.message_box(message_box),
+                KdeBeforeConsequence::Ask(message_box) => self.message_box(message_box, [&PlanTextSlot::WORDS_ONLY; 3]),
                 KdeBeforeConsequence::ProceedWithoutAsking => {}
             }
         }
-        plan.questions.iter().for_each(|question| self.message_box(&question.message_box));
+        plan.questions.iter().for_each(|question| self.message_box(&question.message_box, [&PlanTextSlot::WORDS_ONLY; 3]));
     }
 
     fn settings(&mut self, settings: &'a KdeSettingsPlan) {
@@ -194,13 +218,14 @@ impl<'a> Said<'a> {
                 self.labels.extend([document_is_empty, folder_is_empty, not_all_was_read].into_iter().filter_map(PlanTold::told).map(|says| &says.text));
             }
             KdePartRealisation::FilterBar { placeholder, close, partly_shown, nothing_found, nothing_found_in_what_was_read, .. } => {
-                self.messages.extend(partly_shown.iter().flat_map(|says| [Some(&says.text), Some(&says.text_of_one), says.in_a_cell.as_ref().map(|cell| &cell.text)]).flatten());
+                self.messages.with(&PlanTextSlot::FOLDER_SHOWN_IN_PART, partly_shown.iter().flat_map(|says| [&says.text, &says.text_of_one]));
+                self.messages.with(&PlanTextSlot::KDE_FILES_NOT_SHOWN, partly_shown.iter().filter_map(|says| says.in_a_cell.as_ref()).map(|cell| &cell.text));
                 self.labels.extend([placeholder, close, &nothing_found.text]);
                 self.labels.extend(nothing_found_in_what_was_read.told().map(|says| &says.text));
             }
             KdePartRealisation::InfoPanel { title, several_selected, facts, .. } => {
                 self.labels.push(title);
-                self.labels.extend(several_selected);
+                self.labels.with(&PlanTextSlot::SEVERAL_SELECTED, several_selected);
                 self.labels.extend(facts.iter().map(|fact| &fact.label));
             }
             KdePartRealisation::FormRows { values: _, facts } => self.labels.extend(facts.iter().map(|fact| &fact.label)),
@@ -215,32 +240,68 @@ impl<'a> Said<'a> {
         }
     }
 
-    fn message_box(&mut self, message_box: &'a KdeMessageBoxPlan) {
-        self.labels.push(&message_box.title);
+    /// The slots are those of its title, of its text, and of the button that goes on.
+    fn message_box(&mut self, message_box: &'a KdeMessageBoxPlan, [title, text, go_on]: [&'static PlanTextSlot; 3]) {
+        self.labels.with(title, [&message_box.title]);
         match &message_box.text {
-            KdeMessageBoxText::Message(message) => self.messages.push(message),
-            KdeMessageBoxText::Heading(heading) => self.labels.push(heading),
+            KdeMessageBoxText::Message(message) => self.messages.with(text, [message]),
+            KdeMessageBoxText::Heading(heading) => self.labels.with(text, [heading]),
         }
-        self.labels.extend(message_box.buttons.iter().filter_map(|button| match &button.gui_item {
-            KdeGuiItem::Custom { label, .. } => Some(label),
-            KdeGuiItem::StandardDelete | KdeGuiItem::StandardCancel => None,
-        }));
+        let (goes_on, others): (Vec<_>, Vec<_>) = message_box.buttons.iter().partition(|button| button.answer == KdeMessageBoxAnswer::Proceed);
+        for (slot, buttons) in [(go_on, goes_on), (&PlanTextSlot::WORDS_ONLY, others)] {
+            self.labels.with(slot, buttons.into_iter().filter_map(|button| match &button.gui_item {
+                KdeGuiItem::Custom { label, .. } => Some(label),
+                KdeGuiItem::StandardDelete | KdeGuiItem::StandardCancel => None,
+            }));
+        }
     }
 }
 
-/// Each clause about a setting that could not be saved, and what it has to name.
-pub(crate) fn clauses_of(why: &KdeSettingNotWrittenPlan) -> [(&PlanLabel, &'static [&'static str]); 10] {
+/// Each clause about a setting that could not be saved, and its slot.
+pub(crate) fn clauses_of(why: &KdeSettingNotWrittenPlan) -> [(&PlanLabel, &'static PlanTextSlot); 10] {
     let KdeSettingNotWrittenPlan { disk_full, disk_read_only, not_allowed, no_folder, folder, file, gone_again, not_in_time, not_known, not_said, because: _ } = why;
     [
-        (disk_full, &[]),
-        (disk_read_only, &[]),
-        (not_allowed, &["{folder}"]),
-        (no_folder, &["{folder}"]),
-        (folder, &["{folder}", "{error}"]),
-        (file, &["{file}"]),
-        (gone_again, &[]),
-        (not_in_time, &["{seconds}"]),
-        (not_known, &[]),
-        (not_said, &[]),
+        (disk_full, &PlanTextSlot::WORDS_ONLY),
+        (disk_read_only, &PlanTextSlot::WORDS_ONLY),
+        (not_allowed, &PlanTextSlot::KDE_SETTINGS_FOLDER),
+        (no_folder, &PlanTextSlot::KDE_SETTINGS_FOLDER),
+        (folder, &PlanTextSlot::KDE_SETTINGS_FOLDER_AND_ERROR),
+        (file, &PlanTextSlot::KDE_SETTINGS_FILE),
+        (gone_again, &PlanTextSlot::WORDS_ONLY),
+        (not_in_time, &PlanTextSlot::KDE_SETTING_NOT_WRITTEN_IN_TIME),
+        (not_known, &PlanTextSlot::WORDS_ONLY),
+        (not_said, &PlanTextSlot::WORDS_ONLY),
     ]
+}
+
+#[cfg(test)]
+#[expect(dead_code, reason = "the tests of what a rule says use the rest of it")]
+#[path = "../../diogenes-plan/tests/platform_words/mod.rs"]
+mod platform_words;
+#[cfg(test)]
+#[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
+mod toy;
+
+#[cfg(test)]
+mod tests {
+    use diogenes_plan::{PlanLabelText, PlanMessageText};
+
+    use super::*;
+    use crate::{KdeIdiomRules, resolve_kde};
+
+    /// Neither C21 nor the check that nothing is without words sees a text that is left out here. It has no slot either, then.
+    #[test]
+    fn no_text_of_the_platform_is_left_out() {
+        let plan = resolve_kde(&toy::HERBARIUM_APP, &KdeIdiomRules::STANDARD, &[]).plan;
+        let Said { labels, messages } = Said::by(&plan);
+        let labels = labels.said().filter_map(|label| if let PlanLabelText::Platform { text } = &label.text { Some(format!("{text:?}")) } else { None });
+        let messages = messages.said().filter_map(|message| if let PlanMessageText::Platform { text } = &message.text { Some(format!("{text:?}")) } else { None });
+        let walked: Vec<_> = labels.chain(messages).collect();
+        let mut printed: Vec<_> = platform_words::platform_words(&plan).into_iter().map(|text| format!("\"{text}\"")).collect();
+        for text in &walked {
+            let there = printed.iter().position(|other| other == text);
+            printed.swap_remove(there.unwrap_or_else(|| panic!("{text} is looked at more often than it is in the plan")));
+        }
+        assert_eq!(printed, [""; 0], "these are in the plan, and nothing looks at them");
+    }
 }

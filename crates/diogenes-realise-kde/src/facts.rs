@@ -14,7 +14,7 @@ use diogenes_kde_toolkit::{
     KdeSqueezedLabelMethods, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, lay_out_as_fact_rows, new_centred_label, new_close_button, new_dialog_to_read, new_label, new_picture, new_scrolled, new_side_panel, new_squeezed_label,
     new_text_in_lines, new_widget, qt, when_dialog_closed,
 };
-use diogenes_plan::PlanLabel;
+use diogenes_plan::{PlanArgument, PlanLabel};
 use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines, KdeFactValuePlace, KdePartPlan, KdePartRealisation, KdeWindowFrame, KdeWindowPlan};
 use diogenes_store::{CellKind, CellValue, DocumentId, DocumentLocation, Intent, StoreView, fit_for_a_tooltip};
 use diogenes_ui_model::{AppDefinition, CollectionId, DetailDescribes, DetailPart, FactId, PartId, SceneDeclaration, SceneId};
@@ -263,8 +263,7 @@ impl KdeInfoPanel {
         let several = self.plan.several_selected.filter(|_| selected > 1);
         self.several.set_visible(ui, several.is_some())?;
         if let Some(several) = several {
-            let count = |name: &str| (name == "count").then(|| self.locale.count(selected));
-            self.several.set_label_text(ui, &fill(&self.wording.plain(several), count))?;
+            self.several.set_label_text(ui, &how_many_are_selected(several, self.wording, &self.locale.count(selected)))?;
         }
         let pictured = match document {
             None => None,
@@ -324,7 +323,7 @@ impl KdeFactsDialog {
             return Ok(None);
         };
         let name = view.location(document).map(|location| KdePageTitle::of(location).name).unwrap_or_default();
-        let title = fill(&shell.wording.plain(title), |argument| (argument == "document").then(|| name.clone()));
+        let title = about_which_document(title, shell.wording, &name);
 
         let dialog = new_dialog_to_read(ui, &over.widget, &title)?;
         let column = lay_out_as_column(ui, &dialog)?;
@@ -425,5 +424,29 @@ impl KdeShell {
                 }
             }
         }
+    }
+}
+
+fn how_many_are_selected(several: &PlanLabel, wording: KdeWording, count: &str) -> String {
+    fill(&wording.plain(several), |argument| (argument == PlanArgument::Count).then(|| count.to_owned()))
+}
+
+fn about_which_document(title: &PlanLabel, wording: KdeWording, name: &str) -> String {
+    fill(&wording.plain(title), |argument| (argument == PlanArgument::Document).then(|| name.to_owned()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wording::in_slots::{assert_filled, label_of};
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_headings_of_facts_take_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+
+        let wording = KdeWording { phrases: &[], messages: &[] };
+        assert_filled(&Slot::SEVERAL_SELECTED, &how_many_are_selected(&label_of(&Slot::SEVERAL_SELECTED), wording, "2"));
+        assert_filled(&Slot::TITLE_OF_A_DOCUMENTS_FACTS, &about_which_document(&label_of(&Slot::TITLE_OF_A_DOCUMENTS_FACTS), wording, "a.zip"));
     }
 }

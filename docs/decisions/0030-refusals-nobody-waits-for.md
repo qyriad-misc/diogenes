@@ -360,7 +360,7 @@ Both correct section 3, from its own argument ("Why not `attendance()`") and fro
 
 24. **Section 5 item 1** reads: "The sentence is the refusal's `words`. Three reasons about settings have theirs in the plan." Those are a locked setting, one that nothing can store, and one that is in force and was not saved; a mistake in the call is told by `ForTheCaller`, so the lists of reasons of amendment 21 go. Items 2 and 3 stand. The old text stands as history.
 
-### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+### 2026-12-27: by 0065 (built on 2027-01-02: roadmap M3.AL)
 
 25. Since 0065 `{archive}` in this record is `{worked_on}` in a heading and `{name}` in `line`. No word that a person sees changes. The old text stands as history.
 

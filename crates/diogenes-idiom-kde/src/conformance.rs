@@ -4,11 +4,11 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeColumnWidth, KdeTreeViewPlan, KdeCustomAction, KdeFactValueLines, KdeFilesNotShownCell, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeColumnWidth, KdeTreeViewPlan, KdeCustomAction, KdeFactValueLines, KdeFilesNotShownCell, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
-    KdeWindowFrame, KdeXmlGuiPlan, KdeSpelledNamePlan,
+    KdeWindowFrame, KdeXmlGuiPlan,
 };
-use diogenes_plan::{PlanLabel, PlanMessage, has_a_widest_text, job_line_faults, render_label, render_message, setting_default_faults};
+use diogenes_plan::{PlanArgument, PlanLabel, PlanMessage, argument_faults, has_a_widest_text, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, EmptyListCase, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
@@ -17,7 +17,7 @@ use diogenes_ui_model::{
 
 use crate::resolve::is_offered;
 use crate::rules::{KdeIdiomRules, standard_action_name};
-use crate::undeclared::{Said, sentences_of, titles_of_boxes_about_jobs};
+use crate::undeclared::{Said, sentences_of};
 
 /// Something every plan has to satisfy and this one does not.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +61,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.c13_every_window_of_documents_says_how_it_houses_them();
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.c16_a_refusal_is_told_and_asks_nothing();
+    check.c21_every_text_takes_the_arguments_of_its_slot();
     check.c17_every_setting_has_one_default();
     check.c18_columns_are_sorted_and_chosen_by_keys();
     check.c19_what_is_kept_of_columns_can_be_put_back();
@@ -80,7 +81,6 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.kde_a_panel_can_be_shown_and_hidden();
     check.kde_another_form_of_a_fact_is_not_cut_in_a_panel();
     check.kde_nothing_is_without_words();
-    check.kde_a_spelled_name_says_what_is_hidden();
     check.failures
 }
 
@@ -349,24 +349,29 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0065 section 3: a person never sees a name in braces, and no sentence lacks what it is about.
+    fn c21_every_text_takes_the_arguments_of_its_slot(&mut self) {
+        let Said { labels, messages } = Said::by(self.plan);
+        for fault in argument_faults(&labels, &messages) {
+            self.fail("C21", fault);
+        }
+    }
+
     /// 0030 item 4. The box is of KDE's error kind, with KDE's one button, and has no words of ours for either. That it does not
     /// look like a question all the same, and says what was not done and why, is for the text.
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
         let KdeRefusalsPlan { line, several, settings_not_saved, mistake, setting_not_written, because: _ } = &self.plan.refusals;
         let texts = [
-            ("its line for each thing", render_label(line, self.definition.phrases), &["{name}", "{message}"][..]),
-            ("what stands above several", render_message(several, self.definition.messages), &[]),
-            ("what stands above settings that were not saved", render_message(settings_not_saved, self.definition.messages), &[]),
-            ("what it says of a mistake", render_message(mistake, self.definition.messages), &[]),
+            ("its line for each thing", render_label(line, self.definition.phrases)),
+            ("what stands above several", render_message(several, self.definition.messages)),
+            ("what stands above settings that were not saved", render_message(settings_not_saved, self.definition.messages)),
+            ("what it says of a mistake", render_message(mistake, self.definition.messages)),
         ];
-        let why = crate::undeclared::clauses_of(setting_not_written).map(|(clause, arguments)| ("why it says that a setting was not saved", render_label(clause, self.definition.phrases), arguments));
+        let why = crate::undeclared::clauses_of(setting_not_written).map(|(clause, _)| ("why it says that a setting was not saved", render_label(clause, self.definition.phrases)));
         let texts: Vec<_> = texts.into_iter().chain(why).collect();
-        for (which, text, arguments) in &texts {
+        for (which, text) in &texts {
             if text.is_empty() || text.contains('?') {
                 self.fail("C16", format!("what is said of a refusal tells and does not ask, and {which} says “{text}”"));
-            }
-            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
-                self.fail("C16", format!("what is said of a refusal does not say all: {which}, “{text}”, has no {argument}"));
             }
         }
         // 0047 item 3: such a setting is in force, so that it was not done is false.
@@ -382,47 +387,17 @@ impl<'a> Check<'a> {
     /// 0033 sections 4 and 5; 0059 section 4.
     fn kde_every_end_of_a_job_is_told(&mut self) {
         let endings = &self.plan.job_endings;
-        let mut counted = sentences_of(endings).map(|(what, one, many)| (what, self.tells(one), self.tells(many))).to_vec();
-        counted.push(("are not named in the report", self.tells(&endings.report.not_named_one), self.tells(&endings.report.not_named_many)));
-        for (what, one, many) in counted {
-            if one.contains("{count}") || !many.contains("{count}") {
-                self.fail("KDE", format!("of things that {what} the plan says “{one}” of one and “{many}” of several, and only the second is to say how many"));
+        let mut counted = sentences_of(endings).map(|(what, one, _)| (what, self.tells(one))).to_vec();
+        counted.push(("are not named in the report", self.tells(&endings.report.not_named_one)));
+        for (what, one) in counted {
+            if PlanArgument::Count.is_in(&one) {
+                self.fail("KDE", format!("of things that {what} the plan says “{one}” of one, and only what it says of several is to have the number"));
             }
         }
         // Of these nobody knows how many there are, and of the second not even whether there is one (0070 section 3).
         let (some, perhaps) = (self.tells(&endings.in_place_some), self.tells(&endings.in_place_perhaps));
-        if some == perhaps || [&some, &perhaps].into_iter().any(|text| text.is_empty() || text.contains("{count}")) {
-            self.fail("KDE", format!("the plan says “{some}” of some things that were finished before the job stopped and “{perhaps}” if there may be some, and they are to be told apart and to give no number"));
-        }
-        for (what, text, argument) in [
-            ("where a thing is now that has another name", self.tells(&endings.report.now_called), "{name}"),
-            ("which archive a report is about", self.tells(&endings.report.text), "{worked_on}"),
-            ("which archive a box about a job is about", render_label(&endings.line, self.definition.phrases), "{worked_on}"),
-            ("what a box about a job is to say", render_label(&endings.line, self.definition.phrases), "{message}"),
-        ] {
-            if !text.contains(argument) {
-                self.fail("KDE", format!("the plan does not say {what}: “{text}” has no {argument}"));
-            }
-        }
-        for (about, title) in titles_of_boxes_about_jobs(self.plan) {
-            let [named, nameless] = [&title.named, &title.nameless].map(|label| render_label(label, self.definition.phrases));
-            if !named.contains("{worked_on}") {
-                self.fail("KDE", format!("the title of a box about {about} does not say of which archive: “{named}” has no {{worked_on}}"));
-            }
-            if nameless.contains("{worked_on}") {
-                self.fail("KDE", format!("the title of a box about {about}, of an archive that has no name to show, is “{nameless}”, which would have a hole in it"));
-            }
-            for text in [&named, &nameless] {
-                if text.contains("{activity}") {
-                    self.fail("KDE", format!("a box about a job that has ended is titled “{text}”, which is what the job was called while it ran"));
-                }
-            }
-        }
-        let not_done = &self.plan.not_done.title;
-        for text in [&not_done.named, &not_done.nameless].map(|label| render_label(label, self.definition.phrases)) {
-            if !text.contains("{act}") {
-                self.fail("KDE", format!("the title of a box about something that was not done does not say what: “{text}” has no {{act}}"));
-            }
+        if some == perhaps || [&some, &perhaps].into_iter().any(|text| text.is_empty()) {
+            self.fail("KDE", format!("the plan says “{some}” of some things that were finished before the job stopped and “{perhaps}” if there may be some, and they are to be told apart"));
         }
     }
 
@@ -499,23 +474,11 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// 0071 section 4. Without its number a character that cannot be seen is not told from another, and without the parts nothing is said at all.
-    fn kde_a_spelled_name_says_what_is_hidden(&mut self) {
-        let KdeSpelledNamePlan { spoken, one_space: _, several_spaces, one_character, several_characters, because: _ } = &self.plan.spelled_name;
-        let must_have: [(&PlanLabel, &[&str]); 4] = [(spoken, &["{parts}"]), (several_spaces, &["{count}"]), (one_character, &["{number}"]), (several_characters, &["{count}", "{number}"])];
-        for (label, arguments) in must_have {
-            let says = render_label(label, self.definition.phrases);
-            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
-                self.fail("KDE", format!("“{says}”, of what is hidden in a name, does not have {argument} in it, so nobody learns what it is"));
-            }
-        }
-    }
-
     /// A control without a name is one that a screen reader is silent about.
     fn kde_nothing_is_without_words(&mut self) {
         let Said { labels, messages } = Said::by(self.plan);
-        let wordless = labels.into_iter().filter(|label| render_label(label, self.definition.phrases).is_empty()).count()
-            + messages.into_iter().filter(|message| self.tells(message).is_empty()).count();
+        let wordless = labels.said().filter(|label| render_label(label, self.definition.phrases).is_empty()).count()
+            + messages.said().filter(|message| self.tells(message).is_empty()).count();
         if wordless > 0 {
             self.fail("KDE", format!("{wordless} labels or messages of the plan say nothing"));
         }
@@ -665,7 +628,7 @@ impl<'a> Check<'a> {
             KdeGuiItem::Custom { label, .. } => render_label(label, self.definition.phrases),
             other => format!("{other:?}"),
         });
-        for says in on_the_button.filter(|says| says != "{go_on}").collect::<Vec<_>>() {
+        for says in on_the_button.filter(|says| *says != PlanArgument::GoOn.to_string()).collect::<Vec<_>>() {
             self.fail("C12", format!("the button that goes ahead says “{says}” whatever the job does, and has to say `{{go_on}}`"));
         }
         for operation in self.offered_operations() {
@@ -684,63 +647,48 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A job that says
-    /// that folders are made says how many.
+    /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. That they are there is for C21.
     fn c12_a_doubt_is_put_in_numbers(&mut self) {
-        let KdeGoAheadPlan { message_box, about, text_of_one, so_far, lacks_bytes, lacks_files, cancel: _, because: _ } = &self.plan.job_questions.go_ahead;
+        let KdeGoAheadPlan { message_box, about: _, text_of_one, so_far, lacks_bytes, lacks_files, cancel: _, because: _ } = &self.plan.job_questions.go_ahead;
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let words = |words: &KdeGoAheadWords| (says(&words.title), render_message(&words.text, self.definition.messages));
         let text = match &message_box.text {
             KdeMessageBoxText::Message(message) => render_message(message, self.definition.messages),
             KdeMessageBoxText::Heading(heading) => says(heading),
         };
-        let (folders, room) = (&["{worked_on}", "{item_count}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
         let texts = [
-            ("many folders", (says(&message_box.title), text), &folders[..]),
-            ("many folders so far", words(so_far), folders),
-            ("too few bytes", words(lacks_bytes), room),
-            ("too few files", words(lacks_files), room),
+            ("many folders", (says(&message_box.title), text)),
+            ("many folders so far", words(so_far)),
+            ("too few bytes", words(lacks_bytes)),
+            ("too few files", words(lacks_files)),
         ];
-        for (of, (title, text), arguments) in texts {
+        for (of, (title, text)) in texts {
             // It is said once, above them, and stands in no sentence (0051 section 2).
-            if title.contains("{activity}") || text.contains("{activity}") {
+            if [&title, &text].into_iter().any(|text| PlanArgument::Activity.is_in(text)) {
                 self.fail("C12", format!("the question whether to go ahead with {of} puts `{{activity}}` into its own words, “{title}” and “{text}”"));
             }
-            if title.is_empty() {
-                self.fail("C12", format!("the question whether to go ahead with {of} has no title"));
+            for (which, says) in [("title", &title), ("text", &text)] {
+                if says.is_empty() {
+                    self.fail("C12", format!("the question whether to go ahead with {of} has no {which}"));
+                }
             }
-            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
-                self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
-            }
-        }
-        let says_who = render_label(about, self.definition.phrases);
-        for argument in ["{activity}", "{worked_on}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
-            self.fail("C12", format!("the question whether to go ahead does not say which job asks: “{says_who}” has no `{argument}`"));
         }
         self.c12_what_goes_on_is_called_by_its_operation();
         // A number that may be 1 has a text for that, in which it is a word.
         let of_one = [
-            ("many folders", Some(text_of_one), &["{worked_on}", "{folders}"][..], "{item_count}"),
-            ("many folders so far", so_far.text_of_one.as_ref(), &["{worked_on}", "{folders}"], "{item_count}"),
-            ("too few files", lacks_files.text_of_one.as_ref(), &["{destination}", "{free}"], "{needed}"),
+            ("many folders", Some(text_of_one), PlanArgument::ItemCount),
+            ("many folders so far", so_far.text_of_one.as_ref(), PlanArgument::ItemCount),
+            ("too few files", lacks_files.text_of_one.as_ref(), PlanArgument::Needed),
         ];
-        for (of, text, arguments, counted) in of_one {
+        for (of, text, counted) in of_one {
             let text = text.map(|text| self.tells(text)).unwrap_or_default();
-            if text.contains(counted) || text.contains("{activity}") || !arguments.iter().all(|argument| text.contains(argument)) {
-                self.fail("C12", format!("the question whether to go ahead with {of} says “{text}” where it is one, which has to say {arguments:?} and not {counted}"));
+            if text.is_empty() || [counted, PlanArgument::Activity].into_iter().any(|argument| argument.is_in(&text)) {
+                self.fail("C12", format!("the question whether to go ahead with {of} says “{text}” where it is one: it has to say so in words, without `{counted}`, and without `{{activity}}`"));
             }
         }
         for (position, answer) in [(KdeMessageBoxPosition::Primary, KdeMessageBoxAnswer::Proceed), (KdeMessageBoxPosition::Cancel, KdeMessageBoxAnswer::Dismiss)] {
             if !message_box.buttons.iter().any(|button| button.position == position && button.answer == answer) {
                 self.fail("C12", format!("a running job asks whether to go ahead, and no button in the position {position:?} answers {answer:?}"));
-            }
-        }
-
-        let KdeJobMakingFoldersWords { of_a_known_total, of_an_unknown_total, bar_measures: _ } = &self.plan.making_folders;
-        for (label, arguments) in [(of_a_known_total, &["{done}", "{total}"][..]), (of_an_unknown_total, &["{done}"])] {
-            let says = render_label(label, self.definition.phrases);
-            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
-                self.fail("C12", format!("a job that makes folders does not say `{argument}`"));
             }
         }
     }
@@ -981,15 +929,9 @@ impl<'a> Check<'a> {
     fn kde_a_folder_shown_in_part_says_how_much_of_it_is(&mut self) {
         for part in self.plan.windows.iter().flat_map(|window| window.parts.iter()) {
             let KdePartRealisation::FilterBar { partly_shown: Some(partly_shown), .. } = &part.realised_as else { continue };
-            for text in [&partly_shown.text, &partly_shown.text_of_one] {
-                let says = render_message(text, self.definition.messages);
-                for argument in ["{files}", "{total}"].into_iter().filter(|argument| !says.contains(argument)) {
-                    self.fail("KDE", format!("“{says}” of a folder that a search shows in part does not have {argument} in it, so nobody learns how much of it is hidden"));
-                }
-            }
             let Some(KdeFilesNotShownCell { column, text, .. }) = &partly_shown.in_a_cell else { continue };
             let says = render_message(text, self.definition.messages);
-            if !says.contains("{more_files}") && !(says.contains("{files}") && says.contains("{total}")) {
+            if !PlanArgument::MoreFiles.is_in(&says) && !(PlanArgument::Files.is_in(&says) && PlanArgument::Total.is_in(&says)) {
                 self.fail("KDE", format!("“{says}” in the cell of a folder that a search shows in part does not say how many files are not shown, so the folder looks like one that is shown whole"));
             }
             let is_there = |column| self.plan.windows.iter().flat_map(|window| window.parts.iter()).any(|part| matches!(&part.realised_as, KdePartRealisation::TreeView(list) if list.columns.iter().any(|planned| planned.column == column)));

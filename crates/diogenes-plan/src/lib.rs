@@ -76,6 +76,7 @@
 )]
 #![deny(missing_docs)]
 
+mod argument;
 mod because;
 mod columns;
 mod condition;
@@ -91,6 +92,7 @@ mod told;
 pub mod windows;
 mod wording;
 
+pub use argument::{PlanArgument, PlanArgumentProblem, PlanSaid, PlanTextSlot, argument_faults};
 pub use because::{Because, IdiomRuleId};
 pub use columns::{
     ColumnThere, KeptColumn, KeptColumnProblem, KeptColumns, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, columns_remembered_as,

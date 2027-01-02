@@ -9,7 +9,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::PlanLabel;
+use diogenes_plan::{PlanArgument, PlanLabel};
 use diogenes_ui_model::JobCircumstance;
 
 use super::BusObject;
@@ -96,7 +96,7 @@ fn compare(checks: &GnomeChecks, scenario: &'static str, folder: &Path, session:
     let heading = words(&checks.plan().job_questions.name_taken.dialog.heading);
     let begins = || -> Result<ComparisonOutcome, String> {
         ask_helper(session, &[&["go"], &held.split_whitespace().collect::<Vec<_>>()[..]].concat())?;
-        let asks = [LARGE, SMALL].map(|(name, _)| heading.replace("{name}", name));
+        let asks = [LARGE, SMALL].map(|(name, _)| heading.replace(&PlanArgument::Name.to_string(), name));
         let is_asked = || windows(session, "begun").is_ok_and(|shown| asks.iter().any(|asks| is_shown(&shown, asks)));
         let differences = if wait_until(is_asked) { Vec::new() } else { vec!["the one in front of it went on, and it does not begin".to_owned()] };
         Ok(ComparisonOutcome::of(differences, || "when the one in front of it is done it begins, and asks about a name that is taken now".to_owned()))

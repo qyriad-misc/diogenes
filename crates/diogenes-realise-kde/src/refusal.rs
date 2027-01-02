@@ -9,6 +9,7 @@ use std::rc::{Rc, Weak};
 
 use diogenes_kde_toolkit::{KdeDialogMethods, KdeNoticeKind, KdeNoticeTitle, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_notice_dialog, qt};
 use diogenes_plan::kde::KdePlan;
+use diogenes_plan::PlanArgument;
 use diogenes_store::{OperationRefusalReason, SettingRefusalReason, StoreRefusalReport, StoreRefusedThing, StoreTurn, legible_text};
 
 use crate::page::KdePageTitle;
@@ -141,7 +142,7 @@ fn line_of(plan: &'static KdePlan, wording: KdeWording, thing: &StoreRefusedThin
         | OperationRefusalReason::Setting { because: SettingRefusalReason::Undeclared, .. } => wording.message(&plan.refusals.mistake),
         OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost | OperationRefusalReason::Setting { .. } => legible_text(&refusal.message).into_owned(),
     };
-    wording.about_a_thing(&plan.refusals.line, ("name", &name_of(thing)), message)
+    wording.about_a_thing(&plan.refusals.line, (PlanArgument::Name, &name_of(thing)), message)
 }
 
 #[cfg(test)]

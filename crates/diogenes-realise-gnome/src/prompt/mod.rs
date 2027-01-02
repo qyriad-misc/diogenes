@@ -24,7 +24,7 @@ use crate::collection::GnomeCellFormat;
 use crate::gather::GnomeGathering;
 use crate::job::GnomeJobWords;
 use crate::shell::GnomeShell;
-use crate::wording::{fill, name_of};
+use crate::wording::{fill_by_name, name_of};
 
 /// The questions that are being asked.
 #[derive(Debug, Default)]
@@ -190,7 +190,7 @@ fn put(shell: &GnomeShell, prompt: PromptId, plan: &'static GnomeAlertDialogPlan
     let names = heading.split('{').skip(1).chain(body.iter().flat_map(|body| body.split('{').skip(1))).filter_map(|rest| rest.split_once('}'));
     let values: Vec<_> = names.filter_map(|(name, _)| Some((name, format.text(arguments.get(name)?.as_cell())))).collect();
     let values: Vec<_> = values.iter().map(|(name, value)| (*name, value.as_str())).collect();
-    let alert = GnomeAlert::new(plan, shell.wording, &values, body.as_ref().map(|body| fill(body, &values)).as_deref());
+    let alert = GnomeAlert::new(plan, shell.wording, &fill_by_name(&heading, &values), body.as_ref().map(|body| fill_by_name(body, &values)).as_deref());
 
     let window = shell.window_for(view.prompt_document(prompt));
     let store = shell.store.clone();

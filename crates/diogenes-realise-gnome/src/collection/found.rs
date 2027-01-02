@@ -1,6 +1,7 @@
 //! What a search found, side by side wherever it is (`GnomeFoundRowsPlan`; 0061 section 6): the line under a name that says where
 //! that is, and the headings over what is near and what is elsewhere.
 
+use diogenes_plan::PlanArgument;
 use diogenes_store::{CellValue, CollectionSnapshot, EntryId, legible_text};
 use diogenes_ui_model::ColumnId;
 use gtk::glib;
@@ -64,7 +65,11 @@ impl GnomeFoundHeadings {
             Some(CellValue::Text(name)) => legible_text(name),
             _ => "".into(),
         };
-        Some(Self { near: fill(&words.near, &[("folder", &folder)]), elsewhere: fill(&words.elsewhere, &[("document", document)]) })
+        Some(Self::filled(words, &folder, document))
+    }
+
+    fn filled(words: &GnomeFoundHeadingWords, folder: &str, document: &str) -> Self {
+        Self { near: fill(&words.near, &[(PlanArgument::Folder, folder)]), elsewhere: fill(&words.elsewhere, &[(PlanArgument::Document, document)]) }
     }
 
     /// Makes them, each when GTK shows it. Its text is always that of the part whose rows are under it: a part that comes to begin elsewhere
@@ -139,5 +144,17 @@ mod tests {
         }
         assert!(wider > 0);
         assert_eq!(with_the_border((2, 1, 0), (None, None), 6), (2, 1, 0), "a list in one piece has no border");
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_headings_take_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+        use crate::wording::in_slots::assert_filled;
+
+        let words = GnomeFoundHeadingWords { near: Slot::GNOME_FINDS_IN_THIS_FOLDER.text_with_all(), elsewhere: Slot::GNOME_FINDS_ELSEWHERE.text_with_all() };
+        let GnomeFoundHeadings { near, elsewhere } = GnomeFoundHeadings::filled(&words, "docs", "a.zip");
+        assert_filled(&Slot::GNOME_FINDS_IN_THIS_FOLDER, &near);
+        assert_filled(&Slot::GNOME_FINDS_ELSEWHERE, &elsewhere);
     }
 }

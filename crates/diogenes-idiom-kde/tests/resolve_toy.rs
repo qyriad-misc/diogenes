@@ -1057,11 +1057,11 @@ fn whether_to_go_ahead_is_asked_with_numbers_and_never_by_return() {
         assert!(failures(&|plan| drop(plan.job_questions.go_ahead.message_box.buttons.to_mut().remove(button))).contains(&"C12"), "without button {button}");
     }
     let unsaid = |text: &str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.to_owned().into() }, shows_final_full_stop: true };
-    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.message_box.text = KdeMessageBoxText::Message(unsaid("{worked_on} {item_count}"))), ["C12"]);
-    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.so_far.text = unsaid("{item_count} {folders}")), ["C12"]);
-    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_bytes.text = unsaid("{worked_on} {destination} {needed}")), ["C12"]);
-    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_files.text = unsaid("{worked_on} {needed} {free}")), ["C12"]);
-    assert_eq!(failures(&|plan| plan.making_folders.of_a_known_total = diogenes_plan::PlanLabel::platform("Making folders: {done}")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.message_box.text = KdeMessageBoxText::Message(unsaid("{worked_on} {item_count}"))), ["C21"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.so_far.text = unsaid("{item_count} {folders}")), ["C21"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_bytes.text = unsaid("{worked_on} {destination} {needed}")), ["C21"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_files.text = unsaid("{worked_on} {needed} {free}")), ["C21"]);
+    assert_eq!(failures(&|plan| plan.making_folders.of_a_known_total = diogenes_plan::PlanLabel::platform("Making folders: {done}")), ["C21"]);
 }
 
 /// C15 (0027 item 3.4). A strip at the bottom of a window is no place without the window.
@@ -1100,11 +1100,11 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     assert_eq!(failures(&|told| told.settings_not_saved = says("Try to save them again?")), ["C16"]);
     // They are in force.
     assert_eq!(failures(&|told| told.settings_not_saved = told.several.clone()), ["C16"]);
-    assert_eq!(failures(&|told| told.line = PlanLabel::platform("{message}")), ["C16"]);
-    assert_eq!(failures(&|told| told.line = PlanLabel::platform("“{name}”")), ["C16"]);
+    assert_eq!(failures(&|told| told.line = PlanLabel::platform("{message}")), ["C21"]);
+    assert_eq!(failures(&|told| told.line = PlanLabel::platform("“{name}”")), ["C21"]);
     // Which folder, and why, or nobody can do anything about it.
-    assert_eq!(failures(&|told| told.setting_not_written.not_allowed = PlanLabel::platform("you are not allowed to")), ["C16"]);
-    assert_eq!(failures(&|told| told.setting_not_written.folder = PlanLabel::platform("nothing can be written in “{folder}”")), ["C16"]);
+    assert_eq!(failures(&|told| told.setting_not_written.not_allowed = PlanLabel::platform("you are not allowed to")), ["C21"]);
+    assert_eq!(failures(&|told| told.setting_not_written.folder = PlanLabel::platform("nothing can be written in “{folder}”")), ["C21"]);
     assert_eq!(failures(&|told| told.setting_not_written.not_said = PlanLabel::platform("")), ["C16", "KDE"]);
 }
 
@@ -1359,9 +1359,9 @@ fn a_folder_that_is_only_on_the_way_says_how_much_of_it_is_shown() {
         }
     };
     fn text(text: &'static str) -> diogenes_plan::PlanMessage { diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: false } }
-    assert_fails("KDE", "does not have {total}", spoilt(|says| says.text = text("{files} files")));
-    assert_fails("KDE", "does not have {files}", spoilt(|says| says.text = text("of {total} files")));
-    assert_fails("KDE", "“{files} file” of a folder that a search shows in part does not have {total}", spoilt(|says| says.text_of_one = text("{files} file")));
+    assert_fails("C21", "it has no `{total}`", spoilt(|says| says.text = text("{files} files")));
+    assert_fails("C21", "it has no `{files}`", spoilt(|says| says.text = text("of {total} files")));
+    assert_fails("C21", "says “{files} file”: it has no `{total}`", spoilt(|says| says.text_of_one = text("{files} file")));
     let not_said = "does not say how many files are not shown, so the folder looks like one that is shown whole";
     assert_fails("KDE", not_said, spoilt(|says| says.in_a_cell.as_mut().unwrap().text = text("{total} files")));
     assert_fails("KDE", not_said, spoilt(|says| says.in_a_cell.as_mut().unwrap().text = text("{files} files")));
@@ -1518,16 +1518,16 @@ fn an_end_that_does_not_say_how_many_or_of_what_does_not_conform() {
         |endings| endings.report.not_named_many = tells("More are not named."),
     ];
     for spoil in without_a_number {
-        assert_eq!(failures(&spoil), ["KDE"]);
+        assert_eq!(failures(&spoil), ["C21"]);
     }
     assert_eq!(failures(&|endings| endings.left_out_one = tells("{count} was left out.")), ["KDE"], "“1 was left out”");
-    assert_eq!(failures(&|endings| endings.in_place_some = endings.in_place_many.clone()), ["KDE"], "nobody knows how many");
+    assert_eq!(failures(&|endings| endings.in_place_some = endings.in_place_many.clone()), ["C21"], "nobody knows how many");
     assert_eq!(failures(&|endings| endings.in_place_perhaps = endings.in_place_some.clone()), ["KDE"], "nobody knows whether there are any");
-    assert_eq!(failures(&|endings| endings.report.now_called = tells("It has another name.")), ["KDE"]);
+    assert_eq!(failures(&|endings| endings.report.now_called = tells("It has another name.")), ["C21"]);
     // It may be all that anybody sees, over no window.
-    assert_eq!(failures(&|endings| endings.report.text = tells("Not everything is as you asked.")), ["KDE"]);
-    assert_eq!(failures(&|endings| endings.line = PlanLabel::platform("{message}")), ["KDE"]);
-    assert_eq!(failures(&|endings| endings.line = PlanLabel::platform("{worked_on}")), ["KDE"]);
+    assert_eq!(failures(&|endings| endings.report.text = tells("Not everything is as you asked.")), ["C21"]);
+    assert_eq!(failures(&|endings| endings.line = PlanLabel::platform("{message}")), ["C21"]);
+    assert_eq!(failures(&|endings| endings.line = PlanLabel::platform("{worked_on}")), ["C21"]);
     assert_eq!(failures(&|endings| endings.message.details = PlanLabel::platform("")), ["KDE"]);
 }
 
@@ -1547,14 +1547,18 @@ fn a_box_about_a_job_says_in_its_title_what_came_of_it() {
             let failed = failures(&|plan| spoil(title(plan)));
             assert!(matches!(&failed[..], [only] if only.contains(says)), "{says}: {failed:?}");
         };
-        one(&|title| title.named = PlanLabel::platform("After {act}"), "does not say of which archive");
-        one(&|title| title.nameless = PlanLabel::platform("{act} from {worked_on}"), "would have a hole in it");
-        one(&|title| title.named = PlanLabel::platform("{activity} {act} {worked_on}"), "what the job was called while it ran");
-        one(&|title| title.nameless = PlanLabel::platform("{activity} {act}"), "what the job was called while it ran");
+        let act = if title(&mut plan()).named.text == plan().not_done.title.named.text { "{act} " } else { "" };
+        let words = |text: &str| PlanLabel { text: diogenes_plan::PlanLabelText::Platform { text: format!("{act}{text}").into() }, ..PlanLabel::platform("") };
+        one(&|title| title.named = words("Something"), "it has no `{worked_on}`");
+        // It would have a hole in it.
+        one(&|title| title.nameless = words("from {worked_on}"), "nobody fills `{worked_on}` there");
+        // That is what the job was called while it ran.
+        one(&|title| title.named = words("{activity} {worked_on}"), "nobody fills `{activity}` there");
+        one(&|title| title.nameless = words("{activity}"), "nobody fills `{activity}` there");
     }
     for spoil in [|title: &mut KdeTitleOfWorkedOn| title.named = PlanLabel::platform("No {worked_on}"), |title: &mut KdeTitleOfWorkedOn| title.nameless = PlanLabel::platform("No")] {
         let failed = failures(&|plan| spoil(&mut plan.not_done.title));
-        assert!(matches!(&failed[..], [only] if only.contains("has no {act}")), "{failed:?}");
+        assert!(matches!(&failed[..], [only] if only.contains("it has no `{act}`")), "{failed:?}");
     }
     // Nor may it say nothing at all.
     for spoil in [|plan: &mut KdePlan| plan.job_endings.left_behind_title.nameless = PlanLabel::platform(""), |plan: &mut KdePlan| plan.jobs.to_mut()[0].act = PlanLabel::platform("")] {
@@ -1596,7 +1600,7 @@ fn one_thing_is_no_number_where_a_job_asks_whether_to_go_ahead() {
     let KdeMessageBoxText::Message(of_several) = plan().job_questions.go_ahead.message_box.text else { panic!("it has a text") };
     assert_eq!(failures(&|asks| asks.text_of_one = of_several.clone()), ["C12"]);
     assert_eq!(failures(&|asks| asks.so_far.text_of_one = None), ["C12"]);
-    assert_eq!(failures(&|asks| asks.lacks_files.text_of_one = Some(tells("“{worked_on}” makes one file, and there is room for {free}."))), ["C12"], "where?");
+    assert_eq!(failures(&|asks| asks.lacks_files.text_of_one = Some(tells("“{worked_on}” makes one file, and there is room for {free}."))), ["C21"], "where?");
 }
 
 /// 0051 section 6. The herbarium holds no archive and extracts nothing, so whatever says so here is a rule that took one app's
@@ -1651,8 +1655,8 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
         let KdeGuiItem::Custom { label, .. } = &mut plan.job_questions.go_ahead.message_box.buttons.to_mut()[0].gui_item else { panic!("it has words of its own") };
         *label = PlanLabel::platform("Extract Anyway");
     });
-    fails("C12", "does not say which job asks", &|plan: &mut KdePlan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{worked_on}”"));
-    fails("C12", "does not say which job asks", &|plan: &mut KdePlan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
+    fails("C21", "what says which job asks", &|plan: &mut KdePlan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{worked_on}”"));
+    fails("C21", "what says which job asks", &|plan: &mut KdePlan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
     fails("C12", "into its own words", &|plan: &mut KdePlan| plan.job_questions.go_ahead.lacks_bytes.title = PlanLabel::platform("{activity} Without Enough Space?"));
     fails("C12", "into its own words", &|plan: &mut KdePlan| plan.job_questions.go_ahead.lacks_files.text = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));
     fails("C12", "nothing says what the button for that is called", &|plan: &mut KdePlan| plan.jobs.to_mut()[1].go_on = None);
@@ -1952,9 +1956,26 @@ fn what_is_hidden_in_a_name_is_said_by_kind_and_number() {
     assert_eq!(words, ["Spelled out: {parts}", "1 space", "{count} spaces", "character {number}", "{count} times character {number}"]);
     assert!(matches!(because, Because::Rule { rule: IdiomRuleId("kde.collection.spells-out-what-is-hidden"), .. }), "{because:?}");
 
-    assert_fails("KDE", "does not have {parts}", |plan| plan.spelled_name.spoken = PlanLabel::platform("Something is hidden in it"));
-    assert_fails("KDE", "does not have {count}", |plan| plan.spelled_name.several_spaces = PlanLabel::platform("spaces"));
-    assert_fails("KDE", "does not have {number}", |plan| plan.spelled_name.one_character = PlanLabel::platform("a character"));
-    assert_fails("KDE", "does not have {number}", |plan| plan.spelled_name.several_characters = PlanLabel::platform("{count} characters"));
+    assert_fails("C21", "it has no `{parts}`", |plan| plan.spelled_name.spoken = PlanLabel::platform("Something is hidden in it"));
+    assert_fails("C21", "it has no `{count}`", |plan| plan.spelled_name.several_spaces = PlanLabel::platform("spaces"));
+    assert_fails("C21", "it has no `{number}`", |plan| plan.spelled_name.one_character = PlanLabel::platform("a character"));
+    assert_fails("C21", "it has no `{number}`", |plan| plan.spelled_name.several_characters = PlanLabel::platform("{count} characters"));
     assert_fails("KDE", "say nothing", |plan| plan.spelled_name.one_space = PlanLabel::platform(""));
+}
+
+/// 0065 section 3, each way once: a name that there is not, one that nobody fills there beside the right one, and none where one has to be.
+#[test]
+fn a_text_with_other_arguments_than_its_slot_does_not_conform() {
+    assert_eq!(
+        failures_with(|plan| plan.job_endings.left_behind_title.named = PlanLabel::platform("Unfinished Files from {archive}")),
+        ["C21: the title of a box about a job that has ended says “Unfinished Files from {archive}”: `{archive}` is no argument: a person would see the braces; it has no `{worked_on}`, which is the name of what an operation works on, or was to; it may have `{worked_on}`"],
+    );
+    assert_eq!(
+        failures_with(|plan| plan.refusals.line = PlanLabel::platform("“{name}” ({folder}): {message}")),
+        ["C21: the line about one thing that was refused says ““{name}” ({folder}): {message}”: nobody fills `{folder}` there; it may have `{name}`, `{message}`"],
+    );
+    assert_eq!(
+        failures_with(|plan| plan.job_endings.line = PlanLabel::platform("{message}")),
+        ["C21: the text of a box about a job says “{message}”: it has no `{worked_on}`, which is the name of what an operation works on, or was to"],
+    );
 }

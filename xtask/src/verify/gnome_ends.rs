@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime};
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::gnome::{GnomeAlertAnswer, GnomeJobAnswer, GnomeJobPresentationPlan, GnomePartRealisation};
-use diogenes_plan::{PlanLabel, PlanMessage, PlanMessageText, render_message};
+use diogenes_plan::{PlanArgument, PlanLabel, PlanMessage, PlanMessageText, render_message};
 
 use super::accessibility::AccessibleNode;
 use super::gnome::GnomeChecks;
@@ -201,7 +201,7 @@ impl Ends<'_> {
     fn skip(&self) -> Result<(), String> {
         let plan = &self.checks.plan().job_questions.name_taken;
         let skip = plan.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Skip)).ok_or("the plan has no button that skips")?;
-        let heading = words(&plan.dialog.heading).replace("{name}", WHOLE);
+        let heading = words(&plan.dialog.heading).replace(&PlanArgument::Name.to_string(), WHOLE);
         if !wait_until(|| windows(self.session, "asks").is_ok_and(|shown| is_shown(&shown, &heading))) {
             return Err(format!("nothing asks “{heading}” (asks.png)"));
         }
@@ -214,7 +214,7 @@ impl Ends<'_> {
         extract(self.checks, self.session)?;
         self.skip()?;
         let ended = &self.presentation().ended;
-        let says = format!("{} {}", in_full(&ended.left_out_many).replace("{count}", "2"), in_full(&ended.kept_as_chosen_one));
+        let says = format!("{} {}", in_full(&ended.left_out_many).replace(&PlanArgument::Count.to_string(), "2"), in_full(&ended.kept_as_chosen_one));
         let mut differences = self.missing_from_the_toast(&says, &self.details(), "two-classes-toast")?;
         differences.extend(self.wait_for_the_toast_to_go(&says)?);
         differences.extend(self.differences_of_the_row(&show_jobs(self.checks, self.session, "two-classes-row")?, &says, "two-classes-row"));
@@ -260,7 +260,7 @@ impl Ends<'_> {
         }
         fs::remove_dir_all(self.folder).map_err(|error| error.to_string())?;
         self.session.press("button", &open)?;
-        let says = render_message(&toast.folder_not_shown, ARCHIVER.messages).replace("{folder}", GONE);
+        let says = render_message(&toast.folder_not_shown, ARCHIVER.messages).replace(&PlanArgument::Folder.to_string(), GONE);
         let is_told = wait_until(|| windows(self.session, "not-shown").is_ok_and(|shown| is_shown(&shown, &says)));
         let is_logged = self.session.printed_by_the_app()?.iter().any(|line| line.contains(NOT_SHOWN.holds) && line.contains(GONE));
         let differences = [(is_told, format!("nothing says “{says}” (not-shown.png)")), (is_logged, "the log does not say why (session.log)".to_owned())];
@@ -309,7 +309,7 @@ impl Ends<'_> {
 }
 
 fn left_out(checks: &GnomeChecks) -> String {
-    render_message(&checks.plan().job_presentation.ended.left_out_many, ARCHIVER.messages).replace("{count}", &TORN.len().to_string())
+    render_message(&checks.plan().job_presentation.ended.left_out_many, ARCHIVER.messages).replace(&PlanArgument::Count.to_string(), &TORN.len().to_string())
 }
 
 /// With its full stop, as where another sentence follows.
@@ -322,7 +322,7 @@ fn in_full(message: &PlanMessage) -> String {
 /// Each class' sentence, and below that each thing, whatever its name is like.
 fn differences_of_the_report(checks: &GnomeChecks, shown: &[AccessibleNode], capture: &str) -> Vec<String> {
     let plan = &checks.plan().job_presentation.report;
-    let (title, archive) = (words(&plan.title), words(&plan.subtitle).replace("{worked_on}", ARCHIVE));
+    let (title, archive) = (words(&plan.title), words(&plan.subtitle).replace(&PlanArgument::WorkedOn.to_string(), ARCHIVE));
     let dialog = shown.iter().flat_map(AccessibleNode::walk).filter(|node| node.role == "dialog" || node.role == "frame").filter(|node| node.name == title).last();
     let Some(dialog) = dialog else { return vec![format!("no report “{title}” is open ({capture}.png)")] };
     let mut differences = Vec::new();
@@ -394,7 +394,7 @@ fn ask_about_a_taken_name(checks: &GnomeChecks, session: &AppSession, folder: &P
     fs::write(folder.join(WHOLE), WAS_THERE).map_err(|error| error.to_string())?;
     extract(checks, session)?;
     let plan = &checks.plan().job_questions.name_taken;
-    let heading = words(&plan.dialog.heading).replace("{name}", WHOLE);
+    let heading = words(&plan.dialog.heading).replace(&PlanArgument::Name.to_string(), WHOLE);
     if !wait_until(|| windows(session, "asks").is_ok_and(|shown| is_shown(&shown, &heading))) {
         return Err(format!("nothing asks “{heading}” (asks.png)"));
     }

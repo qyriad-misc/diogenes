@@ -1,6 +1,6 @@
 //! What is told of a job that is done, in words: `GnomeJobEndingWords` and `GnomeJobReportPlan` (0033 section 4).
 
-use diogenes_plan::PlanMessage;
+use diogenes_plan::{PlanArgument, PlanMessage};
 use diogenes_store::job::{JobAccount, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobInPlace};
 use diogenes_store::legible_text;
 
@@ -80,10 +80,15 @@ impl GnomeJobWords {
         lines
     }
 
+    /// What stands under the title of a report.
+    pub(super) fn about_what_a_report_is(&self, worked_on: &str) -> String {
+        fill(&self.wording.plain(&self.plan.job_presentation.report.subtitle), &[(PlanArgument::WorkedOn, worked_on)])
+    }
+
     fn thing(&self, JobAccountItem { item, fate }: &JobAccountItem) -> GnomeReportLine {
         let became = match fate {
             JobAccountFate::NotThere(why) => failure_in_words(why),
-            JobAccountFate::NowAt(place) => fill(&self.wording.message(&self.plan.job_presentation.report.now_called), &[("name", &legible_text(&place.to_string_lossy()))]),
+            JobAccountFate::NowAt(place) => fill(&self.wording.message(&self.plan.job_presentation.report.now_called), &[(PlanArgument::Name, &legible_text(&place.to_string_lossy()))]),
         };
         GnomeReportLine::Thing { name: legible_text(&item.0).into_owned(), became }
     }
@@ -99,13 +104,13 @@ struct GnomeCounted {
 
 impl GnomeCounted {
     fn said(self, words: &GnomeJobWords) -> String {
-        fill(&words.wording.message(self.planned()), &[("count", &count(self.count))])
+        fill(&words.wording.message(self.planned()), &[(PlanArgument::Count, &count(self.count))])
     }
 
     /// With its full stop, whatever the plan says of it by itself.
     fn said_among_others(self, words: &GnomeJobWords) -> String {
         let among_others = PlanMessage { shows_final_full_stop: true, ..self.planned().clone() };
-        fill(&words.wording.message(&among_others), &[("count", &count(self.count))])
+        fill(&words.wording.message(&among_others), &[(PlanArgument::Count, &count(self.count))])
     }
 
     fn planned(self) -> &'static PlanMessage {
@@ -118,6 +123,7 @@ mod tests {
     use diogenes_store::job::{JobAccountCause, JobAccountPart, JobFailure, JobItemLabel, JobWireOsString};
 
     use super::*;
+    use crate::wording::in_slots::{assert_filled, label_of, message_of};
     use crate::toy_plans;
     use crate::wording::GnomeWording;
 
@@ -182,5 +188,28 @@ mod tests {
         // Their names had to go.
         assert_eq!(WORDS.in_the_report(counts, None), JobAccountClass::ALL.map(heading));
         assert_eq!(WORDS.in_the_report(NONE, None), []);
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_words_of_an_ending_take_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+
+        let mut plan = WORDS.plan.clone();
+        let report = &mut plan.job_presentation.report;
+        (report.subtitle, report.now_called) = (label_of(&Slot::HEADING_OF_A_REPORT), message_of(&Slot::OTHER_NAME_IN_A_REPORT));
+        (report.not_named_one, report.not_named_many) = (message_of(&Slot::ONE_ITEM_OF_AN_ENDING), message_of(&Slot::SEVERAL_ITEMS_OF_AN_ENDING));
+        let words = GnomeJobWords { plan: Box::leak(Box::new(plan)), ..WORDS };
+
+        assert_filled(&Slot::HEADING_OF_A_REPORT, &words.about_what_a_report_is("a.zip"));
+        let now_at = JobAccountFate::NowAt(JobWireOsString::Unix(b"b.txt".to_vec()));
+        let GnomeReportLine::Thing { became, .. } = words.thing(&JobAccountItem { item: JobItemLabel("a.txt".to_owned()), fate: now_at }) else { panic!("it is a thing") };
+        assert_filled(&Slot::OTHER_NAME_IN_A_REPORT, &became);
+        let report = &words.plan.job_presentation.report;
+        for (slot, count) in [(Slot::ONE_ITEM_OF_AN_ENDING, 1), (Slot::SEVERAL_ITEMS_OF_AN_ENDING, 23)] {
+            let counted = GnomeCounted { count, one: &report.not_named_one, many: &report.not_named_many };
+            assert_filled(&slot, &counted.said(&words));
+            assert_filled(&slot, &counted.said_among_others(&words));
+        }
     }
 }

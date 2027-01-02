@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 
 use diogenes_kde_toolkit::{KdeApplication, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_job, qt};
 use diogenes_plan::kde::{KdeJobPlan, KdeJobSurface, KdeJobUnit, KdePlan};
-use diogenes_plan::{PlanJobLineWords, PlanLabel};
+use diogenes_plan::{PlanArgument, PlanJobLineWords, PlanLabel};
 use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
 use diogenes_store::{CellValue, Intent, StoreJobEnding, StoreJobState, StoreView};
 use diogenes_ui_model::{JobCircumstance, JobCircumstances};
@@ -252,14 +252,9 @@ impl KdeShell {
     fn job_line(&self, ui: KdeUiThread, job: &StoreJobState, now: JobCircumstances) -> Option<String> {
         let (label, amount) = words_told(self.plan, job, now)?;
         let words = self.wording.plain(label);
-        let Some(JobAmount { done, total }) = amount else { return Some(words) };
+        let Some(amount) = amount else { return Some(words) };
         let format = KdeCellFormat::new(ui);
-        let count = |number| Some(format.text(CellValue::Count(number)));
-        Some(fill(&words, |name| match (name, total) {
-            ("done", _) => count(done),
-            ("total", JobTotal::Known(total)) => count(total),
-            _ => None,
-        }))
+        Some(with_the_amount(&words, amount, |number| format.text(CellValue::Count(number))))
     }
 
     /// Has KDE show it, and tells KDE what it is. In this order: what a signal says is heard by who
@@ -317,6 +312,14 @@ impl KdeJobView {
             row.take_down(ui, shell);
         }
     }
+}
+
+fn with_the_amount(words: &str, JobAmount { done, total }: JobAmount, count: impl Fn(u64) -> String) -> String {
+    fill(words, |argument| match (argument, total) {
+        (PlanArgument::Done, _) => Some(count(done)),
+        (PlanArgument::Total, JobTotal::Known(total)) => Some(count(total)),
+        _ => None,
+    })
 }
 
 /// The words for what the plan tells, with the amount that belongs in them if there is one.
@@ -413,5 +416,16 @@ mod tests {
         }
         // Nothing, what cleans up, an answer that is waited for, three queues, and folders of both kinds.
         assert_eq!((told.len(), is_new), (8, 7 * (3 + 3)), "{told:#?}");
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_line_of_a_job_takes_is_filled() {
+        use crate::wording::in_slots::assert_filled;
+        use diogenes_plan::PlanTextSlot as Slot;
+
+        for (slot, total) in [(Slot::FOLDERS_OF_A_KNOWN_TOTAL, JobTotal::Known(38)), (Slot::FOLDERS_OF_AN_UNKNOWN_TOTAL, JobTotal::AtLeast(38)), (Slot::FOLDERS_OF_AN_UNKNOWN_TOTAL, JobTotal::Unknown)] {
+            assert_filled(&slot, &with_the_amount(&slot.text_with_all(), JobAmount { done: 12, total }, |number| number.to_string()));
+        }
     }
 }

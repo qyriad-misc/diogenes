@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan, GnomeGatheringStep, GnomePlan};
+use diogenes_plan::PlanArgument;
 use diogenes_store::{OperationRefusalReason, SettingRefusalReason, StoreRefusalReport, StoreRefusedThing, StoreTurn, legible_text};
 use diogenes_ui_model::{ActionEffect, ActionId, AppDefinition, OperationId};
 use gtk::prelude::FileExt;
@@ -189,7 +190,7 @@ impl GnomeUnreachable {
             Self::Opened { by, files } => files.iter().map(|file| GnomeNotDone { operation: *by, name: name_of_a_file(file), message: wording.message(&words.not_in_a_folder) }).collect(),
             Self::Destination { of, archive, folder } => {
                 let folder = name_of_a_file(folder).unwrap_or_else(|| legible_text(&folder.uri()).into_owned());
-                vec![GnomeNotDone { operation: *of, name: archive.clone(), message: fill(&wording.message(&words.no_such_destination), &[("folder", &folder)]) }]
+                vec![GnomeNotDone { operation: *of, name: archive.clone(), message: fill(&wording.message(&words.no_such_destination), &[(PlanArgument::Folder, &folder)]) }]
             }
         };
         GnomeRefusalWords::of_what_was_not_done(plan, wording, &not_done, None)
@@ -260,18 +261,18 @@ impl GnomeRefusalWords {
         let called = job.map(|job| (wording.plain(&job.activity), wording.plain(&job.act)));
         let heading = heading.unwrap_or_else(|| match (&called, not_done) {
             (None, _) => wording.plain(&words.other),
-            (Some((activity, act)), [GnomeNotDone { name: Some(archive), .. }]) => fill(&wording.plain(&words.one), &[("activity", activity), ("act", act), ("worked_on", archive)]),
-            (Some((activity, act)), _) => fill(&wording.plain(&words.same_operation), &[("activity", activity), ("act", act)]),
+            (Some((activity, act)), [GnomeNotDone { name: Some(archive), .. }]) => fill(&wording.plain(&words.one), &[(PlanArgument::Activity, activity), (PlanArgument::Act, act), (PlanArgument::WorkedOn, archive)]),
+            (Some((activity, act)), _) => fill(&wording.plain(&words.same_operation), &[(PlanArgument::Activity, activity), (PlanArgument::Act, act)]),
         });
         let line = |thing: &GnomeNotDone| match &thing.name {
-            Some(name) => fill(&wording.plain(&words.line), &[("name", name), ("message", &thing.message)]),
+            Some(name) => fill(&wording.plain(&words.line), &[(PlanArgument::Name, name), (PlanArgument::Message, &thing.message)]),
             None => thing.message.clone(),
         };
         let body = match not_done {
             [only] => only.message.clone(),
             several => {
                 let shown = several.len().min(words.lines as usize);
-                let more = (several.len() > shown).then(|| fill(&wording.message(&words.more), &[("count", &count((several.len() - shown) as u64))]));
+                let more = (several.len() > shown).then(|| fill(&wording.message(&words.more), &[(PlanArgument::Count, &count((several.len() - shown) as u64))]));
                 several[..shown].iter().map(line).chain(more).collect::<Vec<_>>().join(BETWEEN_LINES)
             }
         };
@@ -368,7 +369,7 @@ mod tests {
 
         // Of a folder it is the archive that nothing came out of, and the folder is in the sentence.
         let destination = GnomeUnreachable::Destination { of: Some(operation), archive: Some("a.zip".to_owned()), folder: gio::File::for_uri("http://example.org/some/where") };
-        let says = fill(&WORDING.message(&PLAN.refusals.no_such_destination), &[("folder", "where")]);
+        let says = fill(&WORDING.message(&PLAN.refusals.no_such_destination), &[(PlanArgument::Folder, "where")]);
         assert_eq!(destination.words(&PLAN, WORDING), GnomeRefusalWords { heading: format!("Failed to {act} “a.zip”"), body: says });
     }
 
@@ -377,5 +378,26 @@ mod tests {
         for reason in [OperationRefusalReason::Undeclared, OperationRefusalReason::BadArgument { param: ParamId("destination") }, OperationRefusalReason::BadSubject] {
             assert_eq!(told(vec![thing(file("a.zip"), job().0, reason)]).body, WORDING.message(&PLAN.refusals.mistake));
         }
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_words_of_a_refusal_take_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+        use crate::wording::in_slots::{assert_filled, label_of, message_of};
+
+        let mut plan = PLAN.clone();
+        let words = &mut plan.refusals;
+        (words.one, words.same_operation) = (label_of(&Slot::GNOME_HEADING_OF_A_REFUSAL), label_of(&Slot::GNOME_HEADING_OF_SEVERAL_REFUSALS));
+        (words.line, words.more, words.no_such_destination) = (label_of(&Slot::LINE_OF_A_REFUSAL), message_of(&Slot::REFUSALS_NOT_NAMED), message_of(&Slot::GNOME_NO_SUCH_DESTINATION));
+        let plan: &'static GnomePlan = Box::leak(Box::new(plan));
+        let refused = |count| StoreRefusalReport { beside: None, refused: (0..count).map(|_| thing(file("a.zip"), job().0, OperationRefusalReason::NotNow)).collect() };
+        assert_filled(&Slot::GNOME_HEADING_OF_A_REFUSAL, &GnomeRefusalWords::of(plan, WORDING, &refused(1)).heading);
+        let GnomeRefusalWords { heading, body } = GnomeRefusalWords::of(plan, WORDING, &refused(9));
+        assert_filled(&Slot::GNOME_HEADING_OF_SEVERAL_REFUSALS, &heading);
+        assert_filled(&Slot::LINE_OF_A_REFUSAL, body.split(BETWEEN_LINES).next().unwrap());
+        assert_filled(&Slot::REFUSALS_NOT_NAMED, body.split(BETWEEN_LINES).last().unwrap());
+        let destination = GnomeUnreachable::Destination { of: Some(job().0), archive: None, folder: gio::File::for_path("/nowhere") };
+        assert_filled(&Slot::GNOME_NO_SUCH_DESTINATION, &destination.words(plan, WORDING).body);
     }
 }

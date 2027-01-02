@@ -180,7 +180,7 @@ The brief for's "that button has the keyboard" is true only of an alert without 
 
 Nothing above this heading was changed.
 
-### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+### 2026-12-27: by 0065 (built on 2027-01-02: roadmap M3.AL)
 
 1. `{archive}` in this record is `{worked_on}` since 0065. The old text stands as history.
 

@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use diogenes_kde_toolkit::{KdeCellValue, KdeItemModelSource, KdeRowId, KdeRowPlace, qt};
 use diogenes_plan::kde::{KdeColumnPlan, KdePartlyShownPlan};
-use diogenes_plan::{PlanMessage, render_label, render_message};
+use diogenes_plan::{PlanArgument, PlanMessage, render_label, render_message};
 use diogenes_store::{CellKind, CellValue, CollectionSnapshot, EntryId, ShownPart, SnapshotRow, SpelledText, Splice, fit_for_a_tooltip, spelled_text};
 use diogenes_ui_model::{CollectionDeclaration, ColumnAlignment, ColumnId, MessageDeclaration, PhraseDeclaration};
 
@@ -283,14 +283,8 @@ impl KdeCollectionRows {
         self.state.borrow().describing(entry).shown_part_of(entry)
     }
 
-    fn fill_with(&self, ShownPart { files, of }: ShownPart, text: &str) -> String {
-        fill(text, |name| match name {
-            "files" => Some(self.format.count(files)),
-            "total" => Some(self.format.count(of)),
-            // There is no such part of which all is shown.
-            "more_files" => Some(self.format.count_added(of - files)),
-            _ => None,
-        })
+    fn fill_with(&self, part: ShownPart, text: &str) -> String {
+        how_much_is_shown(part, text, |files| self.format.count(files), |files| self.format.count_added(files))
     }
 
     fn text(&self, entry: EntryId, column: ColumnId) -> String {
@@ -396,6 +390,33 @@ impl KdeItemModelSource for KdeCollectionRows {
         match (role, self.column(column)) {
             (qt::QT_ITEMDATAROLE_DISPLAYROLE, Some(column)) => KdeCellValue::Text(column.title.clone()),
             _ => KdeCellValue::Unset,
+        }
+    }
+}
+
+/// A number that is added has its sign: `count_added`.
+fn how_much_is_shown(ShownPart { files, of }: ShownPart, text: &str, count: impl Fn(u32) -> String, count_added: impl Fn(u32) -> String) -> String {
+    fill(text, |argument| match argument {
+        PlanArgument::Files => Some(count(files)),
+        PlanArgument::Total => Some(count(of)),
+        // There is no such part of which all is shown.
+        PlanArgument::MoreFiles => Some(count_added(of - files)),
+        _ => None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_is_said_of_a_folder_shown_in_part_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+
+        for slot in [Slot::FOLDER_SHOWN_IN_PART, Slot::KDE_FILES_NOT_SHOWN] {
+            let says = how_much_is_shown(ShownPart { files: 1, of: 13 }, &slot.text_with_all(), |files| files.to_string(), |files| format!("+{files}"));
+            crate::wording::in_slots::assert_filled(&slot, &says);
         }
     }
 }

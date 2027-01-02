@@ -10,7 +10,7 @@ use gtk::{gdk, gio, glib, pango};
 
 use super::GnomeJobWords;
 use super::ending::GnomeReportLine;
-use crate::wording::{fill, name_of};
+use crate::wording::name_of;
 
 /// Shows the report of a job, over the window from which it was asked for.
 ///
@@ -54,7 +54,7 @@ impl GnomeJobReports {
 
         let plan = &self.words.plan.job_presentation.report;
         let title = self.words.wording.plain(&plan.title);
-        let subtitle = archive.map(|archive| fill(&self.words.wording.plain(&plan.subtitle), &[("worked_on", &archive)])).unwrap_or_default();
+        let subtitle = archive.map(|archive| self.words.about_what_a_report_is(&archive)).unwrap_or_default();
         let (dialog, _) = dialog_of(&title, &subtitle, lines, plan.width, plan.height);
 
         let open = Rc::downgrade(&self.open);

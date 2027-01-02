@@ -5,9 +5,9 @@ use std::fmt;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomeMenuPlan, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
-    GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl, GnomeShortcutsSection, GnomeWindowTitle, GnomeSpelledNamePlan,
+    GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl, GnomeShortcutsSection,
 };
-use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
+use diogenes_plan::{PlanArgument, PlanLabel, PlanMessage, argument_faults, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, EmptyListCase, OperationDeclaration, OperationJobDoubts, OperationRuns, OperationScripting, ParamBinding,
@@ -58,6 +58,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.c14_what_waits_for_a_document_is_where_there_is_one();
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.c16_a_refusal_is_told_and_asks_nothing();
+    check.c21_every_text_takes_the_arguments_of_its_slot();
     check.c17_every_setting_has_one_default();
     check.c18_columns_are_sorted_and_chosen_by_keys();
     check.c19_what_is_kept_of_columns_can_be_put_back();
@@ -69,8 +70,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.gnome_every_setting_on_a_page_has_a_row();
     check.gnome_what_a_window_remembers_has_a_name_of_its_own();
     check.gnome_nothing_is_without_words();
-    check.gnome_a_spelled_name_says_what_is_hidden();
-    check.gnome_what_a_search_found_says_where_it_is();
+    check.gnome_what_a_search_found_can_be_shown_where_it_is();
     check.failures
 }
 
@@ -462,6 +462,14 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0065 section 3: a person never sees a name in braces, and no sentence lacks what it is about.
+    fn c21_every_text_takes_the_arguments_of_its_slot(&mut self) {
+        let (labels, messages) = everything_said(self.plan);
+        for fault in argument_faults(&labels, &messages) {
+            self.fail("C21", fault);
+        }
+    }
+
     /// 0030 item 4. Its type has one button, whose answer nobody hears. That it does not look like a question, that it says what was
     /// not done and why, and that one cause has one name, is for the words.
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
@@ -469,31 +477,28 @@ impl<'a> Check<'a> {
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
         let texts = [
-            ("its heading for one thing", says(one), &["{act}", "{worked_on}"][..]),
-            ("its heading for one operation", says(same_operation), &["{act}"]),
-            ("its heading for settings that were not saved", says(settings_not_saved), &[]),
-            ("its heading for anything else", says(other), &[]),
-            ("its line for each thing", says(line), &["{name}", "{message}"]),
-            ("its line for the rest", tells(more), &["{count}"]),
-            ("what it says of a mistake", tells(mistake), &[]),
-            ("what it says of a file that is in no folder here", tells(not_in_a_folder), &[]),
-            ("what it says of a chosen folder that is none here", tells(no_such_destination), &["{folder}"]),
-            ("why it says that a setting was not saved", tells(setting_not_written), &[]),
-            ("why it says that no setting can be changed, if the app is incomplete", tells(&no_storage.app_is_incomplete), &[]),
-            ("why it says that no setting can be changed, if what stores them did not begin", tells(&no_storage.not_begun), &[]),
-            ("why it says that no setting can be changed, if their folder is closed", tells(&no_storage.folder_is_closed), &["{folder}"]),
-            ("its button", says(close), &[]),
+            ("its heading for one thing", says(one)),
+            ("its heading for one operation", says(same_operation)),
+            ("its heading for settings that were not saved", says(settings_not_saved)),
+            ("its heading for anything else", says(other)),
+            ("its line for each thing", says(line)),
+            ("its line for the rest", tells(more)),
+            ("what it says of a mistake", tells(mistake)),
+            ("what it says of a file that is in no folder here", tells(not_in_a_folder)),
+            ("what it says of a chosen folder that is none here", tells(no_such_destination)),
+            ("why it says that a setting was not saved", tells(setting_not_written)),
+            ("why it says that no setting can be changed, if the app is incomplete", tells(&no_storage.app_is_incomplete)),
+            ("why it says that no setting can be changed, if what stores them did not begin", tells(&no_storage.not_begun)),
+            ("why it says that no setting can be changed, if their folder is closed", tells(&no_storage.folder_is_closed)),
+            ("its button", says(close)),
         ];
         let failed = says(&self.plan.job_presentation.ended.failed);
-        for (which, text, arguments) in &texts {
+        for (which, text) in &texts {
             if text.is_empty() || text.contains('?') {
                 self.fail("C16", format!("what is said of a refusal tells and does not ask, and {which} says “{text}”"));
             }
-            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
-                self.fail("C16", format!("what is said of a refusal does not say all: {which}, “{text}”, has no {argument}"));
-            }
         }
-        let [(_, heading, _), .., (_, button, _)] = &texts;
+        let [(_, heading), .., (_, button)] = &texts;
         if button == "Cancel" {
             self.fail("C16", format!("the one button under a refusal says “{button}”, as if there were something left to call off"));
         }
@@ -666,7 +671,7 @@ impl<'a> Check<'a> {
     fn c12_what_goes_on_is_called_by_its_operation(&mut self) {
         let responses = &self.plan.job_questions.go_ahead.dialog.responses;
         let on_the_button = responses.iter().filter(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::GoAhead)).map(|response| render_label(&response.label, self.definition.phrases));
-        for says in on_the_button.filter(|says| says != "{go_on}").collect::<Vec<_>>() {
+        for says in on_the_button.filter(|says| *says != PlanArgument::GoOn.to_string()).collect::<Vec<_>>() {
             self.fail("C12", format!("the button that goes ahead says “{says}” whatever the job does, and has to say `{{go_on}}`"));
         }
         for operation in self.offered_operations() {
@@ -686,58 +691,43 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A row that says
-    /// that folders are made says how many.
+    /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. That they are there is for C21.
     fn c12_a_doubt_is_put_in_numbers(&mut self) {
-        let GnomeGoAheadPlan { dialog, about, body_of_one, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
+        let GnomeGoAheadPlan { dialog, about: _, body_of_one, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
         let words = |words: &GnomeGoAheadWords| (render_label(&words.heading, self.definition.phrases), render_message(&words.body, self.definition.messages));
         let of_all = (render_label(&dialog.heading, self.definition.phrases), dialog.body.as_ref().map(|body| render_message(body, self.definition.messages)).unwrap_or_default());
-        let (folders, room) = (&["{worked_on}", "{item_count}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
         let texts = [
-            ("many folders", of_all, &folders[..]),
-            ("many folders so far", words(so_far), folders),
-            ("too few bytes", words(lacks_bytes), room),
-            ("too few files", words(lacks_files), room),
+            ("many folders", of_all),
+            ("many folders so far", words(so_far)),
+            ("too few bytes", words(lacks_bytes)),
+            ("too few files", words(lacks_files)),
         ];
-        for (of, (heading, text), arguments) in texts {
+        for (of, (heading, text)) in texts {
             // It is said once, above them, and stands in no sentence (0051 section 2).
-            if heading.contains("{activity}") || text.contains("{activity}") {
+            if [&heading, &text].into_iter().any(|text| PlanArgument::Activity.is_in(text)) {
                 self.fail("C12", format!("the question whether to go ahead with {of} puts `{{activity}}` into its own words, “{heading}” and “{text}”"));
             }
-            if heading.is_empty() {
-                self.fail("C12", format!("the question whether to go ahead with {of} has no heading"));
+            for (which, says) in [("heading", &heading), ("text", &text)] {
+                if says.is_empty() {
+                    self.fail("C12", format!("the question whether to go ahead with {of} has no {which}"));
+                }
             }
-            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
-                self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
-            }
-        }
-        let says_who = render_label(about, self.definition.phrases);
-        for argument in ["{activity}", "{worked_on}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
-            self.fail("C12", format!("the question whether to go ahead does not say which job asks: “{says_who}” has no `{argument}`"));
         }
         self.c12_what_goes_on_is_called_by_its_operation();
         // A number that may be 1 has a text for that, in which it is a word.
         let of_one = [
-            ("many folders", Some(body_of_one), &["{worked_on}", "{folders}"][..], "{item_count}"),
-            ("many folders so far", so_far.body_of_one.as_ref(), &["{worked_on}", "{folders}"], "{item_count}"),
-            ("too few files", lacks_files.body_of_one.as_ref(), &["{destination}", "{free}"], "{needed}"),
+            ("many folders", Some(body_of_one), PlanArgument::ItemCount),
+            ("many folders so far", so_far.body_of_one.as_ref(), PlanArgument::ItemCount),
+            ("too few files", lacks_files.body_of_one.as_ref(), PlanArgument::Needed),
         ];
-        for (of, body, arguments, counted) in of_one {
+        for (of, body, counted) in of_one {
             let text = body.map(|body| render_message(body, self.definition.messages)).unwrap_or_default();
-            if text.contains(counted) || text.contains("{activity}") || !arguments.iter().all(|argument| text.contains(argument)) {
-                self.fail("C12", format!("the question whether to go ahead with {of} says “{text}” where it is one, which has to say {arguments:?} and not {counted}"));
+            if text.is_empty() || [counted, PlanArgument::Activity].into_iter().any(|argument| argument.is_in(&text)) {
+                self.fail("C12", format!("the question whether to go ahead with {of} says “{text}” where it is one: it has to say so in words, without `{counted}`, and without `{{activity}}`"));
             }
         }
         if *left == GnomeJobQuestionLeft::SetsAside {
             self.fail("C12", "Escape leaves the question whether to go ahead, and nothing of the job goes on meanwhile".to_owned());
-        }
-
-        let GnomeJobRowPlan { making_folders, making_folders_of_an_unknown_total, .. } = &self.plan.job_presentation.row;
-        for (label, arguments) in [(making_folders, &["{done}", "{total}"][..]), (making_folders_of_an_unknown_total, &["{done}"])] {
-            let says = render_label(label, self.definition.phrases);
-            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
-                self.fail("C12", format!("the row of a job that makes folders does not say `{argument}`"));
-            }
         }
     }
 
@@ -756,15 +746,8 @@ impl<'a> Check<'a> {
         if of_a_folder.dialog.responses.iter().any(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace)) {
             self.fail("C12", "a running job offers to replace a folder, and never does".to_owned());
         }
-        for dialog in [&asks.dialog, &of_a_folder.dialog] {
-            let says = dialog.body.as_ref().map(|body| render_message(body, self.definition.messages)).unwrap_or_default();
-            if !says.contains("{destination}") {
-                self.fail("C12", format!("a running job asks about a name that is taken, and “{says}” does not say in which folder"));
-            }
-        }
-        let about = self.says(&asks.about);
-        for argument in ["{activity}", "{worked_on}"].into_iter().filter(|argument| !about.contains(*argument)) {
-            self.fail("C12", format!("a running job asks about a name that is taken, and “{about}” does not have {argument}, so nobody knows whose question it is"));
+        for dialog in [&asks.dialog, &of_a_folder.dialog].into_iter().filter(|dialog| dialog.body.is_none()) {
+            self.fail("C12", format!("a running job asks “{}” and does not say in which folder", self.says(&dialog.heading)));
         }
         let is_there = [&asks.dialog, &of_a_folder.dialog].into_iter().all(|dialog| dialog.responses.iter().any(|other| other.answer == GnomeAlertAnswer::AnswerJob(asks.focus)));
         if !is_there || matches!(asks.focus, GnomeJobAnswer::StopJob | GnomeJobAnswer::Replace) {
@@ -776,46 +759,29 @@ impl<'a> Check<'a> {
     fn gnome_every_end_of_a_job_is_told(&mut self) {
         let presentation = &self.plan.job_presentation;
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
-        let mut counted = sentences_of(&presentation.ended).map(|(what, one, many)| (what, tells(one), tells(many))).to_vec();
-        counted.push(("are not named in the report", tells(&presentation.report.not_named_one), tells(&presentation.report.not_named_many)));
-        for (what, one, many) in counted {
-            if one.contains("{count}") || !many.contains("{count}") {
-                self.fail("GNOME", format!("of things that {what} the plan says “{one}” of one and “{many}” of several, and only the second is to say how many"));
+        let mut counted = sentences_of(&presentation.ended).map(|(what, one, _)| (what, tells(one))).to_vec();
+        counted.push(("are not named in the report", tells(&presentation.report.not_named_one)));
+        for (what, one) in counted {
+            if PlanArgument::Count.is_in(&one) {
+                self.fail("GNOME", format!("of things that {what} the plan says “{one}” of one, and only what it says of several is to have the number"));
             }
         }
         // Of these nobody knows how many there are, and of the second not even whether there is one (0070 section 3).
         let (some, perhaps) = (tells(&presentation.ended.in_place_some), tells(&presentation.ended.in_place_perhaps));
-        if some == perhaps || [&some, &perhaps].into_iter().any(|text| text.is_empty() || text.contains("{count}")) {
-            self.fail("GNOME", format!("the plan says “{some}” of some things that were finished before the job stopped and “{perhaps}” if there may be some, and they are to be told apart and to give no number"));
-        }
-        for (what, text, argument) in [
-            ("where a thing is now that has another name", tells(&presentation.report.now_called), "{name}"),
-            ("which archive a report is about", self.says(&presentation.report.subtitle), "{worked_on}"),
-            ("of which archive a toast tells", self.says(&presentation.toast.completed), "{worked_on}"),
-        ] {
-            if !text.contains(argument) {
-                self.fail("GNOME", format!("the plan does not say {what}: “{text}” has no {argument}"));
-            }
-        }
-        for window in self.plan.windows.iter() {
-            if let GnomeWindowTitle::OverTheDocument { subtitle, .. } = &window.header_bar.title
-                && !self.says(subtitle).contains("{document}")
-            {
-                self.fail("GNOME", format!("the dialog of the scene `{}` does not say which document it is about: “{}” has no {{document}}", window.scene.0, self.says(subtitle)));
-            }
+        if some == perhaps || [&some, &perhaps].into_iter().any(|text| text.is_empty()) {
+            self.fail("GNOME", format!("the plan says “{some}” of some things that were finished before the job stopped and “{perhaps}” if there may be some, and they are to be told apart"));
         }
         // 0057: the shell cuts the title of a notification at its end, and of a plain success there is nothing below it.
         let while_it_runs = self.says(&presentation.one);
-        let begins = |text: &str| text.split_once("{worked_on}").map(|(before, _)| before.to_owned());
+        // A title without it is for C21.
+        let begins = |text: &str| text.split_once(&PlanArgument::WorkedOn.to_string()).map(|(before, _)| before.to_owned());
         let GnomeJobEndingWords { completed, cancelled, failed, .. } = &presentation.ended;
         for (ended, title) in [("is done", completed), ("was cancelled", cancelled), ("failed", failed)] {
             let title = self.says(title);
-            match begins(&title) {
-                None => self.fail("GNOME", format!("the title of a job that {ended} does not say which one: “{title}” has no {{worked_on}}")),
-                Some(before) if Some(&before) == begins(&while_it_runs).as_ref() => {
-                    self.fail("GNOME", format!("the title of a job that {ended} begins like that of one that runs, “{before}…”: a long name would hide the difference"));
-                }
-                Some(_) => {}
+            if let Some(before) = begins(&title)
+                && Some(&before) == begins(&while_it_runs).as_ref()
+            {
+                self.fail("GNOME", format!("the title of a job that {ended} begins like that of one that runs, “{before}…”: a long name would hide the difference"));
             }
         }
     }
@@ -881,39 +847,23 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// 0071 section 4. Without its number a character that cannot be seen is not told from another, and without the parts nothing is said at all.
-    fn gnome_a_spelled_name_says_what_is_hidden(&mut self) {
-        let GnomeSpelledNamePlan { spoken, one_space: _, several_spaces, one_character, several_characters, because: _ } = &self.plan.spelled_name;
-        let must_have: [(&PlanLabel, &[&str]); 4] = [(spoken, &["{parts}"]), (several_spaces, &["{count}"]), (one_character, &["{number}"]), (several_characters, &["{count}", "{number}"])];
-        for (label, arguments) in must_have {
-            let says = render_label(label, self.definition.phrases);
-            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
-                self.fail("GNOME", format!("“{says}”, of what is hidden in a name, does not have {argument} in it, so nobody learns what it is"));
-            }
-        }
-    }
-
     /// A control without a name is one that a screen reader is silent about.
     fn gnome_nothing_is_without_words(&mut self) {
         let (labels, messages) = everything_said(self.plan);
-        let wordless = labels.into_iter().filter(|label| self.says(label).is_empty()).count()
-            + messages.into_iter().filter(|message| render_message(message, self.definition.messages).is_empty()).count();
+        let wordless = labels.said().filter(|label| self.says(label).is_empty()).count()
+            + messages.said().filter(|message| render_message(message, self.definition.messages).is_empty()).count();
         if wordless > 0 {
             self.fail("GNOME", format!("{wordless} labels or messages of the plan say nothing"));
         }
     }
 
-    /// 0061 section 6. A heading that does not name the folder says nothing, and a find that cannot be shown where it is leaves its
+    /// 0061 section 6. A find that cannot be shown where it is leaves its
     /// reader to go there by hand.
-    fn gnome_what_a_search_found_says_where_it_is(&mut self) {
+    fn gnome_what_a_search_found_can_be_shown_where_it_is(&mut self) {
         for window in self.plan.windows.iter() {
             let parts = || window.parts.iter().map(|part| &part.realised_as);
-            let Some(found) = parts().find_map(|part| if let GnomePartRealisation::SearchBar { found, .. } = part { Some(found) } else { None }) else { continue };
-            for (heading, names) in [(&found.headings.near, "{folder}"), (&found.headings.elsewhere, "{document}")] {
-                let says = render_message(heading, self.definition.messages);
-                if !says.contains(names) {
-                    self.fail("GNOME", format!("the heading “{says}” over what a search found does not have {names} in it, so it does not say where that is"));
-                }
+            if !parts().any(|part| matches!(part, GnomePartRealisation::SearchBar { .. })) {
+                continue;
             }
             let shown = GnomeCommand::Catalog(GnomeCatalogAction::OpenItemLocation);
             let goes_into_folders = parts().any(|part| matches!(part, GnomePartRealisation::PathBar { .. }));

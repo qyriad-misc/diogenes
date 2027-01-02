@@ -5,7 +5,7 @@ use std::fmt;
 use std::sync::OnceLock;
 
 use diogenes_plan::kde::{KdePlan, KdeTitleOfWorkedOn};
-use diogenes_plan::{PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
+use diogenes_plan::{PlanArgument, PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
 use diogenes_store::job::JobFailure;
 use diogenes_store::legible_text;
 use diogenes_ui_model::{AppDefinition, MessageDeclaration, OperationId, PhraseDeclaration};
@@ -34,14 +34,13 @@ impl KdeWording {
 
     /// `line` with this message in it and, under its argument's name, what the message is about; the message alone if that has no name that may be shown.
     /// The line of a job has it as `worked_on`, and that of a refusal as `name`, for it may be a setting (0065 section 4).
-    pub(crate) fn about_a_thing(self, line: &PlanLabel, (argument, called): (&str, &str), message: String) -> String {
+    pub(crate) fn about_a_thing(self, line: &PlanLabel, (argument, called): (PlanArgument, &str), message: String) -> String {
         if called.is_empty() {
             return message;
         }
-        fill(&self.plain(line), |name| match name {
-            "message" => Some(message.clone()),
-            name if name == argument => Some(called.to_owned()),
-            _ => None,
+        fill(&self.plain(line), |of| match of {
+            PlanArgument::Message => Some(message.clone()),
+            other => (other == argument).then(|| called.to_owned()),
         })
     }
 
@@ -58,9 +57,9 @@ impl KdeWording {
 
     fn filled_title(self, KdeTitleOfWorkedOn { named, nameless }: &KdeTitleOfWorkedOn, worked_on: &str, act: Option<&str>) -> String {
         let title = if worked_on.is_empty() { nameless } else { named };
-        fill(&self.plain(title), |name| match name {
-            "worked_on" => Some(worked_on.to_owned()),
-            "act" => act.map(str::to_owned),
+        fill(&self.plain(title), |argument| match argument {
+            PlanArgument::WorkedOn => Some(worked_on.to_owned()),
+            PlanArgument::Act => act.map(str::to_owned),
             _ => None,
         })
     }
@@ -70,11 +69,17 @@ impl KdeWording {
     }
 }
 
-/// `text` with the value of each `{name}` in its place (0003 D5.5).
+/// `text`, which is a plan's, with the value of each argument in its place (0003 D5.5). One that nobody has a value for stays as it is,
+/// and is noticed: conformance check C21 refuses a plan that has one (0065 section 3).
+pub(crate) fn fill(text: &str, value_of: impl Fn(PlanArgument) -> Option<String>) -> String {
+    fill_by_name(text, |name| value_of(PlanArgument::named(name)?))
+}
+
+/// The same of a text that may be the app's own, in a question that it declares: what an argument is called is then up to the app.
 ///
 /// In one pass, because a value may have an argument's name in it: an archive may be called
-/// `{item}.zip`. A name that nobody has a value for stays as it is, and is noticed.
-pub(crate) fn fill(text: &str, value_of: impl Fn(&str) -> Option<String>) -> String {
+/// `{item}.zip`.
+pub(crate) fn fill_by_name(text: &str, value_of: impl Fn(&str) -> Option<String>) -> String {
     let mut filled = String::with_capacity(text.len());
     let mut rest = text;
     while let Some((before, from_name)) = rest.split_once('{') {
@@ -128,19 +133,42 @@ pub(crate) fn report_not_written(what: impl fmt::Display) {
     report(format_args!("the plan wants {what}, which the KDE realiser cannot do yet; the app goes on without it"));
 }
 
+/// For the tests of what fills a text (0065 section 4): texts with everything that their slots take.
+#[cfg(test)]
+pub(crate) mod in_slots {
+    use diogenes_plan::{PlanLabelText, PlanMessageText, PlanTextSlot};
+
+    use super::*;
+
+    pub(crate) fn label_of(slot: &PlanTextSlot) -> PlanLabel {
+        PlanLabel { text: PlanLabelText::Platform { text: slot.text_with_all().into() }, ..PlanLabel::platform("") }
+    }
+
+    pub(crate) fn message_of(slot: &PlanTextSlot) -> PlanMessage {
+        PlanMessage { text: PlanMessageText::Platform { text: slot.text_with_all().into() }, shows_final_full_stop: false }
+    }
+
+    /// The values that the test has put in are in no braces.
+    pub(crate) fn assert_filled(slot: &PlanTextSlot, text: &str) {
+        assert!(slot.takes().next().is_some() && !text.is_empty() && !text.contains(['{', '}']), "{}: “{text}”", slot.what);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn a_value_is_put_in_once_whatever_is_in_it() {
-        let value_of = |name: &str| match name {
-            "item" => Some("{worked_on}{.txt".to_owned()),
-            "worked_on" => Some("shore.zip".to_owned()),
+        let value_of = |argument| match argument {
+            PlanArgument::Item => Some("{worked_on}{.txt".to_owned()),
+            PlanArgument::WorkedOn => Some("shore.zip".to_owned()),
             _ => None,
         };
         assert_eq!(fill("“{item}” in “{worked_on}”", value_of), "“{worked_on}{.txt” in “shore.zip”");
         assert_eq!(fill("{sand} of {worked_on}, {", value_of), "{sand} of shore.zip, {");
+        // No argument of a plan's: an app calls its own as it likes.
+        assert_eq!(fill_by_name("{sand} of {worked_on}", |name| (name == "sand").then(|| "{sand}".to_owned())), "{sand} of {worked_on}");
     }
 
     /// One inside another has no name to show, and a title must not end in "from ".
@@ -158,5 +186,25 @@ mod tests {
     fn a_failure_quotes_a_name_without_obeying_it() {
         let failure = JobFailure { what: "“a\nb” is damaged.".to_owned(), to: None, remedy: Some("Get it again.".to_owned()), way_past: None };
         assert_eq!(failure_in_words(&failure), "“a⏎b” is damaged.\nGet it again.");
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_a_title_and_a_line_take_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+        use in_slots::{assert_filled, label_of};
+
+        let mut plan = crate::toy_plans::written::KDE_PLAN.clone();
+        let wording = KdeWording { phrases: &[], messages: &[] };
+        let titles = [(Slot::KDE_TITLE_OF_WHAT_WAS_NOT_DONE, "a.zip"), (Slot::KDE_NAMELESS_TITLE_OF_WHAT_WAS_NOT_DONE, "")];
+        plan.not_done.title = KdeTitleOfWorkedOn { named: label_of(&titles[0].0), nameless: label_of(&titles[1].0) };
+        for (slot, worked_on) in titles {
+            assert_filled(&slot, &wording.title_of_what_was_not_done(&plan, plan.jobs[0].operation, worked_on).unwrap());
+        }
+        let slot = Slot::KDE_TITLE_OF_WHAT_A_JOB_DID;
+        assert_filled(&slot, &wording.title_about_worked_on(&KdeTitleOfWorkedOn { named: label_of(&slot), nameless: PlanLabel::platform("") }, "a.zip"));
+        for (slot, argument) in [(Slot::KDE_LINE_OF_A_JOB, PlanArgument::WorkedOn), (Slot::LINE_OF_A_REFUSAL, PlanArgument::Name)] {
+            assert_filled(&slot, &wording.about_a_thing(&label_of(&slot), (argument, "a.zip"), "It broke.".to_owned()));
+        }
     }
 }

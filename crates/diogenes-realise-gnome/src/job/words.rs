@@ -1,7 +1,7 @@
 //! What a job is called, and how it is said that one has ended.
 
 use diogenes_plan::gnome::{GnomeJobPlan, GnomeJobSurface, GnomePlan};
-use diogenes_plan::{PlanJobLineWords, PlanLabel};
+use diogenes_plan::{PlanArgument, PlanJobLineWords, PlanLabel};
 use diogenes_store::job::{JobAmount, JobEndStanding, JobQueueReason, JobState, JobTotal};
 use diogenes_store::{CellValue, StoreJobEnding, StoreJobState, legible_text};
 use diogenes_ui_model::{JobCircumstance, JobCircumstances};
@@ -61,7 +61,7 @@ impl GnomeJobWords {
     pub(super) fn together(&self, jobs: &[ShownJob<'_>]) -> String {
         match jobs {
             [(_, only)] => self.called(only),
-            _ => fill(&self.wording.plain(&self.plan.job_presentation.several), &[("count", &count(jobs.len() as u64))]),
+            _ => fill(&self.wording.plain(&self.plan.job_presentation.several), &[(PlanArgument::Count, &count(jobs.len() as u64))]),
         }
     }
 
@@ -122,8 +122,8 @@ impl GnomeJobWords {
         };
         let (known, unknown) = words;
         Some(match total {
-            JobTotal::Known(total) => fill(&self.wording.plain(known), &[("done", &written(done)), ("total", &written(total))]),
-            JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&self.wording.plain(unknown), &[("done", &written(done))]),
+            JobTotal::Known(total) => fill(&self.wording.plain(known), &[(PlanArgument::Done, &written(done)), (PlanArgument::Total, &written(total))]),
+            JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&self.wording.plain(unknown), &[(PlanArgument::Done, &written(done))]),
         })
     }
 
@@ -134,8 +134,8 @@ impl GnomeJobWords {
         // One in another archive has no name that may be shown. Its argument stays, to be noticed: no
         // app of ours starts a job on one yet.
         let archive = name_of(&job.archive);
-        let mut arguments = vec![("activity", activity.as_str()), ("act", act.as_str())];
-        arguments.extend(archive.as_deref().map(|archive| ("worked_on", archive)));
+        let mut arguments = vec![(PlanArgument::Activity, activity.as_str()), (PlanArgument::Act, act.as_str())];
+        arguments.extend(archive.as_deref().map(|archive| (PlanArgument::WorkedOn, archive)));
         fill(&self.wording.plain(label), &arguments)
     }
 }
@@ -169,6 +169,7 @@ mod tests {
     use diogenes_store::testing::JobSituation;
 
     use super::*;
+    use crate::wording::in_slots::{assert_filled, label_of};
     use crate::toy_plans;
 
     const WORDS: GnomeJobWords = GnomeJobWords { plan: &toy_plans::written::GNOME_PLAN, wording: GnomeWording { phrases: &[], messages: &[] } };
@@ -327,16 +328,16 @@ mod tests {
         if let Some(JobAmount { done, total }) = progress.folders_being_made() {
             let row = &presentation.row;
             return Some(match total {
-                JobTotal::Known(total) => fill(&words.wording.plain(&row.making_folders), &[("done", &count(done)), ("total", &count(total))]),
-                JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&words.wording.plain(&row.making_folders_of_an_unknown_total), &[("done", &count(done))]),
+                JobTotal::Known(total) => fill(&words.wording.plain(&row.making_folders), &[(PlanArgument::Done, &count(done)), (PlanArgument::Total, &count(total))]),
+                JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&words.wording.plain(&row.making_folders_of_an_unknown_total), &[(PlanArgument::Done, &count(done))]),
             });
         }
         let size = |bytes| glib::format_size(bytes).to_string();
         Some(match bytes.total {
             // Of empty files alone. "0 bytes of 0 bytes" tells nobody anything, and the bar goes by their number.
             JobTotal::Known(0) => return None,
-            JobTotal::Known(total) => fill(&words.wording.plain(&presentation.row.of_a_known_total), &[("done", &size(bytes.done)), ("total", &size(total))]),
-            JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&words.wording.plain(&presentation.row.of_an_unknown_total), &[("done", &size(bytes.done))]),
+            JobTotal::Known(total) => fill(&words.wording.plain(&presentation.row.of_a_known_total), &[(PlanArgument::Done, &size(bytes.done)), (PlanArgument::Total, &size(total))]),
+            JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&words.wording.plain(&presentation.row.of_an_unknown_total), &[(PlanArgument::Done, &size(bytes.done))]),
         })
     }
 
@@ -372,5 +373,44 @@ mod tests {
         // 0036 section 1: until something else can be told.
         assert_eq!(line(|situation| situation.progress.as_ref().is_some_and(|progress| progress.folders.total == JobTotal::Known(38))).unwrap(), "Making folders: 12 of 38");
         assert_eq!(line(|situation| situation.progress.as_ref().is_some_and(|progress| progress.folders.done == 12 && progress.folders.total == JobTotal::Unknown)).unwrap(), "Making folders: 12");
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_words_of_a_job_take_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+
+        let mut plan = WORDS.plan.clone();
+        let presentation = &mut plan.job_presentation;
+        (presentation.one, presentation.several, presentation.toast.completed) = (label_of(&Slot::GNOME_JOB), label_of(&Slot::SEVERAL_JOBS), label_of(&Slot::GNOME_TOAST));
+        let (ended, row) = (&mut presentation.ended, &mut presentation.row);
+        (ended.completed, ended.cancelled, ended.failed) = (label_of(&Slot::GNOME_JOB_THAT_IS_DONE), label_of(&Slot::GNOME_JOB_THAT_WAS_CANCELLED), label_of(&Slot::GNOME_JOB_THAT_FAILED));
+        (row.of_a_known_total, row.of_an_unknown_total) = (label_of(&Slot::AMOUNT_OF_A_KNOWN_TOTAL), label_of(&Slot::AMOUNT_OF_AN_UNKNOWN_TOTAL));
+        (row.making_folders, row.making_folders_of_an_unknown_total) = (label_of(&Slot::FOLDERS_OF_A_KNOWN_TOTAL), label_of(&Slot::FOLDERS_OF_AN_UNKNOWN_TOTAL));
+        let words = GnomeJobWords { plan: Box::leak(Box::new(plan)), ..WORDS };
+
+        let one = job("a.zip");
+        assert_filled(&Slot::GNOME_JOB, &words.called(&one));
+        assert_filled(&Slot::SEVERAL_JOBS, &words.together(&[(JobId(1), &one), (JobId(2), &one)]));
+        let failure = JobFailure { what: "It broke.".to_owned(), to: None, remedy: None, way_past: None };
+        for (slot, ending) in [
+            (Slot::GNOME_JOB_THAT_IS_DONE, StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }),
+            (Slot::GNOME_JOB_THAT_WAS_CANCELLED, StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: None }),
+            (Slot::GNOME_JOB_THAT_FAILED, StoreJobEnding::Failed(failure)),
+        ] {
+            let job = StoreJobState { ending: Some(ending), ..job("a.zip") };
+            assert_filled(&slot, &words.ended(&job).unwrap().sentence);
+            if let Some(GnomeJobEndTold::InAToast { title }) = words.told(&job) {
+                assert_filled(&Slot::GNOME_TOAST, &title);
+            }
+        }
+        // Of each amount that there can be.
+        let mut lines = std::collections::BTreeSet::new();
+        for situation in JobSituation::every() {
+            let (state, job) = situation.brought_about();
+            let view = state.store.view();
+            lines.extend(words.line(view.job(job).unwrap(), view.job_circumstances(job).unwrap()));
+        }
+        assert!(lines.iter().any(|line| line.contains(" and ")) && !lines.iter().any(|line| line.contains('{')), "{lines:?}");
     }
 }

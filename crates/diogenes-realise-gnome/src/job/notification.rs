@@ -7,6 +7,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use diogenes_plan::gnome::{GnomeCommand, GnomePlan};
+use diogenes_plan::PlanArgument;
 use diogenes_store::job::JobId;
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -35,7 +36,7 @@ impl GnomeRunningNotification {
             several => {
                 let line = |(id, job): &ShownJob<'_>| {
                     let called = words.called(job);
-                    if waiting.contains(id) { fill(&words.wording.plain(&presentation.notification.waiting_line), &[("job", &called)]) } else { called }
+                    if waiting.contains(id) { fill(&words.wording.plain(&presentation.notification.waiting_line), &[(PlanArgument::Job, &called)]) } else { called }
                 };
                 Some(several.iter().map(line).collect::<Vec<_>>().join("\n"))
             }
@@ -210,5 +211,23 @@ mod tests {
         assert_eq!(server.body("<b>R&D</b>.zip"), "<b>R&D</b>.zip", "GNOME Shell shows a body as it is");
         server.reads_markup.set(true);
         assert_eq!(server.body("<b>R&D</b>.zip"), "&lt;b&gt;R&amp;D&lt;/b&gt;.zip");
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_line_of_a_job_that_waits_takes_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+        use diogenes_store::testing::JobSituation;
+
+        let mut plan = crate::toy_plans::written::GNOME_PLAN.clone();
+        plan.job_presentation.notification.waiting_line = crate::wording::in_slots::label_of(&Slot::GNOME_JOB_THAT_WAITS_IN_A_NOTIFICATION);
+        let words = GnomeJobWords { plan: Box::leak(Box::new(plan)), wording: GnomeWording { phrases: &[], messages: &[] } };
+        let (state, job) = JobSituation::every().remove(0).brought_about();
+        let (view, other) = (state.store.view(), JobId(u32::MAX.into()));
+        let shown = view.job(job).unwrap();
+        let body = GnomeRunningNotification::of(&[(job, shown), (other, shown)], &BTreeSet::from([other]), words).body.unwrap();
+        let waits = body.lines().last().unwrap();
+        // What the job is called has a name that the operation of this one may lack, so its braces are not looked for.
+        assert_eq!(waits, words.called(shown));
     }
 }

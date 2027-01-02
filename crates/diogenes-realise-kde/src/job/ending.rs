@@ -5,6 +5,7 @@
 
 use diogenes_kde_toolkit::{KdeDialogMethods, KdeJobMethods, KdeLocaleFormat, KdeNoticeKind, KdeNoticeTitle, KdeUiThread, new_notice_dialog};
 use diogenes_plan::kde::{KdeJobEndingsPlan, KdeJobReportPlan};
+use diogenes_plan::PlanArgument;
 use diogenes_store::job::{JobAccount, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobEndStanding, JobId, JobInPlace};
 use diogenes_store::{DocumentListing, StoreJobEnding, StoreJobState, StoreView, legible_text};
 
@@ -36,7 +37,7 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
         }
     };
     // Its window shows another archive by now, or there is none.
-    let text = shell.wording.about_a_thing(&shell.plan.job_endings.line, ("worked_on", &archive), text);
+    let text = shell.wording.about_a_thing(&shell.plan.job_endings.line, (PlanArgument::WorkedOn, &archive), text);
     put(ui, shell, job, kind, title.as_deref().map_or(KdeNoticeTitle::OfItsKind, KdeNoticeTitle::Ours), &text, &[]);
 }
 
@@ -72,10 +73,14 @@ impl KdeShell {
 fn put_report(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobState, account: JobAccountCounts) {
     let endings = &shell.plan.job_endings;
     let archive = KdePageTitle::of(&job.archive).name;
-    let text = fill(&shell.wording.message(&endings.report.text), |name| (name == "worked_on").then(|| archive.clone()));
+    let text = about_what_a_report_is(&endings.report, shell.wording, &archive);
     let lines = lines_of_the_report(endings, shell.wording, account, view.job_account(id), in_the_locale(ui));
     let title = shell.wording.title_about_worked_on(&endings.report.title, &archive);
     put(ui, shell, job, KdeNoticeKind::Information, KdeNoticeTitle::Ours(&title), &text, &lines.iter().map(String::as_str).collect::<Vec<_>>());
+}
+
+fn about_what_a_report_is(plan: &KdeJobReportPlan, wording: KdeWording, worked_on: &str) -> String {
+    fill(&wording.message(&plan.text), |argument| (argument == PlanArgument::WorkedOn).then(|| worked_on.to_owned()))
 }
 
 fn put(ui: KdeUiThread, shell: &KdeShell, job: &StoreJobState, kind: KdeNoticeKind, title: KdeNoticeTitle<'_>, text: &str, list: &[&str]) {
@@ -123,7 +128,7 @@ pub(super) fn in_place_in_words(endings: &KdeJobEndingsPlan, wording: KdeWording
 
 /// "1 items were left out."
 fn counted(wording: KdeWording, count: u64, one: &diogenes_plan::PlanMessage, many: &diogenes_plan::PlanMessage, in_the_locale: &impl Fn(u64) -> String) -> String {
-    fill(&wording.message(if count == 1 { one } else { many }), |name| (name == "count").then(|| in_the_locale(count)))
+    fill(&wording.message(if count == 1 { one } else { many }), |argument| (argument == PlanArgument::Count).then(|| in_the_locale(count)))
 }
 
 /// A sentence for each class, one after the other.
@@ -157,7 +162,7 @@ fn lines_of_the_report(endings: &KdeJobEndingsPlan, wording: KdeWording, account
 fn line_of(plan: &KdeJobReportPlan, wording: KdeWording, JobAccountItem { item, fate }: &JobAccountItem) -> String {
     let became = match fate {
         JobAccountFate::NotThere(why) => failure_in_words(why),
-        JobAccountFate::NowAt(place) => fill(&wording.message(&plan.now_called), |name| (name == "name").then(|| legible_text(&place.to_string_lossy()).into_owned())),
+        JobAccountFate::NowAt(place) => fill(&wording.message(&plan.now_called), |argument| (argument == PlanArgument::Name).then(|| legible_text(&place.to_string_lossy()).into_owned())),
     };
     format!("{}\n{became}", legible_text(&item.0))
 }
@@ -228,5 +233,21 @@ mod tests {
         // Their names had to go.
         let counted_alone = lines_of_the_report(endings, WORDING, account.counts(), None, |count| count.to_string());
         assert_eq!(counted_alone, JobAccountClass::ALL.into_iter().filter_map(|class| Some(sentence(endings, WORDING, account.counts(), class, &|count: u64| count.to_string())?.1)).collect::<Vec<_>>());
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_the_words_of_an_ending_take_is_filled() {
+        use crate::wording::in_slots::{assert_filled, message_of};
+        use diogenes_plan::PlanTextSlot as Slot;
+
+        let plan = KdeJobReportPlan { text: message_of(&Slot::HEADING_OF_A_REPORT), now_called: message_of(&Slot::OTHER_NAME_IN_A_REPORT), ..PLAN.job_endings.report.clone() };
+        assert_filled(&Slot::HEADING_OF_A_REPORT, &about_what_a_report_is(&plan, WORDING, "a.zip"));
+        let now_at = JobAccountFate::NowAt(JobWireOsString::Unix(b"b.txt".to_vec()));
+        assert_filled(&Slot::OTHER_NAME_IN_A_REPORT, &line_of(&plan, WORDING, &JobAccountItem { item: JobItemLabel("a.txt".to_owned()), fate: now_at }));
+        let (one, many) = (message_of(&Slot::ONE_ITEM_OF_AN_ENDING), message_of(&Slot::SEVERAL_ITEMS_OF_AN_ENDING));
+        for (slot, count) in [(Slot::ONE_ITEM_OF_AN_ENDING, 1), (Slot::SEVERAL_ITEMS_OF_AN_ENDING, 23)] {
+            assert_filled(&slot, &counted(WORDING, count, &one, &many, &|count| count.to_string()));
+        }
     }
 }

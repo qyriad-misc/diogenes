@@ -18,7 +18,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, s
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use diogenes_plan::{KeptColumn, KeptColumns, PlanDigest, PlannedColumnMemory};
+use diogenes_plan::{KeptColumn, KeptColumns, PlanArgument, PlanDigest, PlannedColumnMemory};
 use diogenes_plan::gnome::{GnomeNoStorageWords, GnomePartRealisation, GnomePlan};
 use diogenes_store::{
     Message, NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingNotKept, SettingNotSaved, SettingStorage, SettingTarget, SettingValue, SettingsWrite,
@@ -289,6 +289,12 @@ struct GnomeNoStorageTexts {
     folder_is_closed: String,
 }
 
+impl GnomeNoStorageTexts {
+    fn that_it_is_closed(&self, folder: &str) -> String {
+        fill(&self.folder_is_closed, &[(PlanArgument::Folder, folder)])
+    }
+}
+
 #[derive(Debug)]
 struct GnomeNothingToStoreIn {
     for_the_log: String,
@@ -442,7 +448,7 @@ impl GnomeStoredSettings {
         };
         let folder = place.keyfile.as_ref().and_then(|file| file.parent()).map(|folder| {
             let named = legible_text(&folder.to_string_lossy()).into_owned();
-            (gio::File::for_path(folder), fill(&words.folder_is_closed, &[("folder", &named)]))
+            (gio::File::for_path(folder), words.that_it_is_closed(&named))
         });
         let mut this = Self { settings, declared, folder, told: BTreeMap::new(), remembered, has_news };
         this.told = this.read_all().collect();
@@ -1036,5 +1042,14 @@ mod tests {
             assert_eq!((app.refused().len(), app.store.finish_settings()), (5, vec![]));
         }
         assert_eq!(scratch.stored(), "");
+    }
+
+    /// 0065 section 4.
+    #[test]
+    fn whatever_is_said_of_a_closed_folder_takes_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+
+        let texts = GnomeNoStorageTexts { app_is_incomplete: String::new(), not_begun: String::new(), folder_is_closed: Slot::GNOME_SETTINGS_FOLDER_IS_CLOSED.text_with_all() };
+        crate::wording::in_slots::assert_filled(&Slot::GNOME_SETTINGS_FOLDER_IS_CLOSED, &texts.that_it_is_closed("/etc"));
     }
 }

@@ -6,7 +6,7 @@ use std::path::Path;
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_CONTRADICTIONS, FACT_ENCRYPTION, FACT_FILES, FACT_FOLDERS, FACT_FORMAT, FACT_KIND, FACT_METHODS, FACT_MODIFIED, FACT_NAME, FACT_NAME_SPELLED, FACT_PACKED_SIZE, FACT_RATIO, FACT_SIZE};
 use diogenes_plan::gnome::{GnomeActionGroup, GnomeCatalogAction, GnomeFactRowPlan, GnomePartRealisation, GnomeWindowTitle};
-use diogenes_plan::render_message;
+use diogenes_plan::{PlanArgument, render_message};
 use diogenes_ui_model::FactId;
 
 use super::accessibility::AccessibleNode;
@@ -181,7 +181,7 @@ impl Shown<'_> {
     /// Which archive the plan has the dialog name.
     fn under_the_title(&self) -> Option<String> {
         self.checks.plan().windows.iter().find_map(|window| match &window.header_bar.title {
-            GnomeWindowTitle::OverTheDocument { subtitle, .. } => Some(words(subtitle).replace("{document}", "papers.zip")),
+            GnomeWindowTitle::OverTheDocument { subtitle, .. } => Some(words(subtitle).replace(&PlanArgument::Document.to_string(), "papers.zip")),
             GnomeWindowTitle::DocumentElseApplication | GnomeWindowTitle::Fixed(_) => None,
         })
     }
@@ -214,8 +214,8 @@ impl Shown<'_> {
     /// A row without a name to see has its blanks for a name, and one with a blank at its end is described.
     fn is_told_what_is_hidden(&self) -> Result<ComparisonOutcome, String> {
         let plan = &self.checks.plan().spelled_name;
-        let blanks = words(&plan.several_spaces).replace("{count}", "3");
-        let report_pdf = words(&plan.spoken).replace("{parts}", &format!("report.pdf, {}", words(&plan.one_space)));
+        let blanks = words(&plan.several_spaces).replace(&PlanArgument::Count.to_string(), "3");
+        let report_pdf = words(&plan.spoken).replace(&PlanArgument::Parts.to_string(), &format!("report.pdf, {}", words(&plan.one_space)));
         let wanted = [(blanks.as_str(), ""), ("report.pdf ", report_pdf.as_str()), ("zebra.txt", "")].map(|(name, description)| (name.to_owned(), description.to_owned()));
         let told = |shown: &[AccessibleNode]| {
             let rows = shown.iter().flat_map(AccessibleNode::walk).filter(|node| node.role == "table row" && node.is_showing() && !node.name.is_empty());
@@ -273,7 +273,7 @@ impl Shown<'_> {
         self.session.press_keys(&["Ctrl+a", "wait:400"])?;
         let parts = self.checks.window().parts.iter();
         let several = parts.filter_map(|part| if let GnomePartRealisation::UtilityPane { several_selected: Some(several_selected), .. } = &part.realised_as { Some(words(several_selected)) } else { None }).next().unwrap_or_default();
-        let heading = several.replace("{count}", "3");
+        let heading = several.replace(&PlanArgument::Count.to_string(), "3");
         differences.extend(self.expect("pane-of-all", true, OF_ALL, Some(&heading))?);
 
         // The keyboard has stayed in the list. Nothing is selected in the folder.

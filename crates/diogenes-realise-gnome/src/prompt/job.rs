@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use adw::prelude::*;
-use diogenes_plan::PlanLabel;
+use diogenes_plan::{PlanArgument, PlanLabel};
 use diogenes_plan::gnome::{
     GnomeAlertAnswer, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeJobAnswer, GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeKeepBothPlan, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeResponseAppearance,
     GnomeWindowAskedToClose,
@@ -93,16 +93,16 @@ impl GnomeJobQuestion<'_> {
         let dialog = by_a_folder.map_or(&plan.dialog, |plan| &plan.dialog);
         let activity = self.planned.map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
         let name = legible_text(&existing.label.0);
-        let mut arguments = vec![("name", &*name), ("activity", &*activity)];
-        arguments.extend(self.archive.as_deref().map(|archive| ("worked_on", archive)));
-        arguments.extend(self.destination.as_deref().map(|destination| ("destination", destination)));
+        let mut arguments = vec![(PlanArgument::Name, &*name), (PlanArgument::Activity, &*activity)];
+        arguments.extend(self.archive.as_deref().map(|archive| (PlanArgument::WorkedOn, archive)));
+        arguments.extend(self.destination.as_deref().map(|destination| (PlanArgument::Destination, destination)));
         let body = match refused {
             Some(refused) => Some(failure_in_words(&refused.because)),
             None => dialog.body.as_ref().map(|body| fill(&self.wording.message(body), &arguments)),
         };
         // Whose question it is, and what is the matter: two paragraphs, each whole. What was said of a name that somebody typed has no arguments to fill.
         let body = [Some(fill(&self.wording.plain(&plan.about), &arguments)), body].into_iter().flatten().collect::<Vec<_>>().join("\n\n");
-        let mut alert = GnomeAlert::new(dialog, self.wording, &arguments, Some(&body));
+        let mut alert = GnomeAlert::new(dialog, self.wording, &fill(&self.wording.plain(&dialog.heading), &arguments), Some(&body));
 
         let files = adw::PreferencesGroup::new();
         for (title, facts) in [(&plan.existing, existing), (&plan.incoming, incoming)] {
@@ -181,17 +181,17 @@ impl GnomeJobQuestion<'_> {
     /// A line for each fact that is known.
     fn facts(&self, plan: &GnomeNameTakenPlan, facts: &JobFileFacts) -> String {
         let format = GnomeCellFormat::of_the_desktop();
-        let size = facts.size.map(|size| fill(&self.wording.plain(&plan.size), &[("size", &format.text(CellValue::ByteCount(size)))]));
-        let modified = facts.modified.map(|instant| fill(&self.wording.plain(&plan.modified), &[("modified", &format.text(CellValue::Timestamp(instant)))]));
+        let size = facts.size.map(|size| fill(&self.wording.plain(&plan.size), &[(PlanArgument::Size, &format.text(CellValue::ByteCount(size)))]));
+        let modified = facts.modified.map(|instant| fill(&self.wording.plain(&plan.modified), &[(PlanArgument::Modified, &format.text(CellValue::Timestamp(instant)))]));
         size.into_iter().chain(modified).collect::<Vec<_>>().join("\n")
     }
 
     fn password(&self, plan: &'static GnomeJobPasswordPlan, for_entry: Option<&JobItemLabel>, attempt: u32, parent: Option<&adw::ApplicationWindow>, replied: GnomeJobReplied) -> GnomeShownAlert {
         let body = if attempt > 1 { Some(&plan.body_after_a_wrong_one) } else { plan.dialog.body.as_ref() };
         let locked = for_entry.map(|entry| legible_text(&entry.0).into_owned()).or_else(|| self.archive.clone());
-        let arguments: Vec<_> = locked.as_deref().map(|locked| ("locked", locked)).into_iter().collect();
+        let arguments: Vec<_> = locked.as_deref().map(|locked| (PlanArgument::Locked, locked)).into_iter().collect();
         let body = body.map(|body| fill(&self.wording.message(body), &arguments));
-        let alert = GnomeAlert::new(&plan.dialog, self.wording, &arguments, body.as_deref());
+        let alert = GnomeAlert::new(&plan.dialog, self.wording, &fill(&self.wording.plain(&plan.dialog.heading), &arguments), body.as_deref());
 
         let words = self.wording.plain(&plan.entry);
         let entry = gtk::PasswordEntry::builder().show_peek_icon(true).activates_default(true).placeholder_text(&words).build();
@@ -212,7 +212,8 @@ impl GnomeJobQuestion<'_> {
     }
 
     fn entry_failed(&self, plan: &'static GnomeEntryFailedPlan, entry: &JobItemLabel, error: &JobFailure, parent: Option<&adw::ApplicationWindow>, replied: GnomeJobReplied) -> GnomeShownAlert {
-        let alert = GnomeAlert::new(&plan.dialog, self.wording, &[("item", &legible_text(&entry.0))], Some(&failure_in_words(error)));
+        let heading = fill(&self.wording.plain(&plan.dialog.heading), &[(PlanArgument::Item, &legible_text(&entry.0))]);
+        let alert = GnomeAlert::new(&plan.dialog, self.wording, &heading, Some(&failure_in_words(error)));
         let for_all = gtk::CheckButton::with_mnemonic(&self.wording.with_mnemonic(&plan.for_all));
         alert.dialog.set_extra_child(Some(&for_all));
         let asked = GnomeJobAsked { kind: GnomeJobQuestionKind::EntryFailed, left: plan.left };
@@ -224,22 +225,22 @@ impl GnomeJobQuestion<'_> {
         let format = GnomeCellFormat::of_the_desktop();
         let (count, size) = (|number| format.text(CellValue::Count(number)), |bytes| format.text(CellValue::ByteCount(bytes)));
         let (instead, numbers) = match doubt {
-            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), [("item_count", count(entries)), ("folders", count(folders))]),
+            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), [(PlanArgument::ItemCount, count(entries)), (PlanArgument::Folders, count(folders))]),
             JobDoubt::NotEnoughRoom { files, folders, bytes, free_files, free_bytes } => match JobRoomLacking::of(files, folders, bytes, free_files, free_bytes) {
-                Some(JobRoomLacking::Bytes { needed, free }) => (Some(&plan.lacks_bytes), [("needed", size(needed)), ("free", size(free))]),
-                Some(JobRoomLacking::Files { needed, free }) => (Some(&plan.lacks_files), [("needed", count(needed)), ("free", count(free))]),
+                Some(JobRoomLacking::Bytes { needed, free }) => (Some(&plan.lacks_bytes), [(PlanArgument::Needed, size(needed)), (PlanArgument::Free, size(free))]),
+                Some(JobRoomLacking::Files { needed, free }) => (Some(&plan.lacks_files), [(PlanArgument::Needed, count(needed)), (PlanArgument::Free, count(free))]),
                 // The engine asks by the same function, so that nobody should see this.
                 None => {
                     glib::g_critical!("diogenes", "a job asks whether there is enough room, and by its own numbers there is ({doubt:?}); the question is put without them. This is a mistake in the engine.");
-                    (Some(&plan.lacks_bytes), [("needed", "?".to_owned()), ("free", "?".to_owned())])
+                    (Some(&plan.lacks_bytes), [(PlanArgument::Needed, "?".to_owned()), (PlanArgument::Free, "?".to_owned())])
                 }
             },
         };
         let activity = self.planned.map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
         let mut arguments: Vec<_> = numbers.iter().map(|(name, number)| (*name, number.as_str())).collect();
-        arguments.push(("activity", activity.as_str()));
-        arguments.extend(self.archive.as_deref().map(|archive| ("worked_on", archive)));
-        arguments.extend(self.destination.as_deref().map(|destination| ("destination", destination)));
+        arguments.push((PlanArgument::Activity, activity.as_str()));
+        arguments.extend(self.archive.as_deref().map(|archive| (PlanArgument::WorkedOn, archive)));
+        arguments.extend(self.destination.as_deref().map(|destination| (PlanArgument::Destination, destination)));
 
         // The number that the text counts by: of items, or of files and folders.
         let is_one = match doubt {
@@ -254,10 +255,8 @@ impl GnomeJobQuestion<'_> {
         // Which job it is, and what is the matter with it: two paragraphs, each whole.
         let paragraphs = [Some(self.wording.plain(&plan.about)), body.map(|body| self.wording.message(body))];
         let body = paragraphs.into_iter().flatten().map(|text| fill(&text, &arguments)).collect::<Vec<_>>().join("\n\n");
-        let alert = GnomeAlert::new(&plan.dialog, self.wording, &arguments, Some(&body));
-        if let Some(words) = instead {
-            alert.dialog.set_heading(Some(&fill(&self.wording.plain(&words.heading), &arguments)));
-        }
+        let heading = instead.map_or(&plan.dialog.heading, |words| &words.heading);
+        let alert = GnomeAlert::new(&plan.dialog, self.wording, &fill(&self.wording.plain(heading), &arguments), Some(&body));
         // The store has nobody asked about a job whose operation does not say what this button is called (0051 section 1).
         match (alert.response(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::GoAhead)), self.planned.and_then(|planned| planned.go_on.as_ref())) {
             (Some(response), Some(go_on)) => alert.dialog.set_response_label(&response.id, &self.wording.with_mnemonic(go_on)),
@@ -631,7 +630,7 @@ pub(crate) mod tests {
         ] {
             let asked = Asked::new(&JobPromptQuestion::GoAhead { doubt });
             let body = asked.texts().into_iter().find(|text| text.contains("“a.zip”")).unwrap();
-            let expected = [("worked_on", "a.zip"), ("destination", "Backup {free}"), ("item_count", "2"), ("folders", "380"), ("needed", "2"), ("free", "0")];
+            let expected = [(PlanArgument::WorkedOn, "a.zip"), (PlanArgument::Destination, "Backup {free}"), (PlanArgument::ItemCount, "2"), (PlanArgument::Folders, "380"), (PlanArgument::Needed, "2"), (PlanArgument::Free, "0")];
             assert_eq!(body, format!("Exporting “a.zip”\n\n{}", fill(&words.message(planned), &expected)), "{doubt:?}");
             assert!(!body.contains(" 1 "), "{body}");
         }
@@ -896,5 +895,48 @@ pub(crate) mod tests {
         assert_eq!(asked.focused(), asked.button("Stop").upcast::<gtk::Widget>());
         asked.button("Stop").emit_clicked();
         assert_eq!(asked.replies.take(), [GnomeJobReply::StopJob]);
+    }
+
+    /// 0065 section 4.
+    #[gtk::test]
+    fn whatever_the_words_of_a_question_take_is_filled() {
+        use diogenes_plan::PlanTextSlot as Slot;
+        use diogenes_plan::gnome::GnomeGoAheadWords;
+        use crate::wording::in_slots::{label_of, message_of};
+
+        let mut plan = PLAN.clone();
+        let taken = &mut plan.name_taken;
+        for dialog in [&mut taken.dialog, &mut plan.name_taken_by_a_folder.dialog] {
+            (dialog.heading, dialog.body) = (label_of(&Slot::HEADING_OF_A_TAKEN_NAME), Some(message_of(&Slot::TEXT_OF_A_TAKEN_NAME)));
+        }
+        (taken.about, taken.size, taken.modified) = (label_of(&Slot::JOB_THAT_ASKS), label_of(&Slot::SIZE_OF_A_FILE), label_of(&Slot::AGE_OF_A_FILE));
+        let password = &mut plan.password;
+        (password.dialog.heading, password.dialog.body) = (label_of(&Slot::GNOME_HEADING_FOR_A_PASSWORD), Some(message_of(&Slot::QUESTION_FOR_A_PASSWORD)));
+        password.body_after_a_wrong_one = message_of(&Slot::QUESTION_FOR_A_PASSWORD);
+        plan.entry_failed.dialog.heading = label_of(&Slot::HEADING_OF_A_FAILED_ITEM);
+        let go_ahead = &mut plan.go_ahead;
+        (go_ahead.about, go_ahead.dialog.heading, go_ahead.dialog.body) = (label_of(&Slot::JOB_THAT_ASKS), label_of(&Slot::HEADING_OF_MANY_FOLDERS), Some(message_of(&Slot::TEXT_OF_MANY_FOLDERS)));
+        go_ahead.body_of_one = message_of(&Slot::TEXT_OF_MANY_FOLDERS_OF_ONE);
+        for (words, heading, body, of_one) in [
+            (&mut go_ahead.so_far, &Slot::HEADING_OF_MANY_FOLDERS, &Slot::TEXT_OF_MANY_FOLDERS, &Slot::TEXT_OF_MANY_FOLDERS_OF_ONE),
+            (&mut go_ahead.lacks_bytes, &Slot::HEADING_OF_TOO_LITTLE_ROOM, &Slot::TEXT_OF_TOO_LITTLE_ROOM, &Slot::TEXT_OF_TOO_LITTLE_ROOM_FOR_ONE),
+            (&mut go_ahead.lacks_files, &Slot::HEADING_OF_TOO_LITTLE_ROOM, &Slot::TEXT_OF_TOO_LITTLE_ROOM, &Slot::TEXT_OF_TOO_LITTLE_ROOM_FOR_ONE),
+        ] {
+            *words = GnomeGoAheadWords { heading: label_of(heading), body: message_of(body), body_of_one: Some(message_of(of_one)) };
+        }
+        let plan: &'static GnomeJobQuestionsPlan = Box::leak(Box::new(plan));
+
+        let conflict = |kind| JobPromptQuestion::Conflict { existing: JobFileFacts { kind, ..facts("a", Some(1)) }, incoming: facts("a", Some(1)), refused: None };
+        let password = |for_entry, attempt| JobPromptQuestion::Password { for_entry, attempt };
+        let failure = JobFailure { what: "The disk is full.".to_owned(), to: None, remedy: None, way_past: None };
+        let mut questions = vec![conflict(JobFileKind::File), conflict(JobFileKind::Folder), password(None, 1), password(Some(JobItemLabel("b.txt".to_owned())), 2), JobPromptQuestion::EntryFailed { entry: JobItemLabel("b.txt".to_owned()), error: failure }];
+        for count in [1, 200] {
+            questions.extend([true, false].map(|is_all| JobPromptQuestion::GoAhead { doubt: JobDoubt::ManyUnlistedFolders { entries: count, folders: 380, is_all } }));
+            questions.extend([(None, Some(9)), (Some(0), None)].map(|(free_files, free_bytes)| JobPromptQuestion::GoAhead { doubt: JobDoubt::NotEnoughRoom { files: count, folders: 0, bytes: Some(1_600_000), free_files, free_bytes } }));
+        }
+        for question in questions {
+            let texts = Asked::as_planned(&question, plan).texts().join("\n").replace("Backup {free}", "Backup");
+            assert!(["a.zip", "b.txt"].iter().any(|name| texts.contains(name)) && !texts.contains('{'), "{question:?}: {texts}");
+        }
     }
 }

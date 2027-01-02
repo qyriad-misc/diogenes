@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use diogenes_ui_model::JobCircumstance;
+use diogenes_plan::PlanArgument;
 
 use super::accessibility::AccessibleNode;
 use super::job_runs::{ARCHIVE, ask_helper, listed, wait_until, windows, with_session_on};
@@ -46,7 +47,7 @@ pub(super) struct GoAheadShown {
 /// A heading of the plan's with the number that this run has. Whether its digits are in groups is the locale's
 /// affair, and is not looked at.
 pub(super) fn filled(heading: &str) -> String {
-    heading.replace("{folders}", "150000")
+    heading.replace(&PlanArgument::Folders.to_string(), "150000")
 }
 
 fn without_groups(text: &str) -> String {
@@ -55,7 +56,7 @@ fn without_groups(text: &str) -> String {
 
 /// What of a text has to be there word for word: each part between its arguments, and those that are known.
 pub(super) fn around_numbers(text: &str) -> Vec<String> {
-    let text = text.replace("{worked_on}", ARCHIVE).replace("{item_count}", &ENTRIES.to_string()).replace("{folders}", "150000");
+    let text = text.replace(&PlanArgument::WorkedOn.to_string(), ARCHIVE).replace(&PlanArgument::ItemCount.to_string(), &ENTRIES.to_string()).replace(&PlanArgument::Folders.to_string(), "150000");
     // The next argument, or the end.
     text.split('{').enumerate().map(|(at, part)| if at == 0 { part } else { part.split_once('}').map_or(part, |(_, rest)| rest) }).map(str::to_owned).filter(|part| !part.is_empty()).collect()
 }
@@ -63,13 +64,13 @@ pub(super) fn around_numbers(text: &str) -> Vec<String> {
 /// The same of a text with what stands above it, `about`: which job it is (0051 section 2).
 pub(super) fn with_the_job_above(about: &str, activity: &str, text: &str) -> Vec<String> {
     // The dump writes a line break so.
-    around_numbers(&format!("{}⏎⏎{text}", about.replace("{activity}", activity)))
+    around_numbers(&format!("{}⏎⏎{text}", about.replace(&PlanArgument::Activity.to_string(), activity)))
 }
 
 /// Of a line with "{done}" and "{total}".
 pub(super) fn before_and_between(line: &str) -> [String; 2] {
-    let (before, rest) = line.split_once("{done}").unwrap_or((line, ""));
-    [before, rest.split("{total}").next().unwrap_or_default()].map(str::to_owned)
+    let (before, rest) = line.split_once(&PlanArgument::Done.to_string()).unwrap_or((line, ""));
+    [before, rest.split(&PlanArgument::Total.to_string()).next().unwrap_or_default()].map(str::to_owned)
 }
 
 /// What a person does about it.

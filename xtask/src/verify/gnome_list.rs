@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::gnome::{GnomeActionEffect, GnomeCatalogAction, GnomeFirstFind, GnomeFoundRowsPlan, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomeColumnViewPlan, GnomeNothingFoundPlan};
-use diogenes_plan::render_message;
+use diogenes_plan::{PlanArgument, render_message};
 use diogenes_ui_model::EmptyListCase;
 
 use super::accessibility::AccessibleNode;
@@ -249,7 +249,7 @@ fn find_action(checks: &GnomeChecks) -> Result<String, String> {
 fn from_everywhere(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let mut differences = Vec::new();
     let found = planned_finds(checks)?;
-    let worded = |message: &diogenes_plan::PlanMessage| render_message(message, ARCHIVER.messages).replace("{folder}", "Work").replace("{document}", "papers.zip");
+    let worded = |message: &diogenes_plan::PlanMessage| render_message(message, ARCHIVER.messages).replace(&PlanArgument::Folder.to_string(), "Work").replace(&PlanArgument::Document.to_string(), "papers.zip");
     let (near, elsewhere) = (worded(&found.headings.near), worded(&found.headings.elsewhere));
     let location = find_action(checks)?;
 

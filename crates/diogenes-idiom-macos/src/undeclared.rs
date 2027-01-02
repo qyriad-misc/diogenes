@@ -1,17 +1,17 @@
 //! Every label and message of a plan, to find the ones whose words nobody wrote.
 
 use diogenes_plan::macos::{
-    MacosAlertPlan, MacosBeforeConsequence, MacosGatheringPanel, MacosJobEndingWords, MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosMenuItem, MacosMenuPlan,
+    MacosAlertAnswer, MacosAlertPlan, MacosBeforeConsequence, MacosGatheringPanel, MacosJobAnswer, MacosJobEndingWords, MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosMenuItem, MacosMenuPlan,
     MacosLeftoverRowPlan, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosSettingsPlan, MacosWindowKind, MacosTableWithoutRowsPlan, MacosSpelledNamePlan,
 };
-use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
+use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanSaid, PlanTextSlot, PlanTold};
 use diogenes_ui_model::AppDefinition;
 
 /// A diagnostic for each phrase and message that is named and not declared.
 pub(crate) fn wording_in(plan: &MacosPlan, definition: &AppDefinition) -> Vec<IdiomDiagnostic> {
     let (labels, messages) = everything_said(plan);
-    let phrases = labels.iter().filter_map(|label| label.undeclared_phrase(definition.phrases)).map(|key| IdiomDiagnostic::UndeclaredPhrase { key });
-    let messages = messages.iter().filter_map(|told| told.undeclared_message(definition.messages)).map(|key| IdiomDiagnostic::UndeclaredMessage { key });
+    let phrases = labels.said().filter_map(|label| label.undeclared_phrase(definition.phrases)).map(|key| IdiomDiagnostic::UndeclaredPhrase { key });
+    let messages = messages.said().filter_map(|told| told.undeclared_message(definition.messages)).map(|key| IdiomDiagnostic::UndeclaredMessage { key });
 
     let mut missing = Vec::new();
     for diagnostic in phrases.chain(messages) {
@@ -22,9 +22,10 @@ pub(crate) fn wording_in(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Id
     missing
 }
 
-pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
-    let mut labels: Vec<&PlanLabel> = Vec::new();
-    let mut messages: Vec<&PlanMessage> = Vec::new();
+/// What a plan says anywhere, each text with what whoever shows it puts in.
+pub(crate) fn everything_said(plan: &MacosPlan) -> (PlanSaid<'_, PlanLabel>, PlanSaid<'_, PlanMessage>) {
+    let mut labels = PlanSaid::default();
+    let mut messages = PlanSaid::default();
 
     labels.extend(plan.actions.iter().map(|action| &action.label));
     labels.extend(plan.jobs.iter().map(|job| &job.activity));
@@ -36,7 +37,7 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
 
     for window in plan.windows.iter() {
         if let MacosWindowKind::Auxiliary { title } = &window.kind {
-            labels.push(title);
+            labels.with(&PlanTextSlot::TITLE_OF_A_DOCUMENTS_FACTS, [title]);
         }
         labels.extend(window.toolbar.iter().flat_map(|toolbar| toolbar.allowed_items.iter()).map(|item| &item.label));
         for part in window.parts.iter() {
@@ -55,13 +56,13 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                 MacosPartRealisation::Unreadable(alert) => labels.extend([&alert.heading, &alert.close, &alert.incomplete]),
                 MacosPartRealisation::InDoubt(line) => messages.extend([&line.described_in_more_than_one_way, &line.opened_though_damaged]),
                 MacosPartRealisation::ToolbarSearchField { ignoring_case: _, partly_shown, nothing_found, nothing_found_in_what_was_read } => {
-                    messages.extend(partly_shown.iter().map(|says| &says.text));
+                    messages.with(&PlanTextSlot::FOLDER_SHOWN_IN_PART, partly_shown.iter().map(|says| &says.text));
                     for page in [Some(nothing_found), nothing_found_in_what_was_read.told()].into_iter().flatten() {
                         labels.push(&page.heading);
                         messages.push(&page.explanation);
                     }
                 }
-                MacosPartRealisation::Inspector { shown_at_first: _, several_selected } => labels.extend(several_selected),
+                MacosPartRealisation::Inspector { shown_at_first: _, several_selected } => labels.with(&PlanTextSlot::SEVERAL_SELECTED, several_selected),
                 MacosPartRealisation::PathBar
                 | MacosPartRealisation::FactGrid
                 | MacosPartRealisation::HandWritten
@@ -89,37 +90,81 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
         labels.extend(rows.iter().map(|row| &row.label));
     }
 
+    let (none, asks) = (&PlanTextSlot::WORDS_ONLY, &plan.job_questions);
+    // By which alert it is, since an app may call a question of its own as it likes.
+    let in_slots: [(&MacosAlertPlan, &'static PlanTextSlot, &'static PlanTextSlot); 6] = [
+        (&asks.name_taken.alert, &PlanTextSlot::MACOS_MESSAGE_OF_A_TAKEN_NAME, none),
+        (&asks.name_taken_by_a_folder.alert, &PlanTextSlot::MACOS_MESSAGE_OF_A_TAKEN_NAME, none),
+        (&asks.password.alert, &PlanTextSlot::QUESTION_FOR_A_PASSWORD, none),
+        (&asks.entry_failed.alert, &PlanTextSlot::HEADING_OF_A_FAILED_ITEM, none),
+        (&asks.go_ahead.alert, &PlanTextSlot::HEADING_OF_MANY_FOLDERS, &PlanTextSlot::TEXT_OF_MANY_FOLDERS),
+        (&plan.quit_with_jobs.alert, &PlanTextSlot::QUESTION_BEFORE_QUITTING, none),
+    ];
     for (_, alert) in alerts_of(plan) {
-        labels.push(&alert.message_text);
-        labels.extend(alert.buttons.iter().map(|button| &button.label));
-        messages.extend(&alert.informative_text);
+        let (message, informative) = in_slots.iter().find(|(other, ..)| std::ptr::eq(*other, alert)).map_or((none, none), |(_, message, informative)| (*message, *informative));
+        labels.with(message, [&alert.message_text]);
+        messages.with(informative, &alert.informative_text);
+        for button in alert.buttons.iter() {
+            labels.with(if button.answer == MacosAlertAnswer::AnswerJob(MacosJobAnswer::GoAhead) { &PlanTextSlot::BUTTON_THAT_GOES_ON } else { none }, [&button.label]);
+        }
     }
 
     // Without `..`, so that a new label cannot be left out.
     let MacosJobPresentationPlan { one, waiting, ended, row, report, leftover, progress_window, notification: _, because: _ } = &plan.job_presentation;
-    labels.extend([one, waiting, &ended.completed, &ended.cancelled, &ended.failed, &progress_window.title]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer, &row.details, &row.close]);
+    labels.with(&PlanTextSlot::JOB, [one]);
+    labels.extend([waiting, &progress_window.title]);
+    labels.with(&PlanTextSlot::JOB_THAT_IS_DONE, [&ended.completed]);
+    labels.with(&PlanTextSlot::JOB_THAT_WAS_CANCELLED, [&ended.cancelled]);
+    labels.with(&PlanTextSlot::JOB_THAT_FAILED, [&ended.failed]);
+    labels.with(&PlanTextSlot::AMOUNT_OF_A_KNOWN_TOTAL, [&row.of_a_known_total]);
+    labels.with(&PlanTextSlot::AMOUNT_OF_AN_UNKNOWN_TOTAL, [&row.of_an_unknown_total]);
+    labels.with(&PlanTextSlot::FOLDERS_OF_A_KNOWN_TOTAL, [&row.making_folders]);
+    labels.with(&PlanTextSlot::FOLDERS_OF_AN_UNKNOWN_TOTAL, [&row.making_folders_of_an_unknown_total]);
+    labels.extend([&row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer, &row.details, &row.close]);
     let MacosLeftoverRowPlan { heading, will_try_again, folder_not_there, given_up, show_in_finder, because: _ } = leftover;
-    labels.extend([&report.heading, &report.close, heading, show_in_finder]);
-    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, folder_not_there, given_up]);
-    messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]).chain([&ended.in_place_some, &ended.in_place_perhaps]));
+    labels.with(&PlanTextSlot::HEADING_OF_A_REPORT, [&report.heading]);
+    labels.extend([&report.close, heading, show_in_finder]);
+    messages.with(&PlanTextSlot::OTHER_NAME_IN_A_REPORT, [&report.now_called]);
+    messages.extend([will_try_again, folder_not_there, given_up]);
+    for (one, several) in sentences_of(ended).map(|(_, one, several)| (one, several)).into_iter().chain([(&report.not_named_one, &report.not_named_many)]) {
+        messages.with(&PlanTextSlot::ONE_ITEM_OF_AN_ENDING, [one]);
+        messages.with(&PlanTextSlot::SEVERAL_ITEMS_OF_AN_ENDING, [several]);
+    }
+    messages.with(&PlanTextSlot::UNCOUNTED_ITEMS_OF_AN_ENDING, [&ended.in_place_some, &ended.in_place_perhaps]);
 
     let MacosJobQuestionsPlan { name_taken, name_taken_by_a_folder: _, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;
-    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all, &name_taken.about]);
-    labels.extend([&password.field, &entry_failed.for_all, &plan.quit_with_jobs.about, &plan.quit_with_jobs.of_several]);
-    messages.extend([&password.after_a_wrong_one, &go_ahead.informative_text_of_one]);
-    labels.push(&go_ahead.about);
-    for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
-        labels.push(&words.message_text);
-        messages.push(&words.informative_text);
-        messages.extend(&words.informative_text_of_one);
+    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.for_all]);
+    labels.with(&PlanTextSlot::SIZE_OF_A_FILE, [&name_taken.size]);
+    labels.with(&PlanTextSlot::AGE_OF_A_FILE, [&name_taken.modified]);
+    labels.with(&PlanTextSlot::JOB_THAT_ASKS, [&name_taken.about, &go_ahead.about]);
+    labels.extend([&password.field, &entry_failed.for_all]);
+    labels.with(&PlanTextSlot::JOB, [&plan.quit_with_jobs.about]);
+    labels.with(&PlanTextSlot::QUESTION_BEFORE_QUITTING_WITH_SEVERAL, [&plan.quit_with_jobs.of_several]);
+    messages.push(&password.after_a_wrong_one);
+    messages.with(&PlanTextSlot::TEXT_OF_MANY_FOLDERS_OF_ONE, [&go_ahead.informative_text_of_one]);
+    for (words, heading, text, of_one) in [
+        (&go_ahead.so_far, &PlanTextSlot::HEADING_OF_MANY_FOLDERS, &PlanTextSlot::TEXT_OF_MANY_FOLDERS, &PlanTextSlot::TEXT_OF_MANY_FOLDERS_OF_ONE),
+        (&go_ahead.lacks_bytes, &PlanTextSlot::HEADING_OF_TOO_LITTLE_ROOM, &PlanTextSlot::TEXT_OF_TOO_LITTLE_ROOM, &PlanTextSlot::TEXT_OF_TOO_LITTLE_ROOM_FOR_ONE),
+        (&go_ahead.lacks_files, &PlanTextSlot::HEADING_OF_TOO_LITTLE_ROOM, &PlanTextSlot::TEXT_OF_TOO_LITTLE_ROOM, &PlanTextSlot::TEXT_OF_TOO_LITTLE_ROOM_FOR_ONE),
+    ] {
+        labels.with(heading, [&words.message_text]);
+        messages.with(text, [&words.informative_text]);
+        messages.with(of_one, &words.informative_text_of_one);
     }
 
     let MacosRefusalsPlan { one, same_operation, settings_not_saved, other, line, lines: _, more, mistake, close, sheet_prevents_termination: _, without_window: _, because: _ } = &plan.refusals;
-    labels.extend([one, same_operation, settings_not_saved, other, line, close]);
-    messages.extend([more, mistake, &plan.row_in_doubt.description]);
+    labels.with(&PlanTextSlot::HEADING_OF_A_REFUSAL, [one]);
+    labels.with(&PlanTextSlot::HEADING_OF_SEVERAL_REFUSALS, [same_operation]);
+    labels.with(&PlanTextSlot::LINE_OF_A_REFUSAL, [line]);
+    labels.extend([settings_not_saved, other, close]);
+    messages.with(&PlanTextSlot::REFUSALS_NOT_NAMED, [more]);
+    messages.extend([mistake, &plan.row_in_doubt.description]);
     let MacosSpelledNamePlan { spoken, one_space, several_spaces, one_character, several_characters, because: _ } = &plan.spelled_name;
-    labels.extend([spoken, one_space, several_spaces, one_character, several_characters]);
+    labels.push(one_space);
+    labels.with(&PlanTextSlot::NAME_SPELLED_OUT, [spoken]);
+    labels.with(&PlanTextSlot::SEVERAL_SPACES, [several_spaces]);
+    labels.with(&PlanTextSlot::HIDDEN_CHARACTER, [one_character]);
+    labels.with(&PlanTextSlot::SEVERAL_HIDDEN_CHARACTERS, [several_characters]);
 
     if let Some(MacosSettingsPlan { taken: _, title_of_one_pane, width: _, panes, locked, no_storage, because: _ }) = &plan.settings {
         labels.push(title_of_one_pane);
@@ -162,7 +207,7 @@ pub(crate) fn sentences_of(ended: &MacosJobEndingWords) -> [(&'static str, &Plan
     ]
 }
 
-fn in_menu<'a>(menu: &'a MacosMenuPlan, labels: &mut Vec<&'a PlanLabel>) {
+fn in_menu<'a>(menu: &'a MacosMenuPlan, labels: &mut PlanSaid<'a, PlanLabel>) {
     labels.push(&menu.title);
     for item in menu.items.iter() {
         match &item.item {
@@ -187,4 +232,36 @@ pub(crate) fn alerts_of(plan: &MacosPlan) -> Vec<(&'static str, &MacosAlertPlan)
     let MacosJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;
     let of_jobs = [("a name that is taken", &name_taken.alert), (TAKEN_BY_A_FOLDER, &name_taken_by_a_folder.alert), ("a password", &password.alert), ("an entry that failed", &entry_failed.alert), ("going ahead", &go_ahead.alert)];
     questions.chain(consequences).chain(of_jobs).chain([("quitting", &plan.quit_with_jobs.alert)]).collect()
+}
+
+#[cfg(test)]
+#[expect(dead_code, reason = "the tests of what a rule says use the rest of it")]
+#[path = "../../diogenes-plan/tests/platform_words/mod.rs"]
+mod platform_words;
+#[cfg(test)]
+#[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
+mod toy;
+
+#[cfg(test)]
+mod tests {
+    use diogenes_plan::{PlanLabelText, PlanMessageText};
+
+    use super::*;
+    use crate::{MacosIdiomRules, resolve_macos};
+
+    /// Neither C21 nor the check that nothing is without words sees a text that is left out here. It has no slot either, then.
+    #[test]
+    fn no_text_of_the_platform_is_left_out() {
+        let plan = resolve_macos(&toy::HERBARIUM_APP, &MacosIdiomRules::STANDARD, &[]).plan;
+        let (labels, messages) = everything_said(&plan);
+        let labels = labels.said().filter_map(|label| if let PlanLabelText::Platform { text } = &label.text { Some(format!("{text:?}")) } else { None });
+        let messages = messages.said().filter_map(|message| if let PlanMessageText::Platform { text } = &message.text { Some(format!("{text:?}")) } else { None });
+        let walked: Vec<_> = labels.chain(messages).collect();
+        let mut printed: Vec<_> = platform_words::platform_words(&plan).into_iter().map(|text| format!("\"{text}\"")).collect();
+        for text in &walked {
+            let there = printed.iter().position(|other| other == text);
+            printed.swap_remove(there.unwrap_or_else(|| panic!("{text} is looked at more often than it is in the plan")));
+        }
+        assert_eq!(printed, [""; 0], "these are in the plan, and nothing looks at them");
+    }
 }
