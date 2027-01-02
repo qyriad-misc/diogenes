@@ -291,6 +291,7 @@ fn a_folder_that_was_only_made_for_what_was_left_out_goes_and_a_listed_one_stays
 /// on, and everything is cleaned up. Elsewhere it is given up on.
 #[test]
 fn a_write_that_is_stuck_is_interrupted_or_given_up_on() {
+    const STALL_AFTER: Duration = Duration::from_millis(100);
     let (reader, writer) = std::io::pipe().unwrap();
     #[cfg(unix)]
     let pipe = std::fs::File::from(std::os::fd::OwnedFd::from(writer));
@@ -299,16 +300,26 @@ fn a_write_that_is_stuck_is_interrupted_or_given_up_on() {
     let pipe = std::sync::Mutex::new(Some(pipe));
 
     let mut setting = Setting::new(&ToyArchive::independent().file("stuck", vec![b'x'; 4 << 20]).file("other", "1")).places(|places| {
-        places.interfering(move |what, _, path, _| if what == "create" && path.ends_with("stuck") { pipe.lock().unwrap().take().map(Ok) } else { None })
+        places.interfering(move |what, _, path, cx| match what {
+            "create" if path.ends_with("stuck") => pipe.lock().unwrap().take().map(Ok),
+            // As long as on a slow machine, every time.
+            "remove" => {
+                let _marked = cx.entering(JobSyscallSite { call: JobSyscall::Remove, path: wire(path) });
+                std::thread::sleep(3 * STALL_AFTER);
+                None
+            }
+            _ => None,
+        })
     });
-    setting.tuning.stall_after = Duration::from_millis(100);
+    setting.tuning.stall_after = STALL_AFTER;
     // Long where the thread is to come back in half of it, and nobody waits for the rest.
     setting.tuning.cancel_grace = if cfg!(windows) { Duration::from_secs(10) } else { Duration::from_millis(500) };
     let grace = setting.tuning.cancel_grace;
     let mut cancelled = None;
     let ran = setting.run_replying(|event| match event {
-        JobEvent::StateChanged(JobState::Stalled { site, .. }) => {
-            assert_eq!(site.call, JobSyscall::Write);
+        // Another call may stand still for a while too, and is not what this is about: a thread that came back has its file
+        // removed, and that took a hosted Windows runner as long.
+        JobEvent::StateChanged(JobState::Stalled { site, .. }) if site.call == JobSyscall::Write && cancelled.is_none() => {
             cancelled = Some(std::time::Instant::now());
             vec![JobCommand::Cancel]
         }
