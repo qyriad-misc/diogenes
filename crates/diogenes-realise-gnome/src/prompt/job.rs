@@ -94,7 +94,7 @@ impl GnomeJobQuestion<'_> {
         let activity = self.planned.map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
         let name = legible_text(&existing.label.0);
         let mut arguments = vec![("name", &*name), ("activity", &*activity)];
-        arguments.extend(self.archive.as_deref().map(|archive| ("archive", archive)));
+        arguments.extend(self.archive.as_deref().map(|archive| ("worked_on", archive)));
         arguments.extend(self.destination.as_deref().map(|destination| ("destination", destination)));
         let body = match refused {
             Some(refused) => Some(failure_in_words(&refused.because)),
@@ -212,7 +212,7 @@ impl GnomeJobQuestion<'_> {
     }
 
     fn entry_failed(&self, plan: &'static GnomeEntryFailedPlan, entry: &JobItemLabel, error: &JobFailure, parent: Option<&adw::ApplicationWindow>, replied: GnomeJobReplied) -> GnomeShownAlert {
-        let alert = GnomeAlert::new(&plan.dialog, self.wording, &[("entry", &legible_text(&entry.0))], Some(&failure_in_words(error)));
+        let alert = GnomeAlert::new(&plan.dialog, self.wording, &[("item", &legible_text(&entry.0))], Some(&failure_in_words(error)));
         let for_all = gtk::CheckButton::with_mnemonic(&self.wording.with_mnemonic(&plan.for_all));
         alert.dialog.set_extra_child(Some(&for_all));
         let asked = GnomeJobAsked { kind: GnomeJobQuestionKind::EntryFailed, left: plan.left };
@@ -224,7 +224,7 @@ impl GnomeJobQuestion<'_> {
         let format = GnomeCellFormat::of_the_desktop();
         let (count, size) = (|number| format.text(CellValue::Count(number)), |bytes| format.text(CellValue::ByteCount(bytes)));
         let (instead, numbers) = match doubt {
-            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), [("entries", count(entries)), ("folders", count(folders))]),
+            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), [("item_count", count(entries)), ("folders", count(folders))]),
             JobDoubt::NotEnoughRoom { files, folders, bytes, free_files, free_bytes } => match JobRoomLacking::of(files, folders, bytes, free_files, free_bytes) {
                 Some(JobRoomLacking::Bytes { needed, free }) => (Some(&plan.lacks_bytes), [("needed", size(needed)), ("free", size(free))]),
                 Some(JobRoomLacking::Files { needed, free }) => (Some(&plan.lacks_files), [("needed", count(needed)), ("free", count(free))]),
@@ -238,7 +238,7 @@ impl GnomeJobQuestion<'_> {
         let activity = self.planned.map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
         let mut arguments: Vec<_> = numbers.iter().map(|(name, number)| (*name, number.as_str())).collect();
         arguments.push(("activity", activity.as_str()));
-        arguments.extend(self.archive.as_deref().map(|archive| ("archive", archive)));
+        arguments.extend(self.archive.as_deref().map(|archive| ("worked_on", archive)));
         arguments.extend(self.destination.as_deref().map(|destination| ("destination", destination)));
 
         // The number that the text counts by: of items, or of files and folders.
@@ -631,7 +631,7 @@ pub(crate) mod tests {
         ] {
             let asked = Asked::new(&JobPromptQuestion::GoAhead { doubt });
             let body = asked.texts().into_iter().find(|text| text.contains("“a.zip”")).unwrap();
-            let expected = [("archive", "a.zip"), ("destination", "Backup {free}"), ("entries", "2"), ("folders", "380"), ("needed", "2"), ("free", "0")];
+            let expected = [("worked_on", "a.zip"), ("destination", "Backup {free}"), ("item_count", "2"), ("folders", "380"), ("needed", "2"), ("free", "0")];
             assert_eq!(body, format!("Exporting “a.zip”\n\n{}", fill(&words.message(planned), &expected)), "{doubt:?}");
             assert!(!body.contains(" 1 "), "{body}");
         }

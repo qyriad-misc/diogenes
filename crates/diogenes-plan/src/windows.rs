@@ -1153,11 +1153,11 @@ pub enum WindowsJobSurface {
 /// What the places of [`WindowsJobSurface`] show of a job, whichever it is.
 ///
 /// The arguments of its labels: `{activity}` is [`WindowsJobPlan::activity`] without its ellipsis,
-/// `{archive}` the name of what the job works on, `{count}` a number.
+/// `{worked_on}` the name of what the job works on, `{count}` a number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsJobPresentationPlan {
-    /// What a job is called, wherever it shows: "{activity} “{archive}”…". Also the caption of a
+    /// What a job is called, wherever it shows: "{activity} “{worked_on}”…". Also the caption of a
     /// question of the job that is put without an owner, and the reason that
     /// `ShutdownBlockReasonCreate` gives for a job that outlives the frames, on the frame it shows
     /// in (0027 item 6).
@@ -1330,7 +1330,7 @@ pub struct WindowsJobRowPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsJobReportPlan {
-    /// What stands above the list: `{archive}` is what the job worked on, since the frame may have rows of several jobs.
+    /// What stands above the list: `{worked_on}` is what the job worked on, since the frame may have rows of several jobs.
     pub heading: PlanLabel,
     /// Its client width at first, in effective pixels.
     pub width: u32,
@@ -1456,7 +1456,7 @@ pub enum WindowsJobQuestionLeft {
 pub struct WindowsNameTakenPlan {
     /// The prompt. `{name}` in its heading is the name that is taken, and `{destination}` in its text that of the folder that the job writes to.
     pub prompt: WindowsPromptPlan,
-    /// Above the text, in a paragraph of its own: the job's `{activity}` and the `{archive}`.
+    /// Above the text, in a paragraph of its own: the job's `{activity}` and the `{worked_on}`.
     pub about: PlanLabel,
     /// What Escape does.
     pub left: WindowsJobQuestionLeft,
@@ -1513,7 +1513,7 @@ pub struct WindowsJobPasswordPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsEntryFailedPlan {
-    /// The prompt. `{entry}` in its heading is the entry. It has no text of its own: that is the
+    /// The prompt. `{item}` in its heading is the entry. It has no text of its own: that is the
     /// failure's `what` and, in a paragraph of its own, its `remedy`.
     pub prompt: WindowsPromptPlan,
     /// What Escape does.
@@ -1530,13 +1530,13 @@ pub struct WindowsEntryFailedPlan {
 ///
 /// | `JobDoubt` | Its words | Arguments |
 /// |---|---|---|
-/// | `ManyUnlistedFolders`, all of them counted | those of [`prompt`](Self::prompt) | `{archive}`, `{entries}`, `{folders}` |
+/// | `ManyUnlistedFolders`, all of them counted | those of [`prompt`](Self::prompt) | `{worked_on}`, `{item_count}`, `{folders}` |
 /// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
 /// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
 /// Where the number that a text counts by is 1 it has another body: [`body_of_one`](Self::body_of_one), and that of
-/// [`WindowsGoAheadWords`]. That number is `{entries}` where folders are asked about, and `{needed}` of files.
+/// [`WindowsGoAheadWords`]. That number is `{item_count}` where folders are asked about, and `{needed}` of files.
 ///
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
@@ -1550,7 +1550,7 @@ pub struct WindowsEntryFailedPlan {
 pub struct WindowsGoAheadPlan {
     /// The prompt.
     pub prompt: WindowsPromptPlan,
-    /// "{activity} “{archive}”", as the job is called in its row: a paragraph above whichever text is said, always. The first is shown without its ellipsis.
+    /// "{activity} “{worked_on}”", as the job is called in its row: a paragraph above whichever text is said, always. The first is shown without its ellipsis.
     pub about: PlanLabel,
     /// In place of its body, if it is one item that would make so many.
     pub body_of_one: PlanMessage,
@@ -1607,8 +1607,8 @@ pub struct WindowsQuitQuestionPlan {
     /// The prompt: `Proceed` stops the jobs and exits, `Dismiss` stays. In its heading `{app}` is
     /// what the app is called.
     pub prompt: WindowsPromptPlan,
-    /// If it is one job: "{activity} “{archive}”", a paragraph above the body, with an empty line between them (0051
-    /// section 4). `{activity}` is the job's [`activity`](WindowsJobPlan::activity) without its ellipsis, and `{archive}`
+    /// If it is one job: "{activity} “{worked_on}”", a paragraph above the body, with an empty line between them (0051
+    /// section 4). `{activity}` is the job's [`activity`](WindowsJobPlan::activity) without its ellipsis, and `{worked_on}`
     /// the name of what the job works on.
     pub about: PlanLabel,
     /// The heading in place of that if there are several: `{app}` and `{count}`, without [`about`](Self::about).
@@ -1632,7 +1632,7 @@ pub struct WindowsQuitQuestionPlan {
 pub struct WindowsRefusalsPlan {
     /// The heading if one thing with an `about` was refused, to an operation that has an `activity`: the words of
     /// [`WindowsJobEndingWords::failed`], since one cause should not have two names. `{activity}` is that of the operation's
-    /// [`WindowsJobPlan`] without its ellipsis, and `{archive}` the name of what it was to be done to.
+    /// [`WindowsJobPlan`] without its ellipsis, and `{worked_on}` the name of what it was to be done to.
     pub one: PlanLabel,
     /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
     /// `activity`: `{activity}`, without its ellipsis too.
@@ -1643,7 +1643,7 @@ pub struct WindowsRefusalsPlan {
     pub settings_not_saved: PlanLabel,
     /// Otherwise. It says no more than that something was not done.
     pub other: PlanLabel,
-    /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
+    /// If there are several, the line for each: the `{name}` and the `{message}`. Without a name, the message alone. Of
     /// one, the message is the text by itself.
     pub line: PlanLabel,
     /// So many lines at most, however much was refused.

@@ -141,7 +141,7 @@ fn line_of(plan: &'static KdePlan, wording: KdeWording, thing: &StoreRefusedThin
         | OperationRefusalReason::Setting { because: SettingRefusalReason::Undeclared, .. } => wording.message(&plan.refusals.mistake),
         OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost | OperationRefusalReason::Setting { .. } => legible_text(&refusal.message).into_owned(),
     };
-    wording.about_an_archive(&plan.refusals.line, &name_of(thing), message)
+    wording.about_a_thing(&plan.refusals.line, ("name", &name_of(thing)), message)
 }
 
 #[cfg(test)]

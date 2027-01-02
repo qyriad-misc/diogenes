@@ -154,7 +154,7 @@ impl KdeJobAsking<'_> {
         let (count, size) = (|number| format.text(CellValue::Count(number)), |bytes| format.text(CellValue::ByteCount(bytes)));
         // Which words, the number that they count by, and the numbers in them.
         let (instead, counts_by, numbers) = match doubt {
-            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), Some(entries), [("entries", count(entries)), ("folders", count(folders))]),
+            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), Some(entries), [("item_count", count(entries)), ("folders", count(folders))]),
             JobDoubt::NotEnoughRoom { files, folders, bytes, free_files, free_bytes } => match JobRoomLacking::of(files, folders, bytes, free_files, free_bytes) {
                 Some(JobRoomLacking::Bytes { needed, free }) => (Some(&plan.lacks_bytes), None, [("needed", size(needed)), ("free", size(free))]),
                 Some(JobRoomLacking::Files { needed, free }) => (Some(&plan.lacks_files), Some(needed), [("needed", count(needed)), ("free", count(free))]),
@@ -167,7 +167,7 @@ impl KdeJobAsking<'_> {
         };
         let value_of = |name: &str| match name {
             "activity" => self.planned.map(|planned| self.wording.plain(&planned.activity)),
-            "archive" => self.archive.map(|archive| KdePageTitle::of(archive).name),
+            "worked_on" => self.archive.map(|archive| KdePageTitle::of(archive).name),
             "destination" => self.destination.map(|folder| legible_text(&folder.last_name_lossy()).into_owned()),
             _ => numbers.iter().find(|(number, _)| *number == name).map(|(_, text)| text.clone()),
         };
@@ -184,11 +184,11 @@ impl KdeJobAsking<'_> {
     fn password(&self, for_entry: Option<&JobItemLabel>, attempt: u32, replied: impl FnOnce(KdeJobReply) + 'static) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
         let plan = &self.plan.password;
         let value_of = |name: &str| match name {
-            "entry" => for_entry.map(|entry| legible_text(&entry.0).into_owned()),
-            "archive" => self.archive.map(|archive| KdePageTitle::of(archive).name),
+            "item" => for_entry.map(|entry| legible_text(&entry.0).into_owned()),
+            "worked_on" => self.archive.map(|archive| KdePageTitle::of(archive).name),
             _ => None,
         };
-        let prompt = if for_entry.is_some() { &plan.prompt_for_entry } else { &plan.prompt_for_archive };
+        let prompt = if for_entry.is_some() { &plan.prompt_for_entry } else { &plan.prompt_for_the_whole };
         let refusal = (attempt > 1).then(|| self.wording.message(&plan.after_a_wrong_one));
         new_password_dialog(self.ui, self.parent, &fill(&self.wording.message(prompt), value_of), refusal.as_deref(), move |_ui, typed| {
             replied(reply_to_password(typed, plan.cancel));
@@ -219,7 +219,7 @@ mod tests {
         let (plan, wording) = (&PLAN.job_questions.go_ahead, KdeWording { phrases: &[], messages: &[] });
         let text = |instead, counts_by| {
             let (_, text) = words_of_go_ahead(plan, wording, instead, counts_by);
-            text.strip_prefix("{activity} “{archive}”\n\n").expect("which job it is, above whichever text it is (0051 section 2)").to_owned()
+            text.strip_prefix("{activity} “{worked_on}”\n\n").expect("which job it is, above whichever text it is (0051 section 2)").to_owned()
         };
         assert_eq!(text(None, Some(1)), wording.message(&plan.text_of_one));
         assert_ne!(text(None, Some(2)), text(None, Some(1)));

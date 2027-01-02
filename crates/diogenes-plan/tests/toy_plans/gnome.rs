@@ -440,8 +440,8 @@
                                 performs: HerbariumOperation::Export.id(),
                                 destination: PARAM_DESTINATION,
                                 entries: PARAM_SPECIMENS,
-                                drag: GnomeDragOutPolicy::ExtractAfterDrop,
-                                copy: GnomeCopyOutPolicy::ExtractOnPaste,
+                                drag: GnomeDragOutPolicy::MakeAfterDrop,
+                                copy: GnomeCopyOutPolicy::MakeOnPaste,
                                 because: rule("gnome.transfer.after-drop", "docs/decisions/0010-gnome-frontend.md D5"),
                             }),
                             empty: GnomeEmptyListPlan {
@@ -568,7 +568,7 @@
                 default_width: 420,
                 default_height: 480,
                 header_bar: GnomeHeaderBarPlan {
-                    title: GnomeWindowTitle::OverTheDocument { title: words("Properties"), subtitle: words("{archive}") },
+                    title: GnomeWindowTitle::OverTheDocument { title: words("Properties"), subtitle: words("{document}") },
                     start: list![],
                     end: list![],
                     because: rule("gnome.header.dialog", DIALOGS),
@@ -735,11 +735,11 @@
             job(HerbariumOperation::Discard, "discarding", "discard", None),
         ],
         job_presentation: GnomeJobPresentationPlan {
-            one: words("{activity} “{archive}”"),
+            one: words("{activity} “{worked_on}”"),
             several: words("{count} Operations in Progress"),
             waiting: words("Waiting for an answer"),
             ended: GnomeJobEndingWords {
-                completed: words("Finished {activity} “{archive}”"),
+                completed: words("Finished {activity} “{worked_on}”"),
                 left_out_one: platform_says("One specimen was left out."),
                 left_out_many: platform_says("{count} specimens were left out."),
                 left_incomplete_one: platform_says("One unfinished file could not be removed."),
@@ -752,8 +752,8 @@
                 in_place_many: platform_says("{count} specimens were finished before this stopped, and were not removed."),
                 in_place_some: platform_says("Some specimens were finished before this stopped, and were not removed."),
                 in_place_perhaps: platform_says("Some specimens may have been finished before this stopped."),
-                cancelled: words("Cancelled {activity} “{archive}”"),
-                failed: words("Failed to {act} “{archive}”"),
+                cancelled: words("Cancelled {activity} “{worked_on}”"),
+                failed: words("Failed to {act} “{worked_on}”"),
             },
             row: GnomeJobRowPlan {
                 line: PlanJobLineOrder { steps: list![
@@ -786,7 +786,7 @@
                 because: rule("gnome.job.row", JOBS),
             },
             toast: GnomeJobToastPlan {
-                completed: words("{activity} “{archive}” has finished"),
+                completed: words("{activity} “{worked_on}” has finished"),
                 open_folder: words("Open Folder"),
                 folder_not_shown: platform_says("“{folder}” could not be opened."),
                 because: rule("gnome.job.toast-when-it-ends", "https://developer.gnome.org/hig/patterns/feedback/toasts.html"),
@@ -794,7 +794,7 @@
             not_done: GnomeJobNotDonePlan { unanswerable_for_ms: 1000, because: rule("gnome.job.not-done-is-an-alert", "docs/decisions/0058-a-failed-job-in-the-window-in-front.md") },
             report: GnomeJobReportPlan {
                 title: words("Details"),
-                subtitle: words("{archive}"),
+                subtitle: words("{worked_on}"),
                 width: 480,
                 height: 480,
                 now_called: platform_says("It is now “{name}”."),
@@ -838,7 +838,7 @@
                         answer(GnomeJobAnswer::Replace, words("Replace"), GnomeResponseAppearance::Destructive),
                     ],
                 },
-                about: words("{activity} “{archive}”"),
+                about: words("{activity} “{worked_on}”"),
                 left: GnomeJobQuestionLeft::PressesItsButton,
                 focus: GnomeJobAnswer::Skip,
                 unanswerable_for_ms: 1000,
@@ -884,7 +884,7 @@
             },
             entry_failed: GnomeEntryFailedPlan {
                 dialog: GnomeAlertDialogPlan {
-                    heading: words("Problem With “{entry}”"),
+                    heading: words("Problem With “{item}”"),
                     body: None,
                     responses: list![
                         answer(GnomeJobAnswer::StopJob, words("Stop"), GnomeResponseAppearance::Default),
@@ -899,16 +899,16 @@
             go_ahead: GnomeGoAheadPlan {
                 dialog: GnomeAlertDialogPlan {
                     heading: words("Make {folders} Folders?"),
-                    body: Some(platform_says("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
+                    body: Some(platform_says("{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     responses: list![
                         has_escape(GnomeJobAnswer::StopJob, words("Cancel")),
                         answer(GnomeJobAnswer::GoAhead, words("{go_on}"), GnomeResponseAppearance::Default),
                     ],
                 },
-                about: words("{activity} “{archive}”"),
-                body_of_one: platform_says("One item from “{archive}” makes {folders} folders that it does not list."),
+                about: words("{activity} “{worked_on}”"),
+                body_of_one: platform_says("One item from “{worked_on}” makes {folders} folders that it does not list."),
                 left: GnomeJobQuestionLeft::PressesItsButton,
-                so_far: GnomeGoAheadWords { heading: words("Make More Than {folders} Folders?"), body: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), body_of_one: Some(platform_says("The first item of “{archive}” alone makes more than {folders} folders that it does not list.")) },
+                so_far: GnomeGoAheadWords { heading: words("Make More Than {folders} Folders?"), body: platform_says("The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), body_of_one: Some(platform_says("The first item of “{worked_on}” alone makes more than {folders} folders that it does not list.")) },
                 lacks_bytes: GnomeGoAheadWords { heading: words("Not Enough Space"), body: platform_says("This takes {needed}, and “{destination}” has {free} free."), body_of_one: None },
                 lacks_files: GnomeGoAheadWords { heading: words("Too Many Files for the Disk"), body: platform_says("This makes {needed} files and folders, and “{destination}” has room for {free} more."), body_of_one: Some(platform_says("This makes one file or folder, and “{destination}” has room for {free} more.")) },
                 because: rule("gnome.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
@@ -920,7 +920,7 @@
         },
         quit_with_jobs: None,
         refusals: GnomeRefusalsPlan {
-            one: words("Failed to {act} “{archive}”"),
+            one: words("Failed to {act} “{worked_on}”"),
             same_operation: words("Failed to {act}"),
             settings_not_saved: words("Settings Not Saved"),
             setting_not_written: PlanMessage { text: PlanMessageText::Platform { text: text!("the disk may be full.") }, shows_final_full_stop: false },
@@ -930,7 +930,7 @@
                 folder_is_closed: platform_says("“{folder}” is closed."),
             },
             other: words("Action Not Performed"),
-            line: words("“{archive}”: {message}"),
+            line: words("“{name}”: {message}"),
             lines: 3,
             more: platform_says("And {count} more."),
             mistake: platform_says("That is a mistake in this app. Its log says more."),

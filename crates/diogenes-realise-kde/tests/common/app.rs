@@ -14,7 +14,7 @@ use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeAppl
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuPlan, KdeIconName, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
     KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdeNotDonePlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeSpelledNamePlan, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan, KdeTabNamesPlan, KdeTextElide, KdeTitleOfAnArchive,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdeNotDonePlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeSpelledNamePlan, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan, KdeTabNamesPlan, KdeTextElide, KdeTitleOfWorkedOn,
 };
 use diogenes_plan::{Because, PlanDigest, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
@@ -244,7 +244,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
         job_questions: KdeJobQuestionsPlan {
             name_taken: KdeNameTakenPlan { title: PlanLabel::platform("File Already Exists"), refused_title: PlanLabel::platform(""), source: KdeNameTakenSource::InTheArchive, cancel, because: BECAUSE },
             name_taken_by_a_folder: KdeNameTakenByAFolderPlan { title: PlanLabel::platform("Already Exists as Folder"), because: BECAUSE },
-            password: KdeJobPasswordPlan { prompt_for_entry: nothing(), prompt_for_archive: nothing(), after_a_wrong_one: nothing(), cancel, because: BECAUSE },
+            password: KdeJobPasswordPlan { prompt_for_entry: nothing(), prompt_for_the_whole: nothing(), after_a_wrong_one: nothing(), cancel, because: BECAUSE },
             entry_failed: KdeEntryFailedPlan { cancel, because: BECAUSE },
             go_ahead: KdeGoAheadPlan {
                 message_box: KdeMessageBoxPlan {
@@ -258,11 +258,11 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
                     ]
                     .into(),
                 },
-                about: PlanLabel::platform("{activity} at {archive}"),
+                about: PlanLabel::platform("{activity} at {worked_on}"),
                 text_of_one: nothing(),
                 so_far: KdeGoAheadWords { title: PlanLabel::platform("more than {folders}"), text: nothing(), text_of_one: None },
                 lacks_bytes: KdeGoAheadWords { title: PlanLabel::platform("{needed} into {destination}"), text: nothing(), text_of_one: None },
-                lacks_files: KdeGoAheadWords { title: PlanLabel::platform("{needed} of {archive}, {free}"), text: nothing(), text_of_one: None },
+                lacks_files: KdeGoAheadWords { title: PlanLabel::platform("{needed} of {worked_on}, {free}"), text: nothing(), text_of_one: None },
                 cancel: KdeJobQuestionCancel::StopJob,
                 because: BECAUSE,
             },
@@ -285,8 +285,8 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
             in_place_many: says("{count} were finished."),
             in_place_some: says("Some were finished."),
             in_place_perhaps: says("Some may have been finished."),
-            line: PlanLabel::platform("{archive}: {message}"),
-            left_behind_title: KdeTitleOfAnArchive { named: PlanLabel::platform("Remains of {archive}"), nameless: PlanLabel::platform("Remains") },
+            line: PlanLabel::platform("{worked_on}: {message}"),
+            left_behind_title: KdeTitleOfWorkedOn { named: PlanLabel::platform("Remains of {worked_on}"), nameless: PlanLabel::platform("Remains") },
             message: KdeJobEndMessagePlan {
                 if_something_is_missing: KdeMessageType::Warning,
                 if_only_names_differ: KdeMessageType::Information,
@@ -296,7 +296,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
                 details_icon: KdeIconName(Cow::Borrowed("")),
                 because: BECAUSE,
             },
-            report: KdeJobReportPlan { title: KdeTitleOfAnArchive { named: PlanLabel::platform("More on {archive}"), nameless: PlanLabel::platform("More") }, text: says("Not everything in {archive}:"), now_called: says("Now {name}."), not_named_one: says("One more."), not_named_many: says("{count} more."), because: BECAUSE },
+            report: KdeJobReportPlan { title: KdeTitleOfWorkedOn { named: PlanLabel::platform("More on {worked_on}"), nameless: PlanLabel::platform("More") }, text: says("Not everything in {worked_on}:"), now_called: says("Now {name}."), not_named_one: says("One more."), not_named_many: says("{count} more."), because: BECAUSE },
             leftover: KdeLeftoverMessagePlan {
                 message_type: KdeMessageType::Information,
                 heading: PlanLabel::platform("Left behind"),
@@ -313,9 +313,9 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
         row_in_doubt: KdeRowInDoubtPlan { emblem: KdeIconName(Cow::Borrowed("")), description: nothing(), because: BECAUSE },
         spelled_name: KdeSpelledNamePlan { spoken: PlanLabel::platform(""), one_space: PlanLabel::platform(""), several_spaces: PlanLabel::platform(""), one_character: PlanLabel::platform(""), several_characters: PlanLabel::platform(""), because: BECAUSE },
         log: KdeLogPlan { category: Cow::Borrowed("org.example.Test"), because: BECAUSE },
-        not_done: KdeNotDonePlan { title: KdeTitleOfAnArchive { named: PlanLabel::platform("Cannot {act} {archive}"), nameless: PlanLabel::platform("Cannot {act}") }, because: BECAUSE },
+        not_done: KdeNotDonePlan { title: KdeTitleOfWorkedOn { named: PlanLabel::platform("Cannot {act} {worked_on}"), nameless: PlanLabel::platform("Cannot {act}") }, because: BECAUSE },
         refusals: KdeRefusalsPlan {
-            line: PlanLabel::platform("{archive}: {message}"),
+            line: PlanLabel::platform("{name}: {message}"),
             several: says("Not done:"),
             settings_not_saved: says("Not saved:"),
             mistake: nothing(),

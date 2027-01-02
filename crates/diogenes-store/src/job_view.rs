@@ -31,7 +31,7 @@ pub struct StoreJobState {
     pub document: Option<DocumentId>,
     /// What it works on, as the request called it when the job began: not always the document's own path (0068). For a sentence that has to name
     /// it when there is no document any more, as where a job is shown that has outlived its
-    /// window (0027 item 4.1).
+    /// window (0027 item 4.1). In a plan's words this is `{worked_on}`.
     pub archive: DocumentLocation,
     /// The folder it writes to, for "show in folder" affordances (0008 A6).
     pub destination: Option<JobWirePath>,

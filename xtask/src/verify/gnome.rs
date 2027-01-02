@@ -353,11 +353,11 @@ impl DesktopChecks for GnomeChecks {
         let plan = &self.plan().refusals;
         let act = self.plan().jobs.iter().find(|job| job.operation == *operation).map(|job| label(&job.act)).unwrap_or_default();
         let (heading, body) = match &things[..] {
-            [(Some(archive), message)] => (label(&plan.one).replace("{archive}", archive), message.clone()),
+            [(Some(archive), message)] => (label(&plan.one).replace("{worked_on}", archive), message.clone()),
             [(None, message)] => (label(&plan.same_operation), message.clone()),
             several => {
                 let line = |(archive, message): &(Option<String>, String)| match archive {
-                    Some(archive) => label(&plan.line).replace("{archive}", archive).replace("{message}", message),
+                    Some(archive) => label(&plan.line).replace("{name}", archive).replace("{message}", message),
                     None => message.clone(),
                 };
                 let shown = several.len().min(plan.lines as usize);

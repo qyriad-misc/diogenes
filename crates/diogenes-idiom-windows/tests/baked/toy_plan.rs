@@ -1870,7 +1870,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
     job_presentation: diogenes_plan::windows::WindowsJobPresentationPlan {
         one: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
             },
             ellipsis: true,
             access_key: None,
@@ -1893,7 +1893,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             completed: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” has finished",
+                        "{activity} “{worked_on}” has finished",
                     ),
                 },
                 ellipsis: false,
@@ -1992,7 +1992,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             cancelled: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” was cancelled",
+                        "{activity} “{worked_on}” was cancelled",
                     ),
                 },
                 ellipsis: false,
@@ -2001,7 +2001,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             failed: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” has failed",
+                        "{activity} “{worked_on}” has failed",
                     ),
                 },
                 ellipsis: false,
@@ -2205,7 +2205,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             heading: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "Not everything in “{archive}” is as you asked",
+                        "Not everything in “{worked_on}” is as you asked",
                     ),
                 },
                 ellipsis: false,
@@ -2388,7 +2388,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             },
             about: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2556,7 +2556,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 heading: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "There is a problem with “{entry}”",
+                            "There is a problem with “{item}”",
                         ),
                     },
                     ellipsis: false,
@@ -2635,7 +2635,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 body: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2675,7 +2675,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             },
             about: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2683,7 +2683,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             body_of_one: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "One item from “{archive}” makes {folders} folders that it does not list.",
+                        "One item from “{worked_on}” makes {folders} folders that it does not list.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -2702,7 +2702,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 body: diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2710,7 +2710,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 body_of_one: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list.",
+                            "The first item of “{worked_on}” alone makes more than {folders} folders that it does not list.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2770,7 +2770,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
         one: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed(
-                    "{activity} “{archive}” has failed",
+                    "{activity} “{worked_on}” has failed",
                 ),
             },
             ellipsis: false,
@@ -2799,7 +2799,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
         },
         line: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("“{archive}”: {message}"),
+                text: alloc::borrow::Cow::Borrowed("“{name}”: {message}"),
             },
             ellipsis: false,
             access_key: None,

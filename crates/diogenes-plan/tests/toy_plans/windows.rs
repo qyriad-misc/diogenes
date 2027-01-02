@@ -591,11 +591,11 @@
             job(HerbariumOperation::Discard, "discarding", None),
         ],
         job_presentation: WindowsJobPresentationPlan {
-            one: words("{activity} “{archive}”").with_ellipsis(),
+            one: words("{activity} “{worked_on}”").with_ellipsis(),
             several: words("{count} operations in progress"),
             waiting: words("Waiting for an answer"),
             ended: WindowsJobEndingWords {
-                completed: words("{activity} “{archive}” has finished"),
+                completed: words("{activity} “{worked_on}” has finished"),
                 left_out_one: platform_says("One item was left out."),
                 left_out_many: platform_says("{count} items were left out."),
                 left_incomplete_one: platform_says("One unfinished file could not be removed."),
@@ -608,8 +608,8 @@
                 in_place_many: platform_says("{count} items were finished before this stopped, and were not removed."),
                 in_place_some: platform_says("Some items were finished before this stopped, and were not removed."),
                 in_place_perhaps: platform_says("Some items may have been finished before this stopped."),
-                cancelled: words("{activity} “{archive}” was cancelled"),
-                failed: words("{activity} “{archive}” has failed"),
+                cancelled: words("{activity} “{worked_on}” was cancelled"),
+                failed: words("{activity} “{worked_on}” has failed"),
             },
             row: WindowsJobRowPlan {
                 line: PlanJobLineOrder { steps: list![
@@ -642,7 +642,7 @@
                 because: rule("windows.job.row", PROGRESS),
             },
             report: WindowsJobReportPlan {
-                heading: words("Not everything in “{archive}” is as you asked"),
+                heading: words("Not everything in “{worked_on}” is as you asked"),
                 width: 520,
                 height: 420,
                 now_called: platform_says("It is now “{name}”."),
@@ -679,7 +679,7 @@
                         answers(WindowsJobAnswer::Skip, "Skip", 'S', true, false),
                     ],
                 },
-                about: words("{activity} “{archive}”"),
+                about: words("{activity} “{worked_on}”"),
                 left: WindowsJobQuestionLeft::SetsAside,
                 existing: words("Already there"),
                 incoming: words("New"),
@@ -715,7 +715,7 @@
             },
             entry_failed: WindowsEntryFailedPlan {
                 prompt: WindowsPromptPlan {
-                    heading: words("There is a problem with “{entry}”"),
+                    heading: words("There is a problem with “{item}”"),
                     body: None,
                     buttons: list![
                         answers(WindowsJobAnswer::TryAgain, "Try again", 'T', false, false),
@@ -730,16 +730,16 @@
             go_ahead: WindowsGoAheadPlan {
                 prompt: WindowsPromptPlan {
                     heading: words("Make {folders} folders?"),
-                    body: Some(platform_says("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
+                    body: Some(platform_says("{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     buttons: list![
                         WindowsPromptButton { answer: WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::GoAhead), label: words("{go_on}"), is_default: false, is_cancel: false },
                         answers(WindowsJobAnswer::StopJob, "Cancel", 'C', true, true),
                     ],
                 },
-                about: words("{activity} “{archive}”"),
-                body_of_one: platform_says("One item from “{archive}” makes {folders} folders that it does not list."),
+                about: words("{activity} “{worked_on}”"),
+                body_of_one: platform_says("One item from “{worked_on}” makes {folders} folders that it does not list."),
                 left: WindowsJobQuestionLeft::PressesItsButton,
-                so_far: WindowsGoAheadWords { heading: words("Make more than {folders} folders?"), body: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), body_of_one: Some(platform_says("The first item of “{archive}” alone makes more than {folders} folders that it does not list.")) },
+                so_far: WindowsGoAheadWords { heading: words("Make more than {folders} folders?"), body: platform_says("The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), body_of_one: Some(platform_says("The first item of “{worked_on}” alone makes more than {folders} folders that it does not list.")) },
                 lacks_bytes: WindowsGoAheadWords { heading: words("Not enough space"), body: platform_says("This takes {needed}, and “{destination}” has {free} free."), body_of_one: None },
                 lacks_files: WindowsGoAheadWords { heading: words("Too many files for the disk"), body: platform_says("This makes {needed} files and folders, and “{destination}” has room for {free} more."), body_of_one: Some(platform_says("This makes one file or folder, and “{destination}” has room for {free} more.")) },
                 because: rule("windows.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
@@ -747,11 +747,11 @@
         },
         quit_with_jobs: None,
         refusals: WindowsRefusalsPlan {
-            one: words("{activity} “{archive}” has failed"),
+            one: words("{activity} “{worked_on}” has failed"),
             same_operation: words("{activity} has failed"),
             settings_not_saved: words("Settings not saved"),
             other: words("This was not done"),
-            line: words("“{archive}”: {message}"),
+            line: words("“{name}”: {message}"),
             lines: 3,
             more: platform_says("And {count} more."),
             mistake: platform_says("That is a mistake in this app. Its log says more."),

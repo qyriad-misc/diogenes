@@ -9,7 +9,7 @@ use diogenes_plan::render_message;
 
 use super::accessibility::AccessibleNode;
 use super::job_runs::{ARCHIVE, PATIENCE, SMALL, ask_helper, left_over, make_archive, make_with_helper, wait_until, windows, with_session, with_session_on};
-use super::kde::{KdeChecks, title_about_an_archive, title_of_what_was_not_done};
+use super::kde::{KdeChecks, title_about_worked_on, title_of_what_was_not_done};
 use super::kde_jobs::{close_window, events, extract, label, start_job_view_server};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::session::{AppSession, SessionRequest};
@@ -181,10 +181,10 @@ fn report_of<'a>(shown: &'a [AccessibleNode], text: &str) -> Option<(&'a str, Ve
 
 /// Each class' sentence, and below that each thing, whatever its name is like.
 fn differences_of_the_report(checks: &KdeChecks, shown: &[AccessibleNode], capture: &str) -> Vec<String> {
-    let text = render_message(&checks.plan().job_endings.report.text, ARCHIVER.messages).replace("{archive}", "torn.zip");
+    let text = render_message(&checks.plan().job_endings.report.text, ARCHIVER.messages).replace("{worked_on}", "torn.zip");
     let Some((title, lines)) = report_of(shown, &text) else { return vec![format!("nothing says “{text}” ({capture}.png)")] };
     let mut differences = Vec::new();
-    let planned = title_about_an_archive(&checks.plan().job_endings.report.title, Some("torn.zip"));
+    let planned = title_about_worked_on(&checks.plan().job_endings.report.title, Some("torn.zip"));
     if title != planned {
         differences.push(format!("the report should be titled “{planned}”, and is “{title}” ({capture}.png)"));
     }

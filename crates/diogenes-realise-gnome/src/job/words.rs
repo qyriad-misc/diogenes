@@ -135,7 +135,7 @@ impl GnomeJobWords {
         // app of ours starts a job on one yet.
         let archive = name_of(&job.archive);
         let mut arguments = vec![("activity", activity.as_str()), ("act", act.as_str())];
-        arguments.extend(archive.as_deref().map(|archive| ("archive", archive)));
+        arguments.extend(archive.as_deref().map(|archive| ("worked_on", archive)));
         fill(&self.wording.plain(label), &arguments)
     }
 }

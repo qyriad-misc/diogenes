@@ -2492,7 +2492,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
     job_presentation: MacosJobPresentationPlan {
         one: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("{activity} “{archive}”"),
+                text: Cow::Borrowed("{activity} “{worked_on}”"),
             },
             ellipsis: false,
             access_key: None,
@@ -2507,7 +2507,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
         ended: MacosJobEndingWords {
             completed: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” Has Finished"),
+                    text: Cow::Borrowed("{activity} “{worked_on}” Has Finished"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2598,14 +2598,14 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             },
             cancelled: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” Was Cancelled"),
+                    text: Cow::Borrowed("{activity} “{worked_on}” Was Cancelled"),
                 },
                 ellipsis: false,
                 access_key: None,
             },
             failed: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
+                    text: Cow::Borrowed("{activity} “{worked_on}” Has Failed"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2798,7 +2798,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             heading: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed(
-                        "Not everything in “{archive}” is as you asked.",
+                        "Not everything in “{worked_on}” is as you asked.",
                     ),
                 },
                 ellipsis: false,
@@ -2968,7 +2968,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             },
             about: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}”"),
+                    text: Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3138,7 +3138,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 critical: false,
                 message_text: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("There is a problem with “{entry}”."),
+                        text: Cow::Borrowed("There is a problem with “{item}”."),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -3214,7 +3214,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 informative_text: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3251,7 +3251,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             },
             about: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}”"),
+                    text: Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3259,7 +3259,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             informative_text_of_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        "One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -3276,7 +3276,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 informative_text: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3284,7 +3284,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 informative_text_of_one: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first item of “{worked_on}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3396,7 +3396,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
         },
         about: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("{activity} “{archive}”"),
+                text: Cow::Borrowed("{activity} “{worked_on}”"),
             },
             ellipsis: false,
             access_key: None,
@@ -3416,7 +3416,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
     refusals: MacosRefusalsPlan {
         one: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
+                text: Cow::Borrowed("{activity} “{worked_on}” Has Failed"),
             },
             ellipsis: false,
             access_key: None,
@@ -3444,7 +3444,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
         },
         line: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("“{archive}”: {message}"),
+                text: Cow::Borrowed("“{name}”: {message}"),
             },
             ellipsis: false,
             access_key: None,
@@ -3835,7 +3835,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 looked_up_by: MacosClassLookup::Nobody,
             },
             MacosRuntimeClassPlan {
-                name: Cow::Borrowed("DiogenesMacosArchiveWindowController"),
+                name: Cow::Borrowed("DiogenesMacosDocumentWindowController"),
                 looked_up_by: MacosClassLookup::Nobody,
             },
             MacosRuntimeClassPlan {

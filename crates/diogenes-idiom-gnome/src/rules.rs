@@ -131,7 +131,7 @@ pub struct GnomeIdiomRules {
     pub browser_window: GnomeWindowRule,
     /// The window of a fact sheet scene: a dialog.
     pub fact_sheet_window: GnomeWindowRule,
-    /// What stands under its title: `{archive}`, the document's name.
+    /// What stands under its title: `{document}`, the document's name.
     pub fact_sheet_subtitle: &'static str,
     /// How the window of a document houses it, by whether documents may share one.
     pub housing: GnomeRuleTable<GnomeHousingRule>,

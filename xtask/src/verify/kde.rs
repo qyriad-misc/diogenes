@@ -11,7 +11,7 @@ use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::KDE_OVERRIDES;
 use diogenes_idiom_kde::{KdeIdiomRules, resolve_kde};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeCollectionExtent, KdeFileDialogMode, KdeFileDialogPlan, KdeGatheringDialog, KdeGuiItem, KdeMenuItem, KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxText, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeTitleOfAnArchive, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeCollectionExtent, KdeFileDialogMode, KdeFileDialogPlan, KdeGatheringDialog, KdeGuiItem, KdeMenuItem, KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxText, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeTitleOfWorkedOn, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
     KdeWindowFrame, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
@@ -487,7 +487,7 @@ impl DesktopChecks for KdeChecks {
         // Several are about no one archive.
         let archive = if let [(archive, _)] = &things[..] { archive.as_deref() } else { None };
         let line = |(archive, message): &(Option<String>, String)| match archive {
-            Some(archive) => label(&plan.line).replace("{archive}", archive).replace("{message}", message),
+            Some(archive) => label(&plan.line).replace("{name}", archive).replace("{message}", message),
             None => message.clone(),
         };
         let holds = match &things[..] {
@@ -581,14 +581,14 @@ impl DesktopChecks for KdeChecks {
 /// KDE's own dialog, in our process. Qt has one too, which shows where the platform theme is
 /// not found; it words its fields otherwise ("File name:", "Files of type:").
 /// What a box is titled that is about this archive, or about one without a name.
-pub(super) fn title_about_an_archive(KdeTitleOfAnArchive { named, nameless }: &KdeTitleOfAnArchive, archive: Option<&str>) -> String {
-    let title = archive.map_or_else(|| label(nameless), |archive| label(named).replace("{archive}", archive));
+pub(super) fn title_about_worked_on(KdeTitleOfWorkedOn { named, nameless }: &KdeTitleOfWorkedOn, archive: Option<&str>) -> String {
+    let title = archive.map_or_else(|| label(nameless), |archive| label(named).replace("{worked_on}", archive));
     format!("{title} — {}", ARCHIVER.identity.display_name)
 }
 
 pub(super) fn title_of_what_was_not_done(plan: &KdePlan, operation: OperationId, archive: Option<&str>) -> String {
     let act = plan.jobs.iter().find(|job| job.operation == operation).map(|job| label(&job.act)).unwrap_or_default();
-    title_about_an_archive(&plan.not_done.title, archive).replace("{act}", &act)
+    title_about_worked_on(&plan.not_done.title, archive).replace("{act}", &act)
 }
 
 pub(super) fn compare_file_dialog(applications: &[AccessibleNode], planned: &KdeFileDialogPlan) -> ComparisonOutcome {

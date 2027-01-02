@@ -138,7 +138,7 @@ pub enum PlanMessageText {
 /// The text of a label, for a control that shows no mnemonic or takes it
 /// separately (0002 D8.2).
 ///
-/// `catalogue` is `AppDefinition::phrases` (0002 D8.3). Arguments (`{archive}`)
+/// `catalogue` is `AppDefinition::phrases` (0002 D8.3). Arguments (`{document}`)
 /// are left as they stand: their values exist only at run time, and each
 /// realiser formats them with its platform's formatters before it puts them in
 /// (0003 D5.5).
@@ -201,7 +201,7 @@ pub fn escape_mnemonic_markers(value: &str, marker: PlanMnemonicMarker) -> Strin
 /// the doubling, so a realiser whose toolkit parses markers always comes here
 /// and never calls [`render_label`].
 ///
-/// The name of an argument (`{archive}`) is not among the words, so nothing in it
+/// The name of an argument (`{document}`) is not among the words, so nothing in it
 /// is marked. A value put in its place afterwards may itself contain the marker:
 /// pass it through [`escape_mnemonic_markers`] first, or "R&D.zip" loses its "&"
 /// and gains a mnemonic.

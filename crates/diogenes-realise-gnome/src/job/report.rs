@@ -54,7 +54,7 @@ impl GnomeJobReports {
 
         let plan = &self.words.plan.job_presentation.report;
         let title = self.words.wording.plain(&plan.title);
-        let subtitle = archive.map(|archive| fill(&self.words.wording.plain(&plan.subtitle), &[("archive", &archive)])).unwrap_or_default();
+        let subtitle = archive.map(|archive| fill(&self.words.wording.plain(&plan.subtitle), &[("worked_on", &archive)])).unwrap_or_default();
         let (dialog, _) = dialog_of(&title, &subtitle, lines, plan.width, plan.height);
 
         let open = Rc::downgrade(&self.open);

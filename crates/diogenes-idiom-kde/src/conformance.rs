@@ -354,7 +354,7 @@ impl<'a> Check<'a> {
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
         let KdeRefusalsPlan { line, several, settings_not_saved, mistake, setting_not_written, because: _ } = &self.plan.refusals;
         let texts = [
-            ("its line for each thing", render_label(line, self.definition.phrases), &["{archive}", "{message}"][..]),
+            ("its line for each thing", render_label(line, self.definition.phrases), &["{name}", "{message}"][..]),
             ("what stands above several", render_message(several, self.definition.messages), &[]),
             ("what stands above settings that were not saved", render_message(settings_not_saved, self.definition.messages), &[]),
             ("what it says of a mistake", render_message(mistake, self.definition.messages), &[]),
@@ -396,8 +396,8 @@ impl<'a> Check<'a> {
         }
         for (what, text, argument) in [
             ("where a thing is now that has another name", self.tells(&endings.report.now_called), "{name}"),
-            ("which archive a report is about", self.tells(&endings.report.text), "{archive}"),
-            ("which archive a box about a job is about", render_label(&endings.line, self.definition.phrases), "{archive}"),
+            ("which archive a report is about", self.tells(&endings.report.text), "{worked_on}"),
+            ("which archive a box about a job is about", render_label(&endings.line, self.definition.phrases), "{worked_on}"),
             ("what a box about a job is to say", render_label(&endings.line, self.definition.phrases), "{message}"),
         ] {
             if !text.contains(argument) {
@@ -406,10 +406,10 @@ impl<'a> Check<'a> {
         }
         for (about, title) in titles_of_boxes_about_jobs(self.plan) {
             let [named, nameless] = [&title.named, &title.nameless].map(|label| render_label(label, self.definition.phrases));
-            if !named.contains("{archive}") {
-                self.fail("KDE", format!("the title of a box about {about} does not say of which archive: “{named}” has no {{archive}}"));
+            if !named.contains("{worked_on}") {
+                self.fail("KDE", format!("the title of a box about {about} does not say of which archive: “{named}” has no {{worked_on}}"));
             }
-            if nameless.contains("{archive}") {
+            if nameless.contains("{worked_on}") {
                 self.fail("KDE", format!("the title of a box about {about}, of an archive that has no name to show, is “{nameless}”, which would have a hole in it"));
             }
             for text in [&named, &nameless] {
@@ -694,7 +694,7 @@ impl<'a> Check<'a> {
             KdeMessageBoxText::Message(message) => render_message(message, self.definition.messages),
             KdeMessageBoxText::Heading(heading) => says(heading),
         };
-        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
+        let (folders, room) = (&["{worked_on}", "{item_count}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
         let texts = [
             ("many folders", (says(&message_box.title), text), &folders[..]),
             ("many folders so far", words(so_far), folders),
@@ -714,14 +714,14 @@ impl<'a> Check<'a> {
             }
         }
         let says_who = render_label(about, self.definition.phrases);
-        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
+        for argument in ["{activity}", "{worked_on}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
             self.fail("C12", format!("the question whether to go ahead does not say which job asks: “{says_who}” has no `{argument}`"));
         }
         self.c12_what_goes_on_is_called_by_its_operation();
         // A number that may be 1 has a text for that, in which it is a word.
         let of_one = [
-            ("many folders", Some(text_of_one), &["{archive}", "{folders}"][..], "{entries}"),
-            ("many folders so far", so_far.text_of_one.as_ref(), &["{archive}", "{folders}"], "{entries}"),
+            ("many folders", Some(text_of_one), &["{worked_on}", "{folders}"][..], "{item_count}"),
+            ("many folders so far", so_far.text_of_one.as_ref(), &["{worked_on}", "{folders}"], "{item_count}"),
             ("too few files", lacks_files.text_of_one.as_ref(), &["{destination}", "{free}"], "{needed}"),
         ];
         for (of, text, arguments, counted) in of_one {

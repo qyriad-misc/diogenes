@@ -34,7 +34,7 @@ use diogenes_plan::kde::{
     KdeSettingsGroupPlan, KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken,
     KdeSetupGuiOptions, KdeSortWords, KdeSpelledNamePlan, KdeStandardAction,
     KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabNamesPlan, KdeTabsPlan,
-    KdeTextElide, KdeTitleOfAnArchive, KdeToolBarEntry, KdeToolBarItem,
+    KdeTextElide, KdeTitleOfWorkedOn, KdeToolBarEntry, KdeToolBarItem,
     KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
     KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
     KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
@@ -3351,15 +3351,15 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             prompt_for_entry: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "“{entry}” in “{archive}” is password protected. Please enter the password.",
+                        "“{item}” in “{worked_on}” is password protected. Please enter the password.",
                     ),
                 },
                 shows_final_full_stop: true,
             },
-            prompt_for_archive: PlanMessage {
+            prompt_for_the_whole: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "“{archive}” is password protected. Please enter the password.",
+                        "“{worked_on}” is password protected. Please enter the password.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -3396,7 +3396,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 text: KdeMessageBoxText::Message(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3428,7 +3428,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
             about: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}”"),
+                    text: Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3436,7 +3436,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             text_of_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        "One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -3452,7 +3452,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 text: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3460,7 +3460,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 text_of_one: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first item of “{worked_on}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3729,15 +3729,15 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         },
         line: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("“{archive}”: {message}"),
+                text: Cow::Borrowed("“{worked_on}”: {message}"),
             },
             ellipsis: false,
             access_key: None,
         },
-        left_behind_title: KdeTitleOfAnArchive {
+        left_behind_title: KdeTitleOfWorkedOn {
             named: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("Unfinished Files from {archive}"),
+                    text: Cow::Borrowed("Unfinished Files from {worked_on}"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3769,10 +3769,10 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
         },
         report: KdeJobReportPlan {
-            title: KdeTitleOfAnArchive {
+            title: KdeTitleOfWorkedOn {
                 named: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("Details for {archive}"),
+                        text: Cow::Borrowed("Details for {worked_on}"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -3788,7 +3788,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             text: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "Not everything in “{archive}” is as you asked.",
+                        "Not everything in “{worked_on}” is as you asked.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -3866,10 +3866,10 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         },
     },
     not_done: KdeNotDonePlan {
-        title: KdeTitleOfAnArchive {
+        title: KdeTitleOfWorkedOn {
             named: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("Could Not {act} {archive}"),
+                    text: Cow::Borrowed("Could Not {act} {worked_on}"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3898,7 +3898,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
     refusals: KdeRefusalsPlan {
         line: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("“{archive}”: {message}"),
+                text: Cow::Borrowed("“{name}”: {message}"),
             },
             ellipsis: false,
             access_key: None,

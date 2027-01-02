@@ -488,7 +488,7 @@ impl<'a> KdeResolver<'a> {
                 activity: self.plain_title(activity),
                 act: self.plain_title(act),
                 go_on: self.go_on(doubts),
-                about_label: self.worked_on(operation),
+                about_label: self.noun_for_worked_on(operation),
                 destination_label: wording::words(rules.destination),
                 with_window: rules.with_window.clone(),
                 without_window: rules.without_window.clone(),
@@ -510,7 +510,7 @@ impl<'a> KdeResolver<'a> {
 
     /// What the thing an operation works on is called: its kind's noun, or the only kind's
     /// there is.
-    fn worked_on(&self, operation: &OperationDeclaration) -> PlanLabel {
+    fn noun_for_worked_on(&self, operation: &OperationDeclaration) -> PlanLabel {
         let mut kinds = self.definition.documents.iter().filter(|kind| is_offered(kind.offered_on));
         let kind = match operation.target {
             OperationTarget::Document(id) | OperationTarget::DocumentOrFiles(id) => kinds.find(|kind| kind.id == id),

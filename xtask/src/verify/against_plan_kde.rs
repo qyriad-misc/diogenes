@@ -36,7 +36,7 @@ const DIALOG: &[&str] = &["dialog"];
 
 const BY_THE_JOB: Presence = Presence::Perhaps("what KDE's window for a job says of it besides its line, and a row its activity while it has no line (KdeJobPlan, KdePlan::job_line)");
 const BY_THE_END: Presence = Presence::Perhaps("an end is told by a sentence for each class of things that there was one of (KdeJobEndingsPlan)");
-const BY_THE_NAME: Presence = Presence::Perhaps("a box about a job has one title for an archive with a name, and one for an archive without or for several (KdeTitleOfAnArchive)");
+const BY_THE_NAME: Presence = Presence::Perhaps("a box about a job has one title for an archive with a name, and one for an archive without or for several (KdeTitleOfWorkedOn)");
 const BY_THE_REFUSAL: Presence = Presence::Perhaps("which text a box has follows from what was refused (KdeRefusalsPlan)");
 const BY_WHAT_IS_HIDDEN: Presence = Presence::Perhaps("what is hidden in a name is said only of a name in which something is (KdeSpelledNamePlan)");
 const BY_THE_DOUBT: Presence = Presence::Perhaps("which of the texts for going ahead is put follows from the job's doubt and its numbers (KdeGoAheadPlan)");
@@ -107,7 +107,7 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeNameTakenPlan.refused_title", DIALOG, Presence::Perhaps("a name is refused in a box of its own, before this dialog (KdeNameTakenPlan)")),
     shown("KdeNameTakenByAFolderPlan.title", DIALOG, Presence::Always),
     shown("KdeJobPasswordPlan.prompt_for_entry", LABEL, Presence::Perhaps("an entry is locked, or the whole archive, or the last password was wrong (KdeJobPasswordPlan)")),
-    shown("KdeJobPasswordPlan.prompt_for_archive", LABEL, Presence::Perhaps("an entry is locked, or the whole archive, or the last password was wrong (KdeJobPasswordPlan)")),
+    shown("KdeJobPasswordPlan.prompt_for_the_whole", LABEL, Presence::Perhaps("an entry is locked, or the whole archive, or the last password was wrong (KdeJobPasswordPlan)")),
     shown("KdeJobPasswordPlan.after_a_wrong_one", LABEL, Presence::Perhaps("an entry is locked, or the whole archive, or the last password was wrong (KdeJobPasswordPlan)")),
     shown("KdeMessageBoxPlan.title", DIALOG, Presence::Always),
     shown("KdeMessageBoxText::Message", LABEL, Presence::Always),
@@ -145,8 +145,8 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeJobEndingsPlan.in_place_perhaps", LABEL, BY_THE_END),
     shown("KdeJobEndingsPlan.line", LABEL, BY_THE_END),
     // Of what a cancelled job left behind, of the report, and of what was not done.
-    shown("KdeTitleOfAnArchive.named", DIALOG, BY_THE_NAME),
-    shown("KdeTitleOfAnArchive.nameless", DIALOG, BY_THE_NAME),
+    shown("KdeTitleOfWorkedOn.named", DIALOG, BY_THE_NAME),
+    shown("KdeTitleOfWorkedOn.nameless", DIALOG, BY_THE_NAME),
     shown("KdeJobEndMessagePlan.details", BUTTON, BY_THE_END),
     shown("KdeJobReportPlan.text", LABEL, Presence::Always),
     shown("KdeJobReportPlan.now_called", &["list item"], BY_THE_END),

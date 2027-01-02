@@ -990,10 +990,10 @@ pub struct KdeNameTakenRule {
 /// A password is wanted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeJobPasswordRule {
-    /// What the dialog says if an entry is locked: `{entry}`, `{archive}`.
+    /// What the dialog says if an entry is locked: `{item}`, `{worked_on}`.
     pub for_entry: &'static str,
-    /// The same of a whole archive: `{archive}`.
-    pub for_archive: &'static str,
+    /// The same if all of it is locked: `{worked_on}`.
+    pub for_the_whole: &'static str,
     /// What it says once a password was wrong.
     pub after_a_wrong_one: &'static str,
     /// What "Cancel" does.
@@ -1014,9 +1014,9 @@ pub struct KdeEntryFailedRule {
 /// So much would be made that somebody should agree first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeGoAheadRule {
-    /// What stands above each of the texts: `{activity}`, `{archive}`.
+    /// What stands above each of the texts: `{activity}`, `{worked_on}`.
     pub about: &'static str,
-    /// What is said about folders that are all counted: `{archive}`, `{entries}`, `{folders}`.
+    /// What is said about folders that are all counted: `{worked_on}`, `{item_count}`, `{folders}`.
     pub many_folders: KdeGoAheadTexts,
     /// About folders that are counted as they come.
     pub so_far: KdeGoAheadTexts,
@@ -1072,7 +1072,7 @@ pub struct KdeNodeRule<Node> {
 /// The message box about what was not done.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KdeRefusalsRule {
-    /// What it says of each: `{archive}`, `{message}`.
+    /// What it says of each: `{name}`, `{message}`.
     pub line: &'static str,
     /// What stands above several.
     pub several: &'static str,

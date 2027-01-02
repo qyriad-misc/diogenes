@@ -25,7 +25,7 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
         StoreJobEnding::Cancelled { in_place, left_behind: Some(left_behind) } => {
             let finished = in_place_in_words(&shell.plan.job_endings, shell.wording, *in_place, in_the_locale(ui));
             let text = finished.into_iter().chain([legible_text(left_behind).into_owned()]).collect::<Vec<_>>().join(" ");
-            (KdeNoticeKind::Information, Some(shell.wording.title_about_an_archive(&shell.plan.job_endings.left_behind_title, &archive)), text)
+            (KdeNoticeKind::Information, Some(shell.wording.title_about_worked_on(&shell.plan.job_endings.left_behind_title, &archive)), text)
         }
         StoreJobEnding::Failed(failure) => {
             let title = shell.wording.title_of_what_was_not_done(shell.plan, job.operation, &archive);
@@ -36,7 +36,7 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
         }
     };
     // Its window shows another archive by now, or there is none.
-    let text = shell.wording.about_an_archive(&shell.plan.job_endings.line, &archive, text);
+    let text = shell.wording.about_a_thing(&shell.plan.job_endings.line, ("worked_on", &archive), text);
     put(ui, shell, job, kind, title.as_deref().map_or(KdeNoticeTitle::OfItsKind, KdeNoticeTitle::Ours), &text, &[]);
 }
 
@@ -72,9 +72,9 @@ impl KdeShell {
 fn put_report(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobState, account: JobAccountCounts) {
     let endings = &shell.plan.job_endings;
     let archive = KdePageTitle::of(&job.archive).name;
-    let text = fill(&shell.wording.message(&endings.report.text), |name| (name == "archive").then(|| archive.clone()));
+    let text = fill(&shell.wording.message(&endings.report.text), |name| (name == "worked_on").then(|| archive.clone()));
     let lines = lines_of_the_report(endings, shell.wording, account, view.job_account(id), in_the_locale(ui));
-    let title = shell.wording.title_about_an_archive(&endings.report.title, &archive);
+    let title = shell.wording.title_about_worked_on(&endings.report.title, &archive);
     put(ui, shell, job, KdeNoticeKind::Information, KdeNoticeTitle::Ours(&title), &text, &lines.iter().map(String::as_str).collect::<Vec<_>>());
 }
 

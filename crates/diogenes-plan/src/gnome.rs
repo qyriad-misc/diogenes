@@ -673,7 +673,7 @@ pub enum GnomeWindowTitle {
     OverTheDocument {
         /// "Properties".
         title: PlanLabel,
-        /// "{archive}", the document's name.
+        /// "{document}", the document's name.
         subtitle: PlanLabel,
     },
 }
@@ -1038,26 +1038,26 @@ pub struct GnomeEntryTransferPlan {
     pub because: Because,
 }
 
-/// When a drag starts to extract (0010 D5).
+/// When what is dragged out is made, which an archive manager does by extracting it (0010 D5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub enum GnomeDragOutPolicy {
-    /// Accept requests at any time, but start extracting only at
+    /// Accept requests at any time, but start to make it only at
     /// `GdkDrag::drop-performed`.
-    ExtractAfterDrop,
+    MakeAfterDrop,
     /// Start on the first request, which Files makes on hover. For a destination
     /// that will not accept a drop before it has the data. Not the default.
-    ExtractOnFirstRequest,
+    MakeOnFirstRequest,
     /// Entries cannot be dragged out.
     NotOffered,
 }
 
-/// When a copy starts to extract (0010 D5).
+/// When what is copied out is made (0010 D5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub enum GnomeCopyOutPolicy {
     /// When something pastes, and not when "Copy" is chosen.
-    ExtractOnPaste,
+    MakeOnPaste,
     /// There is no "Copy".
     NotOffered,
 }
@@ -1497,13 +1497,13 @@ pub enum GnomeJobsWindowShown {
 
 /// What the places of [`GnomeJobSurface`] show of a job, whichever it is.
 ///
-/// The arguments of its labels: `{activity}` is [`GnomeJobPlan::activity`], `{act}` [`GnomeJobPlan::act`], `{archive}` the name of
+/// The arguments of its labels: `{activity}` is [`GnomeJobPlan::activity`], `{act}` [`GnomeJobPlan::act`], `{worked_on}` the name of
 /// what the job works on, `{count}` a number. Without a window, only the jobs of
 /// `StoreView::jobs_that_outlive_windows` are shown and only they keep the process.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobPresentationPlan {
-    /// What a job is called, wherever it shows: "{activity} “{archive}”". Also the title of a
+    /// What a job is called, wherever it shows: "{activity} “{worked_on}”". Also the title of a
     /// question of the job that is put without a parent.
     pub one: PlanLabel,
     /// What several are called together.
@@ -1724,7 +1724,7 @@ pub struct GnomeJobNotDonePlan {
 pub struct GnomeJobReportPlan {
     /// The title of its `AdwWindowTitle`.
     pub title: PlanLabel,
-    /// The subtitle: `{archive}` is what the job worked on, since the dialog may be over another window than that archive's.
+    /// The subtitle: `{worked_on}` is what the job worked on, since the dialog may be over another window than that archive's.
     pub subtitle: PlanLabel,
     /// Its `content-width`, in application pixels. It becomes a bottom sheet by itself in a narrow window.
     pub width: u32,
@@ -1914,7 +1914,7 @@ pub enum GnomeJobQuestionLeft {
 pub struct GnomeNameTakenPlan {
     /// The dialog. `{name}` in its heading is the name that is taken, below the folder that the job writes to, whose name is `{destination}` in the body.
     pub dialog: GnomeAlertDialogPlan,
-    /// Above the body, whichever it is, in a paragraph of its own: the job's `{activity}` and the `{archive}`.
+    /// Above the body, whichever it is, in a paragraph of its own: the job's `{activity}` and the `{worked_on}`.
     pub about: PlanLabel,
     /// What Escape does.
     pub left: GnomeJobQuestionLeft,
@@ -2013,7 +2013,7 @@ pub struct GnomeJobPasswordPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeEntryFailedPlan {
-    /// The dialog. `{entry}` in its heading is the entry. It has no body of its own: that is the
+    /// The dialog. `{item}` in its heading is the entry. It has no body of its own: that is the
     /// failure's `what` and, in a paragraph of its own, its `remedy`.
     pub dialog: GnomeAlertDialogPlan,
     /// What Escape does.
@@ -2030,13 +2030,13 @@ pub struct GnomeEntryFailedPlan {
 ///
 /// | `JobDoubt` | Its words | Arguments |
 /// |---|---|---|
-/// | `ManyUnlistedFolders`, all of them counted | those of [`dialog`](Self::dialog) | `{archive}`, `{entries}`, `{folders}` |
+/// | `ManyUnlistedFolders`, all of them counted | those of [`dialog`](Self::dialog) | `{worked_on}`, `{item_count}`, `{folders}` |
 /// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
 /// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
 /// Where the number that a text counts by is 1 it has another body: [`body_of_one`](Self::body_of_one), and that of
-/// [`GnomeGoAheadWords`]. That number is `{entries}` where folders are asked about, and `{needed}` of files.
+/// [`GnomeGoAheadWords`]. That number is `{item_count}` where folders are asked about, and `{needed}` of files.
 ///
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
@@ -2050,7 +2050,7 @@ pub struct GnomeEntryFailedPlan {
 pub struct GnomeGoAheadPlan {
     /// The dialog.
     pub dialog: GnomeAlertDialogPlan,
-    /// "{activity} “{archive}”", as the job is called in its row: a paragraph above whichever text is said, always.
+    /// "{activity} “{worked_on}”", as the job is called in its row: a paragraph above whichever text is said, always.
     pub about: PlanLabel,
     /// In place of its body, if it is one item that would make so many.
     pub body_of_one: PlanMessage,
@@ -2125,7 +2125,7 @@ pub struct GnomeQuitQuestionPlan {
 pub struct GnomeRefusalsPlan {
     /// The heading if one thing with an `about` was refused, to an operation that has an `activity`: the words of
     /// [`GnomeJobEndingWords::failed`], since one cause should not have two names. `{act}` is that of the operation's
-    /// [`GnomeJobPlan`], and `{archive}` the name of what it was to be done to.
+    /// [`GnomeJobPlan`], and `{worked_on}` the name of what it was to be done to.
     pub one: PlanLabel,
     /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
     /// `activity`: `{act}`.
@@ -2140,7 +2140,7 @@ pub struct GnomeRefusalsPlan {
     pub no_storage: GnomeNoStorageWords,
     /// Otherwise. It says no more than that something was not done.
     pub other: PlanLabel,
-    /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
+    /// If there are several, the line for each: the `{name}` and the `{message}`. Without a name, the message alone. Of
     /// one, the message is the text by itself.
     pub line: PlanLabel,
     /// So many lines at most, however much was refused.

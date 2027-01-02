@@ -322,7 +322,7 @@ fn in_full(message: &PlanMessage) -> String {
 /// Each class' sentence, and below that each thing, whatever its name is like.
 fn differences_of_the_report(checks: &GnomeChecks, shown: &[AccessibleNode], capture: &str) -> Vec<String> {
     let plan = &checks.plan().job_presentation.report;
-    let (title, archive) = (words(&plan.title), words(&plan.subtitle).replace("{archive}", ARCHIVE));
+    let (title, archive) = (words(&plan.title), words(&plan.subtitle).replace("{worked_on}", ARCHIVE));
     let dialog = shown.iter().flat_map(AccessibleNode::walk).filter(|node| node.role == "dialog" || node.role == "frame").filter(|node| node.name == title).last();
     let Some(dialog) = dialog else { return vec![format!("no report “{title}” is open ({capture}.png)")] };
     let mut differences = Vec::new();

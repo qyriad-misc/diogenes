@@ -2198,7 +2198,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
     job_presentation: WindowsJobPresentationPlan {
         one: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("{activity} “{archive}”"),
+                text: Cow::Borrowed("{activity} “{worked_on}”"),
             },
             ellipsis: true,
             access_key: None,
@@ -2220,7 +2220,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
         ended: WindowsJobEndingWords {
             completed: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” has finished"),
+                    text: Cow::Borrowed("{activity} “{worked_on}” has finished"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2311,14 +2311,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
             cancelled: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” was cancelled"),
+                    text: Cow::Borrowed("{activity} “{worked_on}” was cancelled"),
                 },
                 ellipsis: false,
                 access_key: None,
             },
             failed: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” has failed"),
+                    text: Cow::Borrowed("{activity} “{worked_on}” has failed"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2513,7 +2513,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             heading: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed(
-                        "Not everything in “{archive}” is as you asked",
+                        "Not everything in “{worked_on}” is as you asked",
                     ),
                 },
                 ellipsis: false,
@@ -2692,7 +2692,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
             about: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}”"),
+                    text: Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2861,7 +2861,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             prompt: WindowsPromptPlan {
                 heading: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("There is a problem with “{entry}”"),
+                        text: Cow::Borrowed("There is a problem with “{item}”"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2939,7 +2939,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 body: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2979,7 +2979,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
             about: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}”"),
+                    text: Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2987,7 +2987,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             body_of_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        "One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -3004,7 +3004,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 body: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3012,7 +3012,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 body_of_one: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first item of “{worked_on}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3071,7 +3071,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
     refusals: WindowsRefusalsPlan {
         one: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("{activity} “{archive}” has failed"),
+                text: Cow::Borrowed("{activity} “{worked_on}” has failed"),
             },
             ellipsis: false,
             access_key: None,
@@ -3099,7 +3099,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
         },
         line: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("“{archive}”: {message}"),
+                text: Cow::Borrowed("“{name}”: {message}"),
             },
             ellipsis: false,
             access_key: None,

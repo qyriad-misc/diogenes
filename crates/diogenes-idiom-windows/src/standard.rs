@@ -296,7 +296,7 @@ impl WindowsIdiomRules {
         )),
         not_all_was_read: WindowsRule::new(
             "windows.collection.leaves-an-unread-rest-to-its-notice",
-            "A list with nothing in it because its archive was not read to its end says nothing itself, for the info bar over it says that.",
+            "A list with nothing in it because its document was not read to its end says nothing itself, for the info bar over it says that.",
             "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
         ),
         columns: Cow::Borrowed(COLUMNS),
@@ -362,7 +362,7 @@ impl WindowsIdiomRules {
             // The same words. That there may be more is for the info bar over the list.
             nothing_found_in_what_was_read: ("No items match your search.", WindowsRule::new(
                 "windows.filter.says-so-though-not-all-was-read",
-                "A search that finds nothing in what was read of an archive says so as any other does, so that nobody waits for rows that never come.",
+                "A search that finds nothing in what was read of a document says so as any other does, so that nobody waits for rows that never come.",
                 "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
             )),
             rule: WindowsRule::new(
@@ -468,7 +468,7 @@ impl WindowsIdiomRules {
             // "For progress dialogs, use a gerund phrase briefly explaining the operation in
             // progress, ending with an ellipsis."
             words: WindowsJobWordsRule {
-                one: "{activity} “{archive}”",
+                one: "{activity} “{worked_on}”",
                 several: "{count} operations in progress",
                 waiting: "Waiting for an answer",
                 rule: WindowsRule::new(
@@ -478,7 +478,7 @@ impl WindowsIdiomRules {
                 ),
             },
             ended: WindowsJobEndingWords {
-                completed: PlanLabel::platform("{activity} “{archive}” has finished"),
+                completed: PlanLabel::platform("{activity} “{worked_on}” has finished"),
                 left_out_one: tells("One item was left out."),
                 left_out_many: tells("{count} items were left out."),
                 left_incomplete_one: tells("One unfinished file could not be removed."),
@@ -491,8 +491,8 @@ impl WindowsIdiomRules {
                 in_place_many: tells("{count} items were finished before this stopped, and were not removed."),
                 in_place_some: tells("Some items were finished before this stopped, and were not removed."),
                 in_place_perhaps: tells("Some items may have been finished before this stopped."),
-                cancelled: PlanLabel::platform("{activity} “{archive}” was cancelled"),
-                failed: PlanLabel::platform("{activity} “{archive}” has failed"),
+                cancelled: PlanLabel::platform("{activity} “{worked_on}” was cancelled"),
+                failed: PlanLabel::platform("{activity} “{worked_on}” has failed"),
             },
             line: Cow::Borrowed(JOB_LINE),
             row: WindowsNodeRule { rule: JOB_ROW, node: WindowsJobRowPlan {
@@ -518,7 +518,7 @@ impl WindowsIdiomRules {
                 because: JOB_ROW.because(),
             } },
             report: WindowsNodeRule { rule: JOB_REPORT, node: WindowsJobReportPlan {
-                heading: PlanLabel::platform("Not everything in “{archive}” is as you asked"),
+                heading: PlanLabel::platform("Not everything in “{worked_on}” is as you asked"),
                 // A little wider than the progress frame, which may own it.
                 width: 520,
                 height: 420,
@@ -556,7 +556,7 @@ impl WindowsIdiomRules {
                         answers_job(WindowsJobAnswer::Skip, "Skip", 'S', PressedBy::Enter),
                     ]),
                 },
-                about: PlanLabel::platform("{activity} “{archive}”"),
+                about: PlanLabel::platform("{activity} “{worked_on}”"),
                 left: WindowsJobQuestionLeft::SetsAside,
                 existing: PlanLabel::platform("Already there"),
                 incoming: PlanLabel::platform("New"),
@@ -593,7 +593,7 @@ impl WindowsIdiomRules {
             } },
             entry_failed: WindowsNodeRule { rule: ENTRY_FAILED, node: WindowsEntryFailedPlan {
                 prompt: WindowsPromptPlan {
-                    heading: PlanLabel::platform("There is a problem with “{entry}”"),
+                    heading: PlanLabel::platform("There is a problem with “{item}”"),
                     body: None,
                     buttons: Cow::Borrowed(&[
                         answers_job(WindowsJobAnswer::TryAgain, "Try again", 'T', PressedBy::Nothing),
@@ -608,7 +608,7 @@ impl WindowsIdiomRules {
             go_ahead: WindowsNodeRule { rule: GO_AHEAD, node: WindowsGoAheadPlan {
                 prompt: WindowsPromptPlan {
                     heading: PlanLabel::platform("Make {folders} folders?"),
-                    body: Some(tells("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
+                    body: Some(tells("{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     buttons: Cow::Borrowed(&[
                         WindowsPromptButton {
                             answer: WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::GoAhead),
@@ -625,13 +625,13 @@ impl WindowsIdiomRules {
                         },
                     ]),
                 },
-                about: PlanLabel::platform("{activity} “{archive}”"),
-                body_of_one: tells("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                about: PlanLabel::platform("{activity} “{worked_on}”"),
+                body_of_one: tells("One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 left: WindowsJobQuestionLeft::PressesItsButton,
                 so_far: WindowsGoAheadWords {
                     heading: PlanLabel::platform("Make more than {folders} folders?"),
-                    body: tells("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
-                    body_of_one: Some(tells("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
+                    body: tells("The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                    body_of_one: Some(tells("The first item of “{worked_on}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
                 },
                 lacks_bytes: WindowsGoAheadWords {
                     heading: PlanLabel::platform("Not enough space"),
@@ -660,16 +660,16 @@ impl WindowsIdiomRules {
                     WindowsPromptButton { answer: WindowsPromptAnswer::Dismiss, label: PlanLabel::platform("Cancel"), is_default: true, is_cancel: true },
                 ]),
             },
-            about: PlanLabel::platform("{activity} “{archive}”"),
+            about: PlanLabel::platform("{activity} “{worked_on}”"),
             of_several: PlanLabel::platform("{app} still has {count} operations in progress"),
             because: QUIT_WITH_JOBS.because(),
         } },
         refusals: WindowsNodeRule { rule: REFUSAL, node: WindowsRefusalsPlan {
-            one: PlanLabel::platform("{activity} “{archive}” has failed"),
+            one: PlanLabel::platform("{activity} “{worked_on}” has failed"),
             same_operation: PlanLabel::platform("{activity} has failed"),
             settings_not_saved: PlanLabel::platform("Settings not saved"),
             other: PlanLabel::platform("This was not done"),
-            line: PlanLabel::platform("“{archive}”: {message}"),
+            line: PlanLabel::platform("“{name}”: {message}"),
             lines: 3,
             more: tells("And {count} more."),
             mistake: tells("This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more."),
@@ -1567,7 +1567,7 @@ const LEFTOVER: WindowsRule = WindowsRule::new(
 /// "An overlay is an image that is drawn transparently over another image."
 const ROW_IN_DOUBT: WindowsRule = WindowsRule::new(
     "windows.collection.overlay-if-in-doubt",
-    "An item about which the archive says two things has an overlay on its icon, as a shortcut has its arrow, and says so in words as well.",
+    "An item about which the document says two things has an overlay on its icon, as a shortcut has its arrow, and says so in words as well.",
     "docs/decisions/0024-contradictory-archives.md item 3; https://learn.microsoft.com/windows/win32/controls/image-lists#image-overlays",
 );
 const SPELLED_NAME: WindowsRule = WindowsRule::new(
@@ -1627,7 +1627,7 @@ const ENTRY_FAILED: WindowsRule = WindowsRule::new(
 );
 const GO_AHEAD: WindowsRule = WindowsRule::new(
     "windows.job.asks-before-too-much",
-    "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a dialog says the numbers; Enter and Escape both cancel it.",
+    "Before a job makes folders in bulk that its document does not list, or more than the disk has room for, a dialog says the numbers; Enter and Escape both cancel it.",
     "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words; \"Every dialog should contain a safe, nondestructive action button\", \
      https://learn.microsoft.com/windows/apps/design/controls/dialogs-and-flyouts/dialogs",
 );

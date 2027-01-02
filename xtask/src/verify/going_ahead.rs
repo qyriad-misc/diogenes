@@ -55,7 +55,7 @@ fn without_groups(text: &str) -> String {
 
 /// What of a text has to be there word for word: each part between its arguments, and those that are known.
 pub(super) fn around_numbers(text: &str) -> Vec<String> {
-    let text = text.replace("{archive}", ARCHIVE).replace("{entries}", &ENTRIES.to_string()).replace("{folders}", "150000");
+    let text = text.replace("{worked_on}", ARCHIVE).replace("{item_count}", &ENTRIES.to_string()).replace("{folders}", "150000");
     // The next argument, or the end.
     text.split('{').enumerate().map(|(at, part)| if at == 0 { part } else { part.split_once('}').map_or(part, |(_, rest)| rest) }).map(str::to_owned).filter(|part| !part.is_empty()).collect()
 }

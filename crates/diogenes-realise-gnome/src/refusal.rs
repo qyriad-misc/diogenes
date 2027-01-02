@@ -260,11 +260,11 @@ impl GnomeRefusalWords {
         let called = job.map(|job| (wording.plain(&job.activity), wording.plain(&job.act)));
         let heading = heading.unwrap_or_else(|| match (&called, not_done) {
             (None, _) => wording.plain(&words.other),
-            (Some((activity, act)), [GnomeNotDone { name: Some(archive), .. }]) => fill(&wording.plain(&words.one), &[("activity", activity), ("act", act), ("archive", archive)]),
+            (Some((activity, act)), [GnomeNotDone { name: Some(archive), .. }]) => fill(&wording.plain(&words.one), &[("activity", activity), ("act", act), ("worked_on", archive)]),
             (Some((activity, act)), _) => fill(&wording.plain(&words.same_operation), &[("activity", activity), ("act", act)]),
         });
         let line = |thing: &GnomeNotDone| match &thing.name {
-            Some(archive) => fill(&wording.plain(&words.line), &[("archive", archive), ("message", &thing.message)]),
+            Some(name) => fill(&wording.plain(&words.line), &[("name", name), ("message", &thing.message)]),
             None => thing.message.clone(),
         };
         let body = match not_done {

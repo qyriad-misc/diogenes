@@ -16,7 +16,7 @@ use diogenes_plan::gnome::*;
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanJobLineAnswer, PlanJobLineStep, PlanTold, PlanLabel, PlanMessage, PlanMessageText, render_label, render_message};
 use diogenes_ui_hints::DetailSubject;
 use diogenes_ui_model::*;
-use platform_words::{platform_words, said_only_of_archives};
+use platform_words::{platform_words, said_only_of_archives, statements};
 use toy::HERBARIUM_APP;
 use toy::ids::*;
 
@@ -694,7 +694,7 @@ fn nothing_offers_to_replace_a_folder() {
         }),
         ("no button answers KeepBoth", |asks| drop(asks.name_taken_by_a_folder.dialog.responses.to_mut().pop())),
         ("does not say in which folder", |asks| asks.name_taken_by_a_folder.dialog.body = None),
-        ("does not have {archive}", |asks| asks.name_taken.about = PlanLabel::platform("{activity}")),
+        ("does not have {worked_on}", |asks| asks.name_taken.about = PlanLabel::platform("{activity}")),
         ("what leads to another name says nothing", |asks| asks.name_taken_by_a_folder.expander = PlanLabel::platform("")),
     ];
     for (says, change) in breaks {
@@ -768,7 +768,7 @@ fn a_question_of_a_job_that_cannot_be_answered_or_left_does_not_conform() {
     let unsaid = |text: &str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.to_owned().into() }, shows_final_full_stop: true };
     let words: [fn(&mut Questions) -> &mut diogenes_plan::PlanMessage; 4] =
         [|asks| asks.go_ahead.dialog.body.as_mut().unwrap(), |asks| &mut asks.go_ahead.so_far.body, |asks| &mut asks.go_ahead.lacks_bytes.body, |asks| &mut asks.go_ahead.lacks_files.body];
-    for (body, says) in words.into_iter().zip(["{archive} {entries}", "{entries} {folders}", "{archive} {destination} {needed}", "{archive} {needed} {free}"]) {
+    for (body, says) in words.into_iter().zip(["{worked_on} {item_count}", "{item_count} {folders}", "{worked_on} {destination} {needed}", "{worked_on} {needed} {free}"]) {
         assert_eq!(failures(&|plan| *body(&mut plan.job_questions) = unsaid(says)), ["C12"], "{says}");
     }
     assert!(failures(&|plan| plan.job_questions.go_ahead.left = GnomeJobQuestionLeft::SetsAside).contains(&"C12"));
@@ -788,7 +788,7 @@ fn a_refusal_is_told_in_the_words_of_a_failed_job() {
     let plan = plan();
     let told = &plan.refusals;
     assert_eq!(told.one, plan.job_presentation.ended.failed);
-    assert_eq!((said(&told.one).as_str(), said(&told.close).as_str(), told.lines), ("Failed to {act} “{archive}”", "Close", 3));
+    assert_eq!((said(&told.one).as_str(), said(&told.close).as_str(), told.lines), ("Failed to {act} “{worked_on}”", "Close", 3));
     assert!(matches!(told.because, Because::Rule { rule: IdiomRuleId(id), .. } if id.starts_with("gnome.refusal.")), "{}", told.because);
     let mut rules = GnomeIdiomRules::STANDARD;
     rules.refusals.node.lines = 7;
@@ -810,11 +810,11 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     // It has no way out, or does not say what was not done, or why, or how much of it.
     assert_eq!(failures(&|told| told.close = words("")), ["C16", "GNOME"], "and a button without a word is wrong anywhere");
     assert_eq!(failures(&|told| told.same_operation = words("It Has Failed")), ["C16"]);
-    assert_eq!(failures(&|told| told.line = words("“{archive}”")), ["C16"]);
+    assert_eq!(failures(&|told| told.line = words("“{name}”")), ["C16"]);
     assert_eq!(failures(&|told| told.more = told.mistake.clone()), ["C16"]);
     assert_eq!(failures(&|told| told.lines = 0), ["C16"]);
     // One cause with two names.
-    assert_eq!(failures(&|told| told.one = words("Unable to {act} “{archive}”")), ["C16"]);
+    assert_eq!(failures(&|told| told.one = words("Unable to {act} “{worked_on}”")), ["C16"]);
     // In the words of an activity, which is not what C16 has it say.
     assert_eq!(failures(&|told| told.same_operation = words("{activity} Failed")), ["C16"]);
 }
@@ -823,7 +823,7 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
 #[test]
 fn the_title_of_an_end_that_begins_like_that_of_a_running_job_does_not_conform() {
     let ended = &plan().job_presentation.ended;
-    assert_eq!([&ended.completed, &ended.cancelled, &ended.failed].map(said), ["Finished {activity} “{archive}”", "Cancelled {activity} “{archive}”", "Failed to {act} “{archive}”"]);
+    assert_eq!([&ended.completed, &ended.cancelled, &ended.failed].map(said), ["Finished {activity} “{worked_on}”", "Cancelled {activity} “{worked_on}”", "Failed to {act} “{worked_on}”"]);
     let plan_with = |change: &dyn Fn(&mut GnomePlan)| {
         let mut plan = plan();
         change(&mut plan);
@@ -836,7 +836,7 @@ fn the_title_of_an_end_that_begins_like_that_of_a_running_job_does_not_conform()
         ("failed", |plan| &mut plan.job_presentation.ended.failed),
     ];
     for (ended, title) in ends {
-        let like_a_running_one = plan_with(&|plan| *title(plan) = PlanLabel::platform("{activity} “{archive}” Failed"));
+        let like_a_running_one = plan_with(&|plan| *title(plan) = PlanLabel::platform("{activity} “{worked_on}” Failed"));
         let says = format!("the title of a job that {ended} begins like that of one that runs, “{{activity}} “…”");
         assert!(like_a_running_one.iter().any(|problem| problem.starts_with(&says)), "{like_a_running_one:?}");
         let of_which = plan_with(&|plan| *title(plan) = PlanLabel::platform("It Is Over"));
@@ -869,11 +869,11 @@ fn a_dialog_of_facts_says_which_document_it_is_about() {
     let plan = plan();
     let titles: Vec<_> = plan.windows.iter().map(|window| &window.header_bar.title).collect();
     let [GnomeWindowTitle::DocumentElseApplication, GnomeWindowTitle::OverTheDocument { title, subtitle }] = titles[..] else { panic!("{titles:?}") };
-    assert_eq!((said(title).as_str(), said(subtitle).as_str()), ("Properties", "{archive}"));
+    assert_eq!((said(title).as_str(), said(subtitle).as_str()), ("Properties", "{document}"));
     // It says so under another name, too.
     let relabel = change(DeclaredRef::Scene(SCENE_PROPERTIES), "gnome.window.fact-sheet", GnomeOverrideChange::Relabel(PlanLabel::platform("About This Herbarium")));
     let relabelled = resolved(&[relabel]).plan;
-    assert!(matches!(&relabelled.windows[1].header_bar.title, GnomeWindowTitle::OverTheDocument { title, subtitle } if said(title) == "About This Herbarium" && said(subtitle) == "{archive}"));
+    assert!(matches!(&relabelled.windows[1].header_bar.title, GnomeWindowTitle::OverTheDocument { title, subtitle } if said(title) == "About This Herbarium" && said(subtitle) == "{document}"));
     assert_fails("GNOME", "which document", |plan| {
         let GnomeWindowTitle::OverTheDocument { subtitle, .. } = &mut plan.windows.to_mut()[1].header_bar.title else { return };
         *subtitle = PlanLabel::platform("One of these");
@@ -1250,8 +1250,8 @@ fn an_end_that_does_not_say_how_many_does_not_conform() {
     let report = |plan: &mut GnomePlan, change: &dyn Fn(&mut GnomeJobReportPlan)| change(&mut plan.job_presentation.report);
     assert_fails("GNOME", "not named in the report", |plan| report(plan, &|report| report.not_named_many = report.not_named_one.clone()));
     assert_fails("GNOME", "has no {name}", |plan| report(plan, &|report| report.now_called = report.not_named_one.clone()));
-    assert_fails("GNOME", "has no {archive}", |plan| report(plan, &|report| report.subtitle = PlanLabel::platform("An Archive")));
-    assert_fails("GNOME", "has no {archive}", |plan| plan.job_presentation.toast.completed = PlanLabel::platform("It is done"));
+    assert_fails("GNOME", "has no {worked_on}", |plan| report(plan, &|report| report.subtitle = PlanLabel::platform("An Archive")));
+    assert_fails("GNOME", "has no {worked_on}", |plan| plan.job_presentation.toast.completed = PlanLabel::platform("It is done"));
     assert_fails("GNOME", "say nothing", |plan| plan.job_presentation.row.close = PlanLabel::platform(""));
 }
 
@@ -1297,8 +1297,16 @@ fn the_rules_say_nothing_that_only_an_archive_manager_could() {
     assert!(words.iter().any(|text| text.contains("{destination}")), "the question whether to go ahead is among them");
     assert_eq!(said_only_of_archives(&words), Vec::<&String>::new());
     // It finds them, and does not take the name of an argument for one.
-    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{archive}”", "{activity} “{archive}”"].map(str::to_owned);
+    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{worked_on}”", "{activity} “{worked_on}”"].map(str::to_owned);
     assert_eq!(said_only_of_archives(&texts).len(), 2);
+}
+
+/// 0065 section 5: `--explain` prints what a rule states for the plan of any app, the herbarium's too.
+#[test]
+fn what_a_rule_states_is_about_any_document() {
+    let stated = statements(&GnomeIdiomRules::STANDARD);
+    assert!(stated.len() > 80, "this reads the whole table, and found {} statements", stated.len());
+    assert_eq!(said_only_of_archives(&stated), Vec::<&String>::new());
 }
 
 /// 0051 sections 1 to 3: the platform says what is the matter, the store which job it is, and the operation what going on is.
@@ -1316,11 +1324,11 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
             (HerbariumOperation::Discard.id(), None),
         ],
     );
-    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{archive}”");
+    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{worked_on}”");
 
     let tells = |text: &'static str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true };
     assert_fails("C12", "has to say `{go_on}`", |plan: &mut GnomePlan| plan.job_questions.go_ahead.dialog.responses.to_mut()[1].label = PlanLabel::platform("Extract Anyway"));
-    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{archive}”"));
+    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{worked_on}”"));
     assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
     assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_bytes.heading = PlanLabel::platform("{activity} Without Enough Space?"));
     assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_files.body = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));

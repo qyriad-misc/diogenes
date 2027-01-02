@@ -16,7 +16,7 @@ use diogenes_plan::macos::*;
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanJobLineStep, PlanTold, PlanLabel, render_label};
 use diogenes_ui_hints::DetailSubject;
 use diogenes_ui_model::*;
-use platform_words::{platform_words, said_only_of_archives};
+use platform_words::{platform_words, said_only_of_archives, statements};
 use toy::HERBARIUM_APP;
 use toy::ids::*;
 
@@ -529,7 +529,7 @@ fn quit_ends_the_app_and_asks_first_if_a_job_is_running() {
     let alert = &plan.quit_with_jobs.alert;
     assert_eq!(said(&alert.message_text), "{app} still has an operation in progress.");
     // Which one stands above the text, as it is declared: nobody makes a small letter (0051 section 4).
-    assert_eq!(said(&plan.quit_with_jobs.about), "{activity} “{archive}”");
+    assert_eq!(said(&plan.quit_with_jobs.about), "{activity} “{worked_on}”");
     let buttons: Vec<_> = alert.buttons.iter().map(|button| (said(&button.label), button.answer, button.is_destructive, button.key)).collect();
     assert_eq!(
         buttons,
@@ -619,7 +619,7 @@ fn nothing_offers_to_replace_a_folder() {
         plan.job_questions.name_taken_by_a_folder.alert.buttons.to_mut().push(replace);
     });
     assert_fails("C12", "does not say in which folder", |plan| plan.job_questions.name_taken_by_a_folder.alert.message_text = PlanLabel::platform("“{name}” is a folder"));
-    assert_fails("C12", "does not have {archive}", |plan| plan.job_questions.name_taken.about = PlanLabel::platform("{activity}"));
+    assert_fails("C12", "does not have {worked_on}", |plan| plan.job_questions.name_taken.about = PlanLabel::platform("{activity}"));
 }
 
 /// 0028 item 9, each part broken once.
@@ -677,7 +677,7 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
         |asks| &mut asks.go_ahead.lacks_bytes.informative_text,
         |asks| &mut asks.go_ahead.lacks_files.informative_text,
     ];
-    for (body, says) in words.into_iter().zip(["{archive} {entries}", "{entries} {folders}", "{archive} {destination} {needed}", "{archive} {needed} {free}"]) {
+    for (body, says) in words.into_iter().zip(["{worked_on} {item_count}", "{item_count} {folders}", "{worked_on} {destination} {needed}", "{worked_on} {needed} {free}"]) {
         assert_eq!(failures(&|plan| *body(&mut plan.job_questions) = unsaid(says)), ["C12"], "{says}");
     }
     assert!(failures(&|plan| plan.job_questions.go_ahead.left = MacosJobQuestionLeft::SetsAside).contains(&"C12"));
@@ -776,7 +776,7 @@ fn a_refusal_is_told_in_the_words_of_a_failed_job() {
     let plan = plan();
     let told = &plan.refusals;
     assert_eq!(told.one, plan.job_presentation.ended.failed);
-    assert_eq!((said(&told.one).as_str(), said(&told.close).as_str(), told.lines), ("{activity} “{archive}” Has Failed", "OK", 3));
+    assert_eq!((said(&told.one).as_str(), said(&told.close).as_str(), told.lines), ("{activity} “{worked_on}” Has Failed", "OK", 3));
     assert!(matches!(told.because, Because::Rule { rule: IdiomRuleId(id), .. } if id.starts_with("macos.refusal.")), "{}", told.because);
     let mut rules = MacosIdiomRules::STANDARD;
     rules.refusals.node.lines = 7;
@@ -808,11 +808,11 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     // It has no way out, or does not say what was not done, or why, or how much of it.
     assert_eq!(failures(&|told| told.close = words("")), ["C16", "MACOS"], "and a button without a word is wrong anywhere");
     assert_eq!(failures(&|told| told.same_operation = words("It Has Failed")), ["C16"]);
-    assert_eq!(failures(&|told| told.line = words("“{archive}”")), ["C16"]);
+    assert_eq!(failures(&|told| told.line = words("“{name}”")), ["C16"]);
     assert_eq!(failures(&|told| told.more = told.mistake.clone()), ["C16"]);
     assert_eq!(failures(&|told| told.lines = 0), ["C16"]);
     // One cause with two names.
-    assert_eq!(failures(&|told| told.one = words("{activity} “{archive}” Was Not Possible")), ["C16"]);
+    assert_eq!(failures(&|told| told.one = words("{activity} “{worked_on}” Was Not Possible")), ["C16"]);
 }
 
 /// 0048 section 3.
@@ -1068,7 +1068,7 @@ fn an_end_that_does_not_say_how_many_does_not_conform() {
     let report = |plan: &mut MacosPlan, change: &dyn Fn(&mut MacosJobReportPlan)| change(&mut plan.job_presentation.report);
     assert_fails("MACOS", "not named in the report", |plan| report(plan, &|report| report.not_named_many = report.not_named_one.clone()));
     assert_fails("MACOS", "has no {name}", |plan| report(plan, &|report| report.now_called = report.not_named_one.clone()));
-    assert_fails("MACOS", "has no {archive}", |plan| report(plan, &|report| report.heading = PlanLabel::platform("Details")));
+    assert_fails("MACOS", "has no {worked_on}", |plan| report(plan, &|report| report.heading = PlanLabel::platform("Details")));
     assert_fails("MACOS", "say nothing", |plan| plan.job_presentation.row.close = PlanLabel::platform(""));
 }
 
@@ -1101,8 +1101,16 @@ fn the_rules_say_nothing_that_only_an_archive_manager_could() {
     assert!(words.iter().any(|text| text.contains("{destination}")), "the question whether to go ahead is among them");
     assert_eq!(said_only_of_archives(&words), Vec::<&String>::new());
     // It finds them, and does not take the name of an argument for one.
-    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{archive}”", "{activity} “{archive}”"].map(str::to_owned);
+    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{worked_on}”", "{activity} “{worked_on}”"].map(str::to_owned);
     assert_eq!(said_only_of_archives(&texts).len(), 2);
+}
+
+/// 0065 section 5: `--explain` prints what a rule states for the plan of any app, the herbarium's too.
+#[test]
+fn what_a_rule_states_is_about_any_document() {
+    let stated = statements(&MacosIdiomRules::STANDARD);
+    assert!(stated.len() > 80, "this reads the whole table, and found {} statements", stated.len());
+    assert_eq!(said_only_of_archives(&stated), Vec::<&String>::new());
 }
 
 /// 0051 sections 1 to 3: the platform says what is the matter, the store which job it is, and the operation what going on is.
@@ -1120,11 +1128,11 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
             (HerbariumOperation::Discard.id(), None),
         ],
     );
-    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{archive}”");
+    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{worked_on}”");
 
     let tells = |text: &'static str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true };
     assert_fails("C12", "has to say `{go_on}`", |plan: &mut MacosPlan| plan.job_questions.go_ahead.alert.buttons.to_mut()[0].label = PlanLabel::platform("Extract Anyway"));
-    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{archive}”"));
+    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{worked_on}”"));
     assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
     assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_bytes.message_text = PlanLabel::platform("{activity} Without Enough Space?"));
     assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_files.informative_text = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));

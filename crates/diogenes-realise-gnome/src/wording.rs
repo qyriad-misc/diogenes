@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn a_value_is_put_in_once_whatever_is_in_it() {
-        assert_eq!(fill("{activity} “{archive}”", &[("activity", "Extracting"), ("archive", "{activity}{.zip")]), "Extracting “{activity}{.zip”");
+        assert_eq!(fill("{activity} “{worked_on}”", &[("activity", "Extracting"), ("worked_on", "{activity}{.zip")]), "Extracting “{activity}{.zip”");
         assert_eq!(fill("{done} of {total}", &[("done", "1 MB")]), "1 MB of {total}");
         assert_eq!(fill("nothing", &[("done", "1 MB")]), "nothing");
     }

@@ -734,7 +734,7 @@ const SEVERAL: usize = 600;
 fn compare_question_left(checks: &GnomeChecks, scenario: &'static str, folder: &Path, session: &AppSession, report: &mut VerifyReport) {
     let plan = &checks.plan().job_questions.entry_failed;
     let heading = words(&plan.dialog.heading);
-    let (before, _) = heading.split_once("{entry}").expect("the heading says which entry it is");
+    let (before, _) = heading.split_once("{item}").expect("the heading says which entry it is");
     let asks = |windows: &[AccessibleNode]| windows.iter().find_map(|window| Some(window.find(|node| node.role == "label" && node.name.starts_with(before) && node.is_showing())?.name.clone()));
     let row = &checks.plan().job_presentation.row;
     let (answer, waiting) = (words(&row.answer), words(&checks.plan().job_presentation.waiting));
@@ -834,5 +834,5 @@ pub(super) fn in_words(checks: &GnomeChecks, label: &PlanLabel) -> String {
 /// The same of an extraction from another archive.
 pub(super) fn in_words_of(checks: &GnomeChecks, label: &PlanLabel, archive: &str) -> String {
     let planned = checks.plan().jobs.iter().find(|job| job.operation == ArchiverOperation::Extract.id()).expect("plan --check: every operation that runs as a job is planned");
-    words(label).replace("{activity}", &words(&planned.activity)).replace("{act}", &words(&planned.act)).replace("{archive}", archive)
+    words(label).replace("{activity}", &words(&planned.activity)).replace("{act}", &words(&planned.act)).replace("{worked_on}", archive)
 }

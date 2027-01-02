@@ -261,7 +261,7 @@ impl MacosIdiomRules {
             ),
             not_all_was_read: MacosRule::new(
                 "macos.collection.leaves-an-unread-rest-to-its-notice",
-                "A list with nothing in it because its archive was not read to its end says nothing itself, for the line over it says that.",
+                "A list with nothing in it because its document was not read to its end says nothing itself, for the line over it says that.",
                 "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
             ),
         },
@@ -444,7 +444,7 @@ impl MacosIdiomRules {
                 CHECKLIST,
             ),
             words: MacosJobWordsRule {
-                one: "{activity} “{archive}”",
+                one: "{activity} “{worked_on}”",
                 waiting: "Waiting for an answer",
                 rule: MacosRule::new(
                     "macos.job.says-what-and-of-what",
@@ -455,7 +455,7 @@ impl MacosIdiomRules {
             // Of a notification: "Use title-style capitalization and no ending punctuation"
             // for its title, and complete sentences in its body (`notifications`).
             ended: MacosJobEndingWords {
-                completed: PlanLabel::platform("{activity} “{archive}” Has Finished"),
+                completed: PlanLabel::platform("{activity} “{worked_on}” Has Finished"),
                 left_out_one: tells("One item was left out."),
                 left_out_many: tells("{count} items were left out."),
                 left_incomplete_one: tells("One unfinished file could not be removed."),
@@ -468,8 +468,8 @@ impl MacosIdiomRules {
                 in_place_many: tells("{count} items were finished before this stopped, and were not removed."),
                 in_place_some: tells("Some items were finished before this stopped, and were not removed."),
                 in_place_perhaps: tells("Some items may have been finished before this stopped."),
-                cancelled: PlanLabel::platform("{activity} “{archive}” Was Cancelled"),
-                failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
+                cancelled: PlanLabel::platform("{activity} “{worked_on}” Was Cancelled"),
+                failed: PlanLabel::platform("{activity} “{worked_on}” Has Failed"),
             },
             line: Cow::Borrowed(JOB_LINE),
             row: MacosNodeRule { rule: JOB_ROW, node: MacosJobRowPlan {
@@ -496,7 +496,7 @@ impl MacosIdiomRules {
                 because: JOB_ROW.because(),
             } },
             report: MacosNodeRule { rule: JOB_REPORT, node: MacosJobReportPlan {
-                heading: PlanLabel::platform("Not everything in “{archive}” is as you asked."),
+                heading: PlanLabel::platform("Not everything in “{worked_on}” is as you asked."),
                 // It fits on the smallest window of ours that can have the row, which is wider than high.
                 width: 480,
                 height: 360,
@@ -541,7 +541,7 @@ impl MacosIdiomRules {
                     ]),
                     presented: MacosPresentation::Sheet,
                 },
-                about: PlanLabel::platform("{activity} “{archive}”"),
+                about: PlanLabel::platform("{activity} “{worked_on}”"),
                 left: MacosJobQuestionLeft::SetsAside,
                 existing: PlanLabel::platform("Already There"),
                 incoming: PlanLabel::platform("New"),
@@ -583,7 +583,7 @@ impl MacosIdiomRules {
             entry_failed: MacosNodeRule { rule: ENTRY_FAILED, node: MacosEntryFailedPlan {
                 alert: MacosAlertPlan {
                     critical: false,
-                    message_text: PlanLabel::platform("There is a problem with “{entry}”."),
+                    message_text: PlanLabel::platform("There is a problem with “{item}”."),
                     informative_text: None,
                     buttons: Cow::Borrowed(&[
                         answers_job(MacosJobAnswer::TryAgain, "Try Again", MacosAlertKey::None),
@@ -600,7 +600,7 @@ impl MacosIdiomRules {
                 alert: MacosAlertPlan {
                     critical: false,
                     message_text: PlanLabel::platform("Make {folders} folders?"),
-                    informative_text: Some(tells("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
+                    informative_text: Some(tells("{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     buttons: Cow::Borrowed(&[
                         // No default, so that it is read (0036 section 4).
                         answers_job(MacosJobAnswer::GoAhead, "{go_on}", MacosAlertKey::None),
@@ -608,13 +608,13 @@ impl MacosIdiomRules {
                     ]),
                     presented: MacosPresentation::Sheet,
                 },
-                about: PlanLabel::platform("{activity} “{archive}”"),
-                informative_text_of_one: tells("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                about: PlanLabel::platform("{activity} “{worked_on}”"),
+                informative_text_of_one: tells("One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 left: MacosJobQuestionLeft::PressesItsButton,
                 so_far: MacosGoAheadWords {
                     message_text: PlanLabel::platform("Make more than {folders} folders?"),
-                    informative_text: tells("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
-                    informative_text_of_one: Some(tells("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
+                    informative_text: tells("The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                    informative_text_of_one: Some(tells("The first item of “{worked_on}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
                 },
                 lacks_bytes: MacosGoAheadWords {
                     message_text: PlanLabel::platform("Not enough space"),
@@ -653,16 +653,16 @@ impl MacosIdiomRules {
                 ]),
                 presented: MacosPresentation::ApplicationModal,
             },
-            about: PlanLabel::platform("{activity} “{archive}”"),
+            about: PlanLabel::platform("{activity} “{worked_on}”"),
             of_several: PlanLabel::platform("{app} still has {count} operations in progress."),
             because: QUIT_WITH_JOBS.because(),
         } },
         refusals: MacosNodeRule { rule: REFUSAL, node: MacosRefusalsPlan {
-            one: PlanLabel::platform("{activity} “{archive}” Has Failed"),
+            one: PlanLabel::platform("{activity} “{worked_on}” Has Failed"),
             same_operation: PlanLabel::platform("{activity} Has Failed"),
             settings_not_saved: PlanLabel::platform("Settings Not Saved"),
             other: PlanLabel::platform("This Was Not Done"),
-            line: PlanLabel::platform("“{archive}”: {message}"),
+            line: PlanLabel::platform("“{name}”: {message}"),
             lines: 3,
             more: tells("And {count} more."),
             mistake: tells("This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more."),
@@ -716,7 +716,7 @@ impl MacosIdiomRules {
             words: Cow::Borrowed(&["close", "copy", "count", "delete", "duplicate", "exists", "get", "make", "move", "open", "print", "quit", "save", "set"]),
             rule: MacosRule::new(
                 "macos.scripting.standard-verb-names-its-object",
-                "A command that would be called like one of AppleScript's own says what it works on: \"open archive\".",
+                "A command that would be called like one of AppleScript's own says what it works on: \"open document\".",
                 "https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ScriptableCocoaApplications/SApps_script_cmds/SAppsScriptCmds.html",
             ),
         },
@@ -1742,13 +1742,13 @@ const NOTHING_FOUND: MacosRule = MacosRule::new(
 /// The words are those of any other search. That there may be more is for the notice over the list.
 const NOTHING_FOUND_IN_PART: MacosRule = MacosRule::new(
     "macos.filter.says-so-though-not-all-was-read",
-    "A search that finds nothing in what was read of an archive says so as any other does, so that nobody waits for rows that never come.",
+    "A search that finds nothing in what was read of a document says so as any other does, so that nobody waits for rows that never come.",
     "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
 );
 /// "Avoid relying solely on color to … communicate essential information" (`color`).
 const ROW_IN_DOUBT: MacosRule = MacosRule::new(
     "macos.collection.emblem-if-in-doubt",
-    "An item about which the archive says two things has an emblem on its icon that says so in words as well.",
+    "An item about which the document says two things has an emblem on its icon that says so in words as well.",
     "docs/decisions/0024-contradictory-archives.md item 3; https://developer.apple.com/design/human-interface-guidelines/color",
 );
 const SPELLED_NAME: MacosRule = MacosRule::new(
@@ -1795,7 +1795,7 @@ const ENTRY_FAILED: MacosRule = MacosRule::new(
 /// No button is the default for the reason that is given at `QUIT_WITH_JOBS`.
 const GO_AHEAD: MacosRule = MacosRule::new(
     "macos.job.asks-before-too-much",
-    "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, an alert says the numbers; Escape cancels it, and no button is the default.",
+    "Before a job makes folders in bulk that its document does not list, or more than the disk has room for, an alert says the numbers; Escape cancels it, and no button is the default.",
     "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words; https://developer.apple.com/design/human-interface-guidelines/alerts",
 );
 /// "If there's a destructive action, include a Cancel button"; "if you want to encourage
@@ -1878,7 +1878,7 @@ const fn answers_job(answer: MacosJobAnswer, label: &'static str, key: MacosAler
 const RUNTIME_CLASSES: &[MacosRuntimeClassRule] = &[
     class("DiogenesMacosDocument", MacosClassLookup::InfoPlist, MacosRuntimeClassUse::DocumentWindows),
     class("DiogenesMacosDocumentController", MacosClassLookup::Nobody, MacosRuntimeClassUse::DocumentWindows),
-    class("DiogenesMacosArchiveWindowController", MacosClassLookup::Nobody, MacosRuntimeClassUse::DocumentWindows),
+    class("DiogenesMacosDocumentWindowController", MacosClassLookup::Nobody, MacosRuntimeClassUse::DocumentWindows),
     class("DiogenesMacosScriptDocument", MacosClassLookup::ScriptingDefinition, MacosRuntimeClassUse::ScriptedDocuments),
     class("DiogenesMacosScriptEntry", MacosClassLookup::ScriptingDefinition, MacosRuntimeClassUse::ScriptedItems),
     class("DiogenesMacosScriptCommand", MacosClassLookup::ScriptingDefinition, MacosRuntimeClassUse::ScriptCommands),

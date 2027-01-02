@@ -256,7 +256,7 @@ impl GnomeIdiomRules {
             ),
         },
         // As the report of a job has it. Over a list in which something is selected "Properties" alone could be of that.
-        fact_sheet_subtitle: "{archive}",
+        fact_sheet_subtitle: "{document}",
         housing: Cow::Borrowed(&[
             GnomeHousingRule { sharing: DocumentWindowSharing::MayShare, housing: GnomeHousing::OneDocument, rule: ONE_DOCUMENT },
             GnomeHousingRule { sharing: DocumentWindowSharing::KeepApart, housing: GnomeHousing::OneDocument, rule: ONE_DOCUMENT },
@@ -363,11 +363,11 @@ impl GnomeIdiomRules {
             ),
         },
         entry_transfer: GnomeTransferRule {
-            drag: GnomeDragOutPolicy::ExtractAfterDrop,
-            copy: GnomeCopyOutPolicy::ExtractOnPaste,
+            drag: GnomeDragOutPolicy::MakeAfterDrop,
+            copy: GnomeCopyOutPolicy::MakeOnPaste,
             rule: GnomeRule::new(
                 "gnome.transfer.after-drop",
-                "Items dragged or copied out are extracted once they are dropped or pasted, and not before.",
+                "Items dragged or copied out are made once they are dropped or pasted, and not before.",
                 "docs/decisions/0010-gnome-frontend.md D5",
             ),
         },
@@ -382,7 +382,7 @@ impl GnomeIdiomRules {
             is_empty: "is Empty",
             not_all_was_read: GnomeRule::new(
                 "gnome.collection.leaves-an-unread-rest-to-its-notice",
-                "A list with nothing in it because its archive was not read to its end says nothing itself, for the banner over it says that.",
+                "A list with nothing in it because its document was not read to its end says nothing itself, for the banner over it says that.",
                 "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
             ),
             rule: GnomeRule::new(
@@ -528,7 +528,7 @@ impl GnomeIdiomRules {
                 ),
             },
             words: GnomeJobWordsRule {
-                one: "{activity} “{archive}”",
+                one: "{activity} “{worked_on}”",
                 several: "{count} Operations in Progress",
                 waiting: "Waiting for an answer",
                 rule: GnomeRule::new(
@@ -539,7 +539,7 @@ impl GnomeIdiomRules {
                 ),
             },
             ended: GnomeJobEndingWords {
-                completed: PlanLabel::platform("Finished {activity} “{archive}”"),
+                completed: PlanLabel::platform("Finished {activity} “{worked_on}”"),
                 left_out_one: one_sentence("One item was left out."),
                 left_out_many: one_sentence("{count} items were left out."),
                 left_incomplete_one: one_sentence("One unfinished file could not be removed."),
@@ -552,8 +552,8 @@ impl GnomeIdiomRules {
                 in_place_many: one_sentence("{count} items were finished before this stopped, and were not removed."),
                 in_place_some: one_sentence("Some items were finished before this stopped, and were not removed."),
                 in_place_perhaps: one_sentence("Some items may have been finished before this stopped."),
-                cancelled: PlanLabel::platform("Cancelled {activity} “{archive}”"),
-                failed: PlanLabel::platform("Failed to {act} “{archive}”"),
+                cancelled: PlanLabel::platform("Cancelled {activity} “{worked_on}”"),
+                failed: PlanLabel::platform("Failed to {act} “{worked_on}”"),
             },
             line: Cow::Borrowed(JOB_LINE),
             row: GnomeNodeRule { rule: JOB_ROW, node: GnomeJobRowPlan {
@@ -579,7 +579,7 @@ impl GnomeIdiomRules {
                 because: JOB_ROW.because(),
             } },
             toast: GnomeNodeRule { rule: JOB_TOAST, node: GnomeJobToastPlan {
-                completed: PlanLabel::platform("{activity} “{archive}” has finished"),
+                completed: PlanLabel::platform("{activity} “{worked_on}” has finished"),
                 open_folder: PlanLabel::platform("Open Folder"),
                 folder_not_shown: one_sentence("Could not open “{folder}”. It may have been moved, or its disk disconnected."),
                 because: JOB_TOAST.because(),
@@ -587,7 +587,7 @@ impl GnomeIdiomRules {
             not_done: GnomeNodeRule { rule: JOB_NOT_DONE, node: GnomeJobNotDonePlan { unanswerable_for_ms: 1000, because: JOB_NOT_DONE.because() } },
             report: GnomeNodeRule { rule: JOB_REPORT, node: GnomeJobReportPlan {
                 title: PlanLabel::platform("Details"),
-                subtitle: PlanLabel::platform("{archive}"),
+                subtitle: PlanLabel::platform("{worked_on}"),
                 // As wide as the dialog of a fact sheet, and as high.
                 width: 480,
                 height: 480,
@@ -634,7 +634,7 @@ impl GnomeIdiomRules {
                         answers_job(GnomeJobAnswer::Replace, "Replace", 'r', GnomeResponseAppearance::Destructive),
                     ]),
                 },
-                about: PlanLabel::platform("{activity} “{archive}”"),
+                about: PlanLabel::platform("{activity} “{worked_on}”"),
                 left: GnomeJobQuestionLeft::PressesItsButton,
                 // Not the first, or Return and Space would stop the job.
                 focus: GnomeJobAnswer::Skip,
@@ -690,7 +690,7 @@ impl GnomeIdiomRules {
             } },
             entry_failed: GnomeNodeRule { rule: ENTRY_FAILED, node: GnomeEntryFailedPlan {
                 dialog: GnomeAlertDialogPlan {
-                    heading: PlanLabel::platform("Problem With “{entry}”"),
+                    heading: PlanLabel::platform("Problem With “{item}”"),
                     body: None,
                     responses: Cow::Borrowed(&[
                         // Not "Cancel", which Escape would have to press: this may cost what is done.
@@ -706,7 +706,7 @@ impl GnomeIdiomRules {
             go_ahead: GnomeNodeRule { rule: GO_AHEAD, node: GnomeGoAheadPlan {
                 dialog: GnomeAlertDialogPlan {
                     heading: PlanLabel::platform("Make {folders} Folders?"),
-                    body: Some(sentences("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
+                    body: Some(sentences("{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     responses: Cow::Borrowed(&[
                         // The focus is on it, as on the first of any: the question comes a moment after a gesture.
                         has_escape(answers_job(GnomeJobAnswer::StopJob, "Cancel", 'c', GnomeResponseAppearance::Default)),
@@ -719,13 +719,13 @@ impl GnomeIdiomRules {
                         },
                     ]),
                 },
-                about: PlanLabel::platform("{activity} “{archive}”"),
-                body_of_one: sentences("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                about: PlanLabel::platform("{activity} “{worked_on}”"),
+                body_of_one: sentences("One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 left: GnomeJobQuestionLeft::PressesItsButton,
                 so_far: GnomeGoAheadWords {
                     heading: PlanLabel::platform("Make More Than {folders} Folders?"),
-                    body: sentences("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
-                    body_of_one: Some(sentences("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
+                    body: sentences("The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                    body_of_one: Some(sentences("The first item of “{worked_on}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
                 },
                 lacks_bytes: GnomeGoAheadWords {
                     heading: PlanLabel::platform("Not Enough Space"),
@@ -747,7 +747,7 @@ impl GnomeIdiomRules {
         // Quit ends nothing (`gnome.action.quit-closes-every-window`).
         quit_with_jobs: None,
         refusals: GnomeNodeRule { rule: REFUSAL, node: GnomeRefusalsPlan {
-            one: PlanLabel::platform("Failed to {act} “{archive}”"),
+            one: PlanLabel::platform("Failed to {act} “{worked_on}”"),
             same_operation: PlanLabel::platform("Failed to {act}"),
             settings_not_saved: PlanLabel::platform("Settings Not Saved"),
             // All that is known is that it is not there. The commonest reason is one that somebody can do something about.
@@ -759,7 +759,7 @@ impl GnomeIdiomRules {
                 folder_is_closed: one_sentence("the folder that they are kept in is not there, or cannot be written to: “{folder}”."),
             },
             other: PlanLabel::platform("Action Not Performed"),
-            line: PlanLabel::platform("“{archive}”: {message}"),
+            line: PlanLabel::platform("“{name}”: {message}"),
             lines: 3,
             more: sentences("And {count} more."),
             mistake: sentences("This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more."),
@@ -925,7 +925,7 @@ const NOTHING_FOUND: GnomeRule = GnomeRule::new(
 /// The words are those of any other search. That there may be more is for the notice over the list.
 const NOTHING_FOUND_IN_PART: GnomeRule = GnomeRule::new(
     "gnome.filter.says-so-though-not-all-was-read",
-    "A search that finds nothing in what was read of an archive says so as any other does, so that nobody waits for rows that never come.",
+    "A search that finds nothing in what was read of a document says so as any other does, so that nobody waits for rows that never come.",
     "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
 );
 const FOUND_ANYWHERE: GnomeRule = GnomeRule::new(
@@ -944,7 +944,7 @@ const FIRST_FIND_SELECTED: GnomeRule = GnomeRule::new(
 );
 const ROW_IN_DOUBT: GnomeRule = GnomeRule::new(
     "gnome.collection.mark-if-in-doubt",
-    "An item about which the archive says two things has a warning sign after its name, which says so in words as well.",
+    "An item about which the document says two things has a warning sign after its name, which says so in words as well.",
     "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/nautilus-name-cell.blp (the place, as in Files); \
      https://developer.gnome.org/hig/guidelines/ui-icons.html (the size); \
      docs/decisions/0050-gnome-mark-on-a-doubtful-row.md (that there is a mark, and why it is not dimmed)",
@@ -1000,7 +1000,7 @@ const ENTRY_FAILED: GnomeRule = GnomeRule::new(
 );
 const GO_AHEAD: GnomeRule = GnomeRule::new(
     "gnome.job.asks-before-too-much",
-    "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a dialog says the numbers; Escape and Return do not go ahead.",
+    "Before a job makes folders in bulk that its document does not list, or more than the disk has room for, a dialog says the numbers; Escape and Return do not go ahead.",
     "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words, against Files, which says \"Not Enough Free Space to Extract\" and gives up \
      (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c): a disk that compresses can hold more than it says",
 );

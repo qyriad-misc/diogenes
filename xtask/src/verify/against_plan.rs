@@ -41,7 +41,7 @@ enum PatternPiece {
 }
 
 /// What can be in the hole of that name. A name that is not among these may be anything: an archive can be called so.
-const NUMBERS: &[&str] = &["count", "done", "files", "total", "entries", "folders", "size", "needed", "free"];
+const NUMBERS: &[&str] = &["count", "done", "files", "total", "item_count", "folders", "size", "needed", "free"];
 
 impl WordPattern {
     pub(super) fn read(text: &str) -> Self {
@@ -60,7 +60,7 @@ impl WordPattern {
         Self(pieces)
     }
 
-    /// Whether it says something of its own. "{archive}" alone would allow anything.
+    /// Whether it says something of its own. "{worked_on}" alone would allow anything.
     fn has_words(&self) -> bool {
         self.0.iter().any(|piece| match piece {
             PatternPiece::Words(words) => words.chars().any(char::is_alphabetic),
@@ -1354,16 +1354,16 @@ mod tests {
     #[test]
     fn a_hole_takes_what_it_is_for() {
         let is = |pattern: &str, text: &str| WordPattern::read(pattern).is(text, &known());
-        assert!(is("Finished {activity} “{archive}”", "Finished Extracting “a “b”.zip”"));
-        assert!(!is("Finished {activity} “{archive}”", "Finished Unlocking “a.zip”"));
+        assert!(is("Finished {activity} “{worked_on}”", "Finished Extracting “a “b”.zip”"));
+        assert!(!is("Finished {activity} “{worked_on}”", "Finished Unlocking “a.zip”"));
         // The bare verb is a word of its own, and not its gerund.
-        assert!(is("Failed to {act} “{archive}”", "Failed to Extract “a.zip”") && !is("Failed to {act} “{archive}”", "Failed to Extracting “a.zip”"));
+        assert!(is("Failed to {act} “{worked_on}”", "Failed to Extract “a.zip”") && !is("Failed to {act} “{worked_on}”", "Failed to Extracting “a.zip”"));
         assert!(is("Size: {size}", "Size: 1.0\u{a0}MB") && !is("Size: {size}", "Size: large"));
         assert!(!is("Open", "Open…") && !is("Open…", "Open"));
         // What it says has to be the engine's.
-        assert!(is("“{archive}”: {message}", "“a.zip”: A file could not be opened: Too many open files."));
-        assert!(!is("“{archive}”: {message}", "“a.zip”: Oh dear."));
-        assert!(!WordPattern::read("{archive}").has_words());
+        assert!(is("“{name}”: {message}", "“a.zip”: A file could not be opened: Too many open files."));
+        assert!(!is("“{name}”: {message}", "“a.zip”: Oh dear."));
+        assert!(!WordPattern::read("{worked_on}").has_words());
         // The end of this one is the realiser's to fill, from the plan.
         assert!(known().is_of_the_engine("It could not be saved: the system did not store it."));
         assert!(!known().is_of_the_engine("It could not be saved: the disk is having a bad day."));

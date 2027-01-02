@@ -1926,7 +1926,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         },
                         subtitle: PlanLabel {
                             text: PlanLabelText::Platform {
-                                text: Cow::Borrowed("{archive}"),
+                                text: Cow::Borrowed("{document}"),
                             },
                             ellipsis: false,
                             access_key: None,
@@ -2716,7 +2716,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
     job_presentation: GnomeJobPresentationPlan {
         one: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("{activity} “{archive}”"),
+                text: Cow::Borrowed("{activity} “{worked_on}”"),
             },
             ellipsis: false,
             access_key: None,
@@ -2738,7 +2738,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         ended: GnomeJobEndingWords {
             completed: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("Finished {activity} “{archive}”"),
+                    text: Cow::Borrowed("Finished {activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2829,14 +2829,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             cancelled: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("Cancelled {activity} “{archive}”"),
+                    text: Cow::Borrowed("Cancelled {activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
             },
             failed: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("Failed to {act} “{archive}”"),
+                    text: Cow::Borrowed("Failed to {act} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3028,7 +3028,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         toast: GnomeJobToastPlan {
             completed: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” has finished"),
+                    text: Cow::Borrowed("{activity} “{worked_on}” has finished"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3070,7 +3070,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             subtitle: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{archive}"),
+                    text: Cow::Borrowed("{worked_on}"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3253,7 +3253,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             about: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}”"),
+                    text: Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3479,7 +3479,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             dialog: GnomeAlertDialogPlan {
                 heading: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("Problem With “{entry}”"),
+                        text: Cow::Borrowed("Problem With “{item}”"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -3556,7 +3556,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 body: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3594,7 +3594,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             about: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}”"),
+                    text: Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3602,7 +3602,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             body_of_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        "One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -3619,7 +3619,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 body: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3627,7 +3627,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 body_of_one: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first item of “{worked_on}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3693,7 +3693,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
     refusals: GnomeRefusalsPlan {
         one: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("Failed to {act} “{archive}”"),
+                text: Cow::Borrowed("Failed to {act} “{worked_on}”"),
             },
             ellipsis: false,
             access_key: None,
@@ -3755,7 +3755,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         },
         line: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("“{archive}”: {message}"),
+                text: Cow::Borrowed("“{name}”: {message}"),
             },
             ellipsis: false,
             access_key: None,

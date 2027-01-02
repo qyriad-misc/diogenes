@@ -1156,8 +1156,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                     performs: diogenes_ui_model::OperationId("export"),
                                     destination: diogenes_ui_model::ParamId("destination"),
                                     entries: diogenes_ui_model::ParamId("specimens"),
-                                    drag: diogenes_plan::gnome::GnomeDragOutPolicy::ExtractAfterDrop,
-                                    copy: diogenes_plan::gnome::GnomeCopyOutPolicy::ExtractOnPaste,
+                                    drag: diogenes_plan::gnome::GnomeDragOutPolicy::MakeAfterDrop,
+                                    copy: diogenes_plan::gnome::GnomeCopyOutPolicy::MakeOnPaste,
                                     because: diogenes_plan::Because::Rule {
                                         rule: diogenes_plan::IdiomRuleId(
                                             "gnome.transfer.after-drop",
@@ -1627,7 +1627,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         },
                         subtitle: diogenes_plan::PlanLabel {
                             text: diogenes_plan::PlanLabelText::Platform {
-                                text: alloc::borrow::Cow::Borrowed("{archive}"),
+                                text: alloc::borrow::Cow::Borrowed("{document}"),
                             },
                             ellipsis: false,
                             access_key: None,
@@ -2411,7 +2411,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
     job_presentation: diogenes_plan::gnome::GnomeJobPresentationPlan {
         one: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
             },
             ellipsis: false,
             access_key: None,
@@ -2434,7 +2434,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             completed: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "Finished {activity} “{archive}”",
+                        "Finished {activity} “{worked_on}”",
                     ),
                 },
                 ellipsis: false,
@@ -2537,7 +2537,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             cancelled: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "Cancelled {activity} “{archive}”",
+                        "Cancelled {activity} “{worked_on}”",
                     ),
                 },
                 ellipsis: false,
@@ -2545,7 +2545,9 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
             failed: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("Failed to {act} “{archive}”"),
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Failed to {act} “{worked_on}”",
+                    ),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2752,7 +2754,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             completed: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” has finished",
+                        "{activity} “{worked_on}” has finished",
                     ),
                 },
                 ellipsis: false,
@@ -2795,7 +2797,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
             subtitle: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("{archive}"),
+                    text: alloc::borrow::Cow::Borrowed("{worked_on}"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2995,7 +2997,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
             about: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3231,7 +3233,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             dialog: diogenes_plan::gnome::GnomeAlertDialogPlan {
                 heading: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
-                        text: alloc::borrow::Cow::Borrowed("Problem With “{entry}”"),
+                        text: alloc::borrow::Cow::Borrowed("Problem With “{item}”"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -3312,7 +3314,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 body: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3354,7 +3356,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
             about: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3362,7 +3364,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             body_of_one: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "One item from “{archive}” makes {folders} folders that it does not list.",
+                        "One item from “{worked_on}” makes {folders} folders that it does not list.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -3381,7 +3383,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 body: diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3389,7 +3391,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 body_of_one: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list.",
+                            "The first item of “{worked_on}” alone makes more than {folders} folders that it does not list.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3455,7 +3457,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
     refusals: diogenes_plan::gnome::GnomeRefusalsPlan {
         one: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("Failed to {act} “{archive}”"),
+                text: alloc::borrow::Cow::Borrowed("Failed to {act} “{worked_on}”"),
             },
             ellipsis: false,
             access_key: None,
@@ -3509,7 +3511,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
         },
         line: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("“{archive}”: {message}"),
+                text: alloc::borrow::Cow::Borrowed("“{name}”: {message}"),
             },
             ellipsis: false,
             access_key: None,

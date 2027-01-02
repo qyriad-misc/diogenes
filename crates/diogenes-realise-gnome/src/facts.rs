@@ -272,8 +272,8 @@ impl GnomeFactDialogs {
         let (title, subtitle) = match &plan.header_bar.title {
             GnomeWindowTitle::Fixed(title) => (shell.wording.plain(title), String::new()),
             GnomeWindowTitle::OverTheDocument { title, subtitle } => {
-                let archive = shell.store.with(|store| store.view().location(document).and_then(name_of));
-                let subtitle = archive.map(|archive| fill(&shell.wording.plain(subtitle), &[("archive", &archive)]));
+                let name = shell.store.with(|store| store.view().location(document).and_then(name_of));
+                let subtitle = name.map(|name| fill(&shell.wording.plain(subtitle), &[("document", &name)]));
                 (shell.wording.plain(title), subtitle.unwrap_or_default())
             }
             GnomeWindowTitle::DocumentElseApplication => (window.title().unwrap_or_default().into(), String::new()),

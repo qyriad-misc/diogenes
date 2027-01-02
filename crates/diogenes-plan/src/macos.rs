@@ -1157,12 +1157,12 @@ pub enum MacosJobSurface {
 
 /// What the places of [`MacosJobSurface`] show of a job, whichever it is.
 ///
-/// The arguments of its labels: `{activity}` is [`MacosJobPlan::activity`], `{archive}` the name of
+/// The arguments of its labels: `{activity}` is [`MacosJobPlan::activity`], `{worked_on}` the name of
 /// what the job works on, `{count}` a number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosJobPresentationPlan {
-    /// What a job is called, wherever it shows: "{activity} “{archive}”". Also the title of a
+    /// What a job is called, wherever it shows: "{activity} “{worked_on}”". Also the title of a
     /// question of the job that is put without a parent.
     pub one: PlanLabel,
     /// What is said of a job while a question of its is open, set aside or not: `StoreView::is_waiting_for_an_answer`. In its row
@@ -1333,7 +1333,7 @@ pub struct MacosJobRowPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosJobReportPlan {
-    /// What stands above the list: `{archive}` is what the job worked on, since a sheet has no title and the window may have rows of several jobs.
+    /// What stands above the list: `{worked_on}` is what the job worked on, since a sheet has no title and the window may have rows of several jobs.
     pub heading: PlanLabel,
     /// The width of its content at first, in points.
     pub width: u32,
@@ -1463,7 +1463,7 @@ pub enum MacosJobQuestionLeft {
 pub struct MacosNameTakenPlan {
     /// The alert. `{name}` in its message text is the name that is taken, and `{destination}` that of the folder that the job writes to.
     pub alert: MacosAlertPlan,
-    /// Above the informative text, in a paragraph of its own: the job's `{activity}` and the `{archive}`.
+    /// Above the informative text, in a paragraph of its own: the job's `{activity}` and the `{worked_on}`.
     pub about: PlanLabel,
     /// What Escape does.
     pub left: MacosJobQuestionLeft,
@@ -1520,7 +1520,7 @@ pub struct MacosJobPasswordPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosEntryFailedPlan {
-    /// The alert. `{entry}` in its message text is the entry. It has no informative text of its
+    /// The alert. `{item}` in its message text is the entry. It has no informative text of its
     /// own: that is the failure's `what` and, in a paragraph of its own, its `remedy`.
     pub alert: MacosAlertPlan,
     /// What Escape does.
@@ -1537,13 +1537,13 @@ pub struct MacosEntryFailedPlan {
 ///
 /// | `JobDoubt` | Its words | Arguments |
 /// |---|---|---|
-/// | `ManyUnlistedFolders`, all of them counted | those of [`alert`](Self::alert) | `{archive}`, `{entries}`, `{folders}` |
+/// | `ManyUnlistedFolders`, all of them counted | those of [`alert`](Self::alert) | `{worked_on}`, `{item_count}`, `{folders}` |
 /// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
 /// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
 /// Where the number that a text counts by is 1 it has another informative text: [`informative_text_of_one`](Self::informative_text_of_one), and that of
-/// [`MacosGoAheadWords`]. That number is `{entries}` where folders are asked about, and `{needed}` of files.
+/// [`MacosGoAheadWords`]. That number is `{item_count}` where folders are asked about, and `{needed}` of files.
 ///
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
@@ -1557,7 +1557,7 @@ pub struct MacosEntryFailedPlan {
 pub struct MacosGoAheadPlan {
     /// The alert.
     pub alert: MacosAlertPlan,
-    /// "{activity} “{archive}”", as the job is called in its row: a paragraph above whichever text is said, always.
+    /// "{activity} “{worked_on}”", as the job is called in its row: a paragraph above whichever text is said, always.
     pub about: PlanLabel,
     /// In place of its informative text, if it is one item that would make so many.
     pub informative_text_of_one: PlanMessage,
@@ -1620,8 +1620,8 @@ pub struct MacosQuitQuestionPlan {
     /// The alert: `Proceed` stops the jobs and quits, `Dismiss` stays. In its message text
     /// `{app}` is what the app is called.
     pub alert: MacosAlertPlan,
-    /// If it is one job: "{activity} “{archive}”", a paragraph above the informative text, with an empty line between them
-    /// (0051 section 4). `{activity}` is the job's [`activity`](MacosJobPlan::activity) as it is, and `{archive}` the
+    /// If it is one job: "{activity} “{worked_on}”", a paragraph above the informative text, with an empty line between them
+    /// (0051 section 4). `{activity}` is the job's [`activity`](MacosJobPlan::activity) as it is, and `{worked_on}` the
     /// name of what the job works on.
     pub about: PlanLabel,
     /// The message text in place of that if there are several: `{app}` and `{count}`, without [`about`](Self::about).
@@ -1645,7 +1645,7 @@ pub struct MacosQuitQuestionPlan {
 pub struct MacosRefusalsPlan {
     /// The heading if one thing with an `about` was refused, to an operation that has an `activity`: the words of
     /// [`MacosJobEndingWords::failed`], since one cause should not have two names. `{activity}` is that of the operation's
-    /// [`MacosJobPlan`], and `{archive}` the name of what it was to be done to.
+    /// [`MacosJobPlan`], and `{worked_on}` the name of what it was to be done to.
     pub one: PlanLabel,
     /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
     /// `activity`: `{activity}`.
@@ -1656,7 +1656,7 @@ pub struct MacosRefusalsPlan {
     pub settings_not_saved: PlanLabel,
     /// Otherwise. It says no more than that something was not done.
     pub other: PlanLabel,
-    /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
+    /// If there are several, the line for each: the `{name}` and the `{message}`. Without a name, the message alone. Of
     /// one, the message is the text by itself.
     pub line: PlanLabel,
     /// So many lines at most, however much was refused.

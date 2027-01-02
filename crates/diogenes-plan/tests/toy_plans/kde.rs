@@ -615,8 +615,8 @@
             },
             name_taken_by_a_folder: KdeNameTakenByAFolderPlan { title: words("Already Exists as Folder"), because: rule("kde.job.name-taken-by-a-folder", IDIOMS) },
             password: KdeJobPasswordPlan {
-                prompt_for_entry: platform_says("“{entry}” in “{archive}” is password protected."),
-                prompt_for_archive: platform_says("“{archive}” is password protected."),
+                prompt_for_entry: platform_says("“{item}” in “{worked_on}” is password protected."),
+                prompt_for_the_whole: platform_says("“{worked_on}” is password protected."),
                 after_a_wrong_one: platform_says("Incorrect password, please try again."),
                 cancel: KdeJobQuestionCancel::Dismiss,
                 because: rule("kde.job.password", IDIOMS),
@@ -626,7 +626,7 @@
                 message_box: KdeMessageBoxPlan {
                     kind: KdeMessageBoxKind::Warning,
                     title: words("Make {folders} Folders?"),
-                    text: KdeMessageBoxText::Message(platform_says("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
+                    text: KdeMessageBoxText::Message(platform_says("{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     dangerous: true,
                     buttons: list![
                         KdeMessageBoxButton {
@@ -637,9 +637,9 @@
                         KdeMessageBoxButton { position: KdeMessageBoxPosition::Cancel, answer: KdeMessageBoxAnswer::Dismiss, gui_item: KdeGuiItem::StandardCancel },
                     ],
                 },
-                about: words("{activity} “{archive}”"),
-                text_of_one: platform_says("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
-                so_far: KdeGoAheadWords { title: words("Make More Than {folders} Folders?"), text: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), text_of_one: Some(platform_says("The first item of “{archive}” alone makes more than {folders} folders that it does not list.")) },
+                about: words("{activity} “{worked_on}”"),
+                text_of_one: platform_says("One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                so_far: KdeGoAheadWords { title: words("Make More Than {folders} Folders?"), text: platform_says("The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), text_of_one: Some(platform_says("The first item of “{worked_on}” alone makes more than {folders} folders that it does not list.")) },
                 lacks_bytes: KdeGoAheadWords { title: words("Not Enough Space"), text: platform_says("This takes {needed}, and “{destination}” has {free} free."), text_of_one: None },
                 lacks_files: KdeGoAheadWords { title: words("Too Many Files for the Disk"), text: platform_says("This makes {needed} files and folders, and “{destination}” has room for {free} more."), text_of_one: Some(platform_says("This makes one file or folder, and “{destination}” has room for {free} more.")) },
                 cancel: KdeJobQuestionCancel::StopJob,
@@ -681,8 +681,8 @@
             in_place_many: platform_says("{count} specimens were finished before this stopped, and were not removed."),
             in_place_some: platform_says("Some specimens were finished before this stopped, and were not removed."),
             in_place_perhaps: platform_says("Some specimens may have been finished before this stopped."),
-            line: words("“{archive}”: {message}"),
-            left_behind_title: KdeTitleOfAnArchive { named: words("Unfinished Files from {archive}"), nameless: words("Unfinished Files") },
+            line: words("“{worked_on}”: {message}"),
+            left_behind_title: KdeTitleOfWorkedOn { named: words("Unfinished Files from {worked_on}"), nameless: words("Unfinished Files") },
             message: KdeJobEndMessagePlan {
                 if_something_is_missing: KdeMessageType::Warning,
                 if_only_names_differ: KdeMessageType::Information,
@@ -693,8 +693,8 @@
                 because: rule("kde.job.end-is-a-message-in-the-window", "docs/decisions/0033-finished-with-remarks.md section 5"),
             },
             report: KdeJobReportPlan {
-                title: KdeTitleOfAnArchive { named: words("Details for {archive}"), nameless: words("Details") },
-                text: platform_says("Not everything in “{archive}” is as you asked."),
+                title: KdeTitleOfWorkedOn { named: words("Details for {worked_on}"), nameless: words("Details") },
+                text: platform_says("Not everything in “{worked_on}” is as you asked."),
                 now_called: platform_says("It is now “{name}”."),
                 not_named_one: platform_says("One more is not named here."),
                 not_named_many: platform_says("{count} more are not named here."),
@@ -713,11 +713,11 @@
             because: rule("kde.job.says-how-it-ended", ARK_PART),
         },
         not_done: KdeNotDonePlan {
-            title: KdeTitleOfAnArchive { named: words("Could Not {act} {archive}"), nameless: words("Could Not {act}") },
+            title: KdeTitleOfWorkedOn { named: words("Could Not {act} {worked_on}"), nameless: words("Could Not {act}") },
             because: rule("kde.job.box-says-what-came-of-it", "docs/decisions/0059-the-title-of-kdes-report.md"),
         },
         refusals: KdeRefusalsPlan {
-            line: words("“{archive}”: {message}"),
+            line: words("“{name}”: {message}"),
             several: platform_says("These were not done:"),
             settings_not_saved: platform_says("These settings could not be saved:"),
             mistake: platform_says("That is a mistake in this app. Its log says more."),

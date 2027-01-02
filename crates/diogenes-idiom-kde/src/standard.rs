@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFactValuePlace, KdeFileDialogMode, KdeFolderOnTheWay, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
-    KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeSpelledNamePlan, KdeRowsLookedAt, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
+    KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeSpelledNamePlan, KdeRowsLookedAt, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfWorkedOn,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
@@ -374,7 +374,7 @@ impl KdeIdiomRules {
             ),
             not_all_was_read: KdeRule::new(
                 "kde.collection.leaves-an-unread-rest-to-its-notice",
-                "A list with nothing in it because its archive was not read to its end says nothing itself, for the message over it says that.",
+                "A list with nothing in it because its document was not read to its end says nothing itself, for the message over it says that.",
                 "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
             ),
             rule: KdeRule::new(
@@ -641,8 +641,8 @@ impl KdeIdiomRules {
                 ),
             ),
             password: KdeJobPasswordRule {
-                for_entry: "“{entry}” in “{archive}” is password protected. Please enter the password.",
-                for_archive: "“{archive}” is password protected. Please enter the password.",
+                for_entry: "“{item}” in “{worked_on}” is password protected. Please enter the password.",
+                for_the_whole: "“{worked_on}” is password protected. Please enter the password.",
                 after_a_wrong_one: "Incorrect password, please try again.",
                 // The dialog has no other way to say "I do not know it", and what is not locked
                 // can still be had (0008 §3).
@@ -664,16 +664,16 @@ impl KdeIdiomRules {
             // Ark refuses and offers no way past. KDE's message boxes are where a disk's numbers are only
             // told, and `Dangerous` puts Return on "Cancel".
             go_ahead: KdeGoAheadRule {
-                about: "{activity} “{archive}”",
+                about: "{activity} “{worked_on}”",
                 many_folders: KdeGoAheadTexts {
                     title: "Make {folders} Folders?",
-                    text: "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
-                    of_one: Some("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                    text: "{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                    of_one: Some("One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 },
                 so_far: KdeGoAheadTexts {
                     title: "Make More Than {folders} Folders?",
-                    text: "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
-                    of_one: Some("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time."),
+                    text: "The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                    of_one: Some("The first item of “{worked_on}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time."),
                 },
                 lacks_bytes: KdeGoAheadTexts {
                     title: "Not Enough Space",
@@ -691,7 +691,7 @@ impl KdeIdiomRules {
                 cancel: KdeJobQuestionCancel::StopJob,
                 rule: KdeRule::new(
                     "kde.job.asks-before-too-much",
-                    "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a warning says the numbers; Return and Escape both press \"Cancel\".",
+                    "Before a job makes folders in bulk that its document does not list, or more than the disk has room for, a warning says the numbers; Return and Escape both press \"Cancel\".",
                     "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words, against Ark, which refuses \
                      (https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/jobs.cpp): a disk that compresses can hold more than it says",
                 ),
@@ -732,8 +732,8 @@ impl KdeIdiomRules {
                 in_place_many: tells("{count} items were finished before this stopped, and were not removed."),
                 in_place_some: tells("Some items were finished before this stopped, and were not removed."),
                 in_place_perhaps: tells("Some items may have been finished before this stopped."),
-                line: PlanLabel::platform("“{archive}”: {message}"),
-                left_behind_title: KdeTitleOfAnArchive { named: PlanLabel::platform("Unfinished Files from {archive}"), nameless: PlanLabel::platform("Unfinished Files") },
+                line: PlanLabel::platform("“{worked_on}”: {message}"),
+                left_behind_title: KdeTitleOfWorkedOn { named: PlanLabel::platform("Unfinished Files from {worked_on}"), nameless: PlanLabel::platform("Unfinished Files") },
                 message: KdeJobEndMessagePlan {
                     if_something_is_missing: KdeMessageType::Warning,
                     if_only_names_differ: KdeMessageType::Information,
@@ -746,8 +746,8 @@ impl KdeIdiomRules {
                     because: END_IN_THE_WINDOW.because(),
                 },
                 report: KdeJobReportPlan {
-                    title: KdeTitleOfAnArchive { named: PlanLabel::platform("Details for {archive}"), nameless: PlanLabel::platform("Details") },
-                    text: tells("Not everything in “{archive}” is as you asked."),
+                    title: KdeTitleOfWorkedOn { named: PlanLabel::platform("Details for {worked_on}"), nameless: PlanLabel::platform("Details") },
+                    text: tells("Not everything in “{worked_on}” is as you asked."),
                     now_called: tells("It is now “{name}”."),
                     not_named_one: tells("One more is not named here."),
                     not_named_many: tells("{count} more are not named here."),
@@ -772,7 +772,7 @@ impl KdeIdiomRules {
         },
         not_done: KdeNodeRule {
             node: KdeNotDonePlan {
-                title: KdeTitleOfAnArchive { named: PlanLabel::platform("Could Not {act} {archive}"), nameless: PlanLabel::platform("Could Not {act}") },
+                title: KdeTitleOfWorkedOn { named: PlanLabel::platform("Could Not {act} {worked_on}"), nameless: PlanLabel::platform("Could Not {act}") },
                 because: BOX_SAYS_WHAT_CAME_OF_IT.because(),
             },
             rule: BOX_SAYS_WHAT_CAME_OF_IT,
@@ -786,7 +786,7 @@ impl KdeIdiomRules {
         // HIG_STATUS would have an inline message for what "should get the user's attention but not interrupt their current task",
         // and says nothing of message boxes. Without a window there is no page to put one in.
         refusals: KdeRefusalsRule {
-            line: "“{archive}”: {message}",
+            line: "“{name}”: {message}",
             several: "These were not done:",
             settings_not_saved: "These settings could not be saved:",
             mistake: "This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.",
@@ -930,12 +930,12 @@ const NOTHING_FOUND: KdeRule = KdeRule::new(
 /// The words are those of any other search. That there may be more is for the notice over the list.
 const NOTHING_FOUND_IN_PART: KdeRule = KdeRule::new(
     "kde.filter.says-so-though-not-all-was-read",
-    "A search that finds nothing in what was read of an archive says so as any other does, so that nobody waits for rows that never come.",
+    "A search that finds nothing in what was read of a document says so as any other does, so that nobody waits for rows that never come.",
     "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
 );
 const ROW_IN_DOUBT: KdeRule = KdeRule::new(
     "kde.collection.emblem-if-in-doubt",
-    "An item about which the archive says two things has an emblem at the lower right of its icon, which says so in words as well.",
+    "An item about which the document says two things has an emblem at the lower right of its icon, which says so in words as well.",
     "docs/decisions/0024-contradictory-archives.md item 3; https://develop.kde.org/hig/icons/monochrome/emblem/, and drawn as Dolphin draws them: \
      https://invent.kde.org/frameworks/kguiaddons/-/blob/v6.33.0/src/util/kiconutils.cpp#L132",
 );
@@ -963,7 +963,7 @@ const END_IN_THE_WINDOW: KdeRule = KdeRule::new(
 /// "Give every window a distinctive title briefly describing its visible content." The app's name KDE adds.
 const BOX_SAYS_WHAT_CAME_OF_IT: KdeRule = KdeRule::new(
     "kde.job.box-says-what-came-of-it",
-    "A box about a job says in its title what came of it and to which archive, and never what the job was called while it ran.",
+    "A box about a job says in its title what came of it and to which document, and never what the job was called while it ran.",
     "docs/decisions/0059-the-title-of-kdes-report.md section 1; https://develop.kde.org/hig/text_and_labels/#window-titles",
 );
 const JOB_REPORT: KdeRule = KdeRule::new(

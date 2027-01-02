@@ -20,7 +20,7 @@ use crate::{MessageKey, PhraseKey, PlatformSet};
 ///
 /// Both casings are written out, in every locale; nothing computes one from
 /// the other, because no rule for doing so survives a proper noun or a second
-/// language. Arguments are named, `{archive}`, and are supplied as typed values
+/// language. Arguments are named, `{document}`, and are supplied as typed values
 /// that each platform formats its own way (0002 D8.1).
 ///
 /// v1 is English only, and this table is the catalogue (0002 D8.3).

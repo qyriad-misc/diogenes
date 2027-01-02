@@ -2300,7 +2300,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
     job_presentation: diogenes_plan::macos::MacosJobPresentationPlan {
         one: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
             },
             ellipsis: false,
             access_key: None,
@@ -2316,7 +2316,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             completed: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” Has Finished",
+                        "{activity} “{worked_on}” Has Finished",
                     ),
                 },
                 ellipsis: false,
@@ -2415,7 +2415,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             cancelled: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” Was Cancelled",
+                        "{activity} “{worked_on}” Was Cancelled",
                     ),
                 },
                 ellipsis: false,
@@ -2424,7 +2424,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             failed: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” Has Failed",
+                        "{activity} “{worked_on}” Has Failed",
                     ),
                 },
                 ellipsis: false,
@@ -2632,7 +2632,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             heading: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "Not everything in “{archive}” is as you asked.",
+                        "Not everything in “{worked_on}” is as you asked.",
                     ),
                 },
                 ellipsis: false,
@@ -2810,7 +2810,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             },
             about: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2983,7 +2983,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 message_text: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "There is a problem with “{entry}”.",
+                            "There is a problem with “{item}”.",
                         ),
                     },
                     ellipsis: false,
@@ -3064,7 +3064,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 informative_text: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3105,7 +3105,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             },
             about: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3113,7 +3113,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             informative_text_of_one: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "One item from “{archive}” makes {folders} folders that it does not list.",
+                        "One item from “{worked_on}” makes {folders} folders that it does not list.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -3132,7 +3132,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 informative_text: diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3140,7 +3140,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 informative_text_of_one: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list.",
+                            "The first item of “{worked_on}” alone makes more than {folders} folders that it does not list.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -3249,7 +3249,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
         },
         about: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
             },
             ellipsis: false,
             access_key: None,
@@ -3272,7 +3272,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
         one: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed(
-                    "{activity} “{archive}” Has Failed",
+                    "{activity} “{worked_on}” Has Failed",
                 ),
             },
             ellipsis: false,
@@ -3301,7 +3301,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
         },
         line: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("“{archive}”: {message}"),
+                text: alloc::borrow::Cow::Borrowed("“{name}”: {message}"),
             },
             ellipsis: false,
             access_key: None,
@@ -3937,7 +3937,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             },
             diogenes_plan::macos::MacosRuntimeClassPlan {
                 name: alloc::borrow::Cow::Borrowed(
-                    "DiogenesMacosArchiveWindowController",
+                    "DiogenesMacosDocumentWindowController",
                 ),
                 looked_up_by: diogenes_plan::macos::MacosClassLookup::Nobody,
             },

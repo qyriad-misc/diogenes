@@ -469,11 +469,11 @@ impl<'a> Check<'a> {
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
         let texts = [
-            ("its heading for one thing", says(one), &["{act}", "{archive}"][..]),
+            ("its heading for one thing", says(one), &["{act}", "{worked_on}"][..]),
             ("its heading for one operation", says(same_operation), &["{act}"]),
             ("its heading for settings that were not saved", says(settings_not_saved), &[]),
             ("its heading for anything else", says(other), &[]),
-            ("its line for each thing", says(line), &["{archive}", "{message}"]),
+            ("its line for each thing", says(line), &["{name}", "{message}"]),
             ("its line for the rest", tells(more), &["{count}"]),
             ("what it says of a mistake", tells(mistake), &[]),
             ("what it says of a file that is in no folder here", tells(not_in_a_folder), &[]),
@@ -692,7 +692,7 @@ impl<'a> Check<'a> {
         let GnomeGoAheadPlan { dialog, about, body_of_one, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
         let words = |words: &GnomeGoAheadWords| (render_label(&words.heading, self.definition.phrases), render_message(&words.body, self.definition.messages));
         let of_all = (render_label(&dialog.heading, self.definition.phrases), dialog.body.as_ref().map(|body| render_message(body, self.definition.messages)).unwrap_or_default());
-        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
+        let (folders, room) = (&["{worked_on}", "{item_count}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
         let texts = [
             ("many folders", of_all, &folders[..]),
             ("many folders so far", words(so_far), folders),
@@ -712,14 +712,14 @@ impl<'a> Check<'a> {
             }
         }
         let says_who = render_label(about, self.definition.phrases);
-        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
+        for argument in ["{activity}", "{worked_on}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
             self.fail("C12", format!("the question whether to go ahead does not say which job asks: “{says_who}” has no `{argument}`"));
         }
         self.c12_what_goes_on_is_called_by_its_operation();
         // A number that may be 1 has a text for that, in which it is a word.
         let of_one = [
-            ("many folders", Some(body_of_one), &["{archive}", "{folders}"][..], "{entries}"),
-            ("many folders so far", so_far.body_of_one.as_ref(), &["{archive}", "{folders}"], "{entries}"),
+            ("many folders", Some(body_of_one), &["{worked_on}", "{folders}"][..], "{item_count}"),
+            ("many folders so far", so_far.body_of_one.as_ref(), &["{worked_on}", "{folders}"], "{item_count}"),
             ("too few files", lacks_files.body_of_one.as_ref(), &["{destination}", "{free}"], "{needed}"),
         ];
         for (of, body, arguments, counted) in of_one {
@@ -763,7 +763,7 @@ impl<'a> Check<'a> {
             }
         }
         let about = self.says(&asks.about);
-        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !about.contains(*argument)) {
+        for argument in ["{activity}", "{worked_on}"].into_iter().filter(|argument| !about.contains(*argument)) {
             self.fail("C12", format!("a running job asks about a name that is taken, and “{about}” does not have {argument}, so nobody knows whose question it is"));
         }
         let is_there = [&asks.dialog, &of_a_folder.dialog].into_iter().all(|dialog| dialog.responses.iter().any(|other| other.answer == GnomeAlertAnswer::AnswerJob(asks.focus)));
@@ -790,8 +790,8 @@ impl<'a> Check<'a> {
         }
         for (what, text, argument) in [
             ("where a thing is now that has another name", tells(&presentation.report.now_called), "{name}"),
-            ("which archive a report is about", self.says(&presentation.report.subtitle), "{archive}"),
-            ("of which archive a toast tells", self.says(&presentation.toast.completed), "{archive}"),
+            ("which archive a report is about", self.says(&presentation.report.subtitle), "{worked_on}"),
+            ("of which archive a toast tells", self.says(&presentation.toast.completed), "{worked_on}"),
         ] {
             if !text.contains(argument) {
                 self.fail("GNOME", format!("the plan does not say {what}: “{text}” has no {argument}"));
@@ -799,19 +799,19 @@ impl<'a> Check<'a> {
         }
         for window in self.plan.windows.iter() {
             if let GnomeWindowTitle::OverTheDocument { subtitle, .. } = &window.header_bar.title
-                && !self.says(subtitle).contains("{archive}")
+                && !self.says(subtitle).contains("{document}")
             {
-                self.fail("GNOME", format!("the dialog of the scene `{}` does not say which document it is about: “{}” has no {{archive}}", window.scene.0, self.says(subtitle)));
+                self.fail("GNOME", format!("the dialog of the scene `{}` does not say which document it is about: “{}” has no {{document}}", window.scene.0, self.says(subtitle)));
             }
         }
         // 0057: the shell cuts the title of a notification at its end, and of a plain success there is nothing below it.
         let while_it_runs = self.says(&presentation.one);
-        let begins = |text: &str| text.split_once("{archive}").map(|(before, _)| before.to_owned());
+        let begins = |text: &str| text.split_once("{worked_on}").map(|(before, _)| before.to_owned());
         let GnomeJobEndingWords { completed, cancelled, failed, .. } = &presentation.ended;
         for (ended, title) in [("is done", completed), ("was cancelled", cancelled), ("failed", failed)] {
             let title = self.says(title);
             match begins(&title) {
-                None => self.fail("GNOME", format!("the title of a job that {ended} does not say which one: “{title}” has no {{archive}}")),
+                None => self.fail("GNOME", format!("the title of a job that {ended} does not say which one: “{title}” has no {{worked_on}}")),
                 Some(before) if Some(&before) == begins(&while_it_runs).as_ref() => {
                     self.fail("GNOME", format!("the title of a job that {ended} begins like that of one that runs, “{before}…”: a long name would hide the difference"));
                 }

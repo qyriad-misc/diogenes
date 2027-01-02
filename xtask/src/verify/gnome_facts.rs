@@ -181,7 +181,7 @@ impl Shown<'_> {
     /// Which archive the plan has the dialog name.
     fn under_the_title(&self) -> Option<String> {
         self.checks.plan().windows.iter().find_map(|window| match &window.header_bar.title {
-            GnomeWindowTitle::OverTheDocument { subtitle, .. } => Some(words(subtitle).replace("{archive}", "papers.zip")),
+            GnomeWindowTitle::OverTheDocument { subtitle, .. } => Some(words(subtitle).replace("{document}", "papers.zip")),
             GnomeWindowTitle::DocumentElseApplication | GnomeWindowTitle::Fixed(_) => None,
         })
     }

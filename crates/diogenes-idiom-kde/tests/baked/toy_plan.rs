@@ -2419,15 +2419,15 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             prompt_for_entry: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "“{entry}” in “{archive}” is password protected.",
+                        "“{item}” in “{worked_on}” is password protected.",
                     ),
                 },
                 shows_final_full_stop: true,
             },
-            prompt_for_archive: diogenes_plan::PlanMessage {
+            prompt_for_the_whole: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "“{archive}” is password protected.",
+                        "“{worked_on}” is password protected.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -2466,7 +2466,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 text: diogenes_plan::kde::KdeMessageBoxText::Message(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2502,7 +2502,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             },
             about: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{worked_on}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2510,7 +2510,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             text_of_one: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        "One item from “{worked_on}” makes {folders} folders that it does not list. Removing so many can take a long time.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -2528,7 +2528,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 text: diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                            "The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2536,7 +2536,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 text_of_one: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list.",
+                            "The first item of “{worked_on}” alone makes more than {folders} folders that it does not list.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2829,15 +2829,17 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
         },
         line: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("“{archive}”: {message}"),
+                text: alloc::borrow::Cow::Borrowed("“{worked_on}”: {message}"),
             },
             ellipsis: false,
             access_key: None,
         },
-        left_behind_title: diogenes_plan::kde::KdeTitleOfAnArchive {
+        left_behind_title: diogenes_plan::kde::KdeTitleOfWorkedOn {
             named: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("Unfinished Files from {archive}"),
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Unfinished Files from {worked_on}",
+                    ),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2873,10 +2875,10 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             },
         },
         report: diogenes_plan::kde::KdeJobReportPlan {
-            title: diogenes_plan::kde::KdeTitleOfAnArchive {
+            title: diogenes_plan::kde::KdeTitleOfWorkedOn {
                 named: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
-                        text: alloc::borrow::Cow::Borrowed("Details for {archive}"),
+                        text: alloc::borrow::Cow::Borrowed("Details for {worked_on}"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2892,7 +2894,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             text: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "Not everything in “{archive}” is as you asked.",
+                        "Not everything in “{worked_on}” is as you asked.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -2978,10 +2980,10 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
         },
     },
     not_done: diogenes_plan::kde::KdeNotDonePlan {
-        title: diogenes_plan::kde::KdeTitleOfAnArchive {
+        title: diogenes_plan::kde::KdeTitleOfWorkedOn {
             named: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("Could Not {act} {archive}"),
+                    text: alloc::borrow::Cow::Borrowed("Could Not {act} {worked_on}"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -3010,7 +3012,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
     refusals: diogenes_plan::kde::KdeRefusalsPlan {
         line: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("“{archive}”: {message}"),
+                text: alloc::borrow::Cow::Borrowed("“{name}”: {message}"),
             },
             ellipsis: false,
             access_key: None,

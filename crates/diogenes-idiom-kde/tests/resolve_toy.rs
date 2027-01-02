@@ -17,7 +17,7 @@ use diogenes_plan::kde::*;
 use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanJobLineAnswer, PlanJobLineStep, PlanTold, PlanLabel, PlanMessageText, render_label};
 use diogenes_ui_hints::{DetailSubject, ActionProminence, ColumnStanding, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::*;
-use platform_words::{platform_words, said_only_of_archives};
+use platform_words::{platform_words, said_only_of_archives, statements};
 use toy::HERBARIUM_APP;
 use toy::ids::*;
 
@@ -1057,10 +1057,10 @@ fn whether_to_go_ahead_is_asked_with_numbers_and_never_by_return() {
         assert!(failures(&|plan| drop(plan.job_questions.go_ahead.message_box.buttons.to_mut().remove(button))).contains(&"C12"), "without button {button}");
     }
     let unsaid = |text: &str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.to_owned().into() }, shows_final_full_stop: true };
-    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.message_box.text = KdeMessageBoxText::Message(unsaid("{archive} {entries}"))), ["C12"]);
-    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.so_far.text = unsaid("{entries} {folders}")), ["C12"]);
-    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_bytes.text = unsaid("{archive} {destination} {needed}")), ["C12"]);
-    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_files.text = unsaid("{archive} {needed} {free}")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.message_box.text = KdeMessageBoxText::Message(unsaid("{worked_on} {item_count}"))), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.so_far.text = unsaid("{item_count} {folders}")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_bytes.text = unsaid("{worked_on} {destination} {needed}")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_files.text = unsaid("{worked_on} {needed} {free}")), ["C12"]);
     assert_eq!(failures(&|plan| plan.making_folders.of_a_known_total = diogenes_plan::PlanLabel::platform("Making folders: {done}")), ["C12"]);
 }
 
@@ -1079,11 +1079,11 @@ fn a_job_that_serves_the_person_always_has_a_place_to_be_seen() {
 #[test]
 fn a_refusal_names_what_was_not_done_in_its_text() {
     let told = plan().refusals;
-    assert_eq!(said(&told.line), "“{archive}”: {message}");
+    assert_eq!(said(&told.line), "“{name}”: {message}");
     assert!(matches!(told.because, Because::Rule { rule: IdiomRuleId("kde.refusal.message-box"), .. }), "{}", told.because);
     let mut rules = KdeIdiomRules::STANDARD;
-    rules.refusals.line = "{archive}: {message}";
-    assert_eq!(said(&resolve_kde(&HERBARIUM_APP, &rules, &[]).plan.refusals.line), "{archive}: {message}");
+    rules.refusals.line = "{name}: {message}";
+    assert_eq!(said(&resolve_kde(&HERBARIUM_APP, &rules, &[]).plan.refusals.line), "{name}: {message}");
 }
 
 #[test]
@@ -1101,7 +1101,7 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     // They are in force.
     assert_eq!(failures(&|told| told.settings_not_saved = told.several.clone()), ["C16"]);
     assert_eq!(failures(&|told| told.line = PlanLabel::platform("{message}")), ["C16"]);
-    assert_eq!(failures(&|told| told.line = PlanLabel::platform("“{archive}”")), ["C16"]);
+    assert_eq!(failures(&|told| told.line = PlanLabel::platform("“{name}”")), ["C16"]);
     // Which folder, and why, or nobody can do anything about it.
     assert_eq!(failures(&|told| told.setting_not_written.not_allowed = PlanLabel::platform("you are not allowed to")), ["C16"]);
     assert_eq!(failures(&|told| told.setting_not_written.folder = PlanLabel::platform("nothing can be written in “{folder}”")), ["C16"]);
@@ -1527,7 +1527,7 @@ fn an_end_that_does_not_say_how_many_or_of_what_does_not_conform() {
     // It may be all that anybody sees, over no window.
     assert_eq!(failures(&|endings| endings.report.text = tells("Not everything is as you asked.")), ["KDE"]);
     assert_eq!(failures(&|endings| endings.line = PlanLabel::platform("{message}")), ["KDE"]);
-    assert_eq!(failures(&|endings| endings.line = PlanLabel::platform("{archive}")), ["KDE"]);
+    assert_eq!(failures(&|endings| endings.line = PlanLabel::platform("{worked_on}")), ["KDE"]);
     assert_eq!(failures(&|endings| endings.message.details = PlanLabel::platform("")), ["KDE"]);
 }
 
@@ -1540,19 +1540,19 @@ fn a_box_about_a_job_says_in_its_title_what_came_of_it() {
         kde_conformance(&plan, &HERBARIUM_APP).iter().map(ToString::to_string).collect::<Vec<_>>()
     };
     assert_eq!(failures(&|_| ()), [""; 0]);
-    let titles: [fn(&mut KdePlan) -> &mut KdeTitleOfAnArchive; 3] =
+    let titles: [fn(&mut KdePlan) -> &mut KdeTitleOfWorkedOn; 3] =
         [|plan| &mut plan.not_done.title, |plan| &mut plan.job_endings.left_behind_title, |plan| &mut plan.job_endings.report.title];
     for title in titles {
-        let one = |spoil: &dyn Fn(&mut KdeTitleOfAnArchive), says: &str| {
+        let one = |spoil: &dyn Fn(&mut KdeTitleOfWorkedOn), says: &str| {
             let failed = failures(&|plan| spoil(title(plan)));
             assert!(matches!(&failed[..], [only] if only.contains(says)), "{says}: {failed:?}");
         };
         one(&|title| title.named = PlanLabel::platform("After {act}"), "does not say of which archive");
-        one(&|title| title.nameless = PlanLabel::platform("{act} from {archive}"), "would have a hole in it");
-        one(&|title| title.named = PlanLabel::platform("{activity} {act} {archive}"), "what the job was called while it ran");
+        one(&|title| title.nameless = PlanLabel::platform("{act} from {worked_on}"), "would have a hole in it");
+        one(&|title| title.named = PlanLabel::platform("{activity} {act} {worked_on}"), "what the job was called while it ran");
         one(&|title| title.nameless = PlanLabel::platform("{activity} {act}"), "what the job was called while it ran");
     }
-    for spoil in [|title: &mut KdeTitleOfAnArchive| title.named = PlanLabel::platform("No {archive}"), |title: &mut KdeTitleOfAnArchive| title.nameless = PlanLabel::platform("No")] {
+    for spoil in [|title: &mut KdeTitleOfWorkedOn| title.named = PlanLabel::platform("No {worked_on}"), |title: &mut KdeTitleOfWorkedOn| title.nameless = PlanLabel::platform("No")] {
         let failed = failures(&|plan| spoil(&mut plan.not_done.title));
         assert!(matches!(&failed[..], [only] if only.contains("has no {act}")), "{failed:?}");
     }
@@ -1596,7 +1596,7 @@ fn one_thing_is_no_number_where_a_job_asks_whether_to_go_ahead() {
     let KdeMessageBoxText::Message(of_several) = plan().job_questions.go_ahead.message_box.text else { panic!("it has a text") };
     assert_eq!(failures(&|asks| asks.text_of_one = of_several.clone()), ["C12"]);
     assert_eq!(failures(&|asks| asks.so_far.text_of_one = None), ["C12"]);
-    assert_eq!(failures(&|asks| asks.lacks_files.text_of_one = Some(tells("“{archive}” makes one file, and there is room for {free}."))), ["C12"], "where?");
+    assert_eq!(failures(&|asks| asks.lacks_files.text_of_one = Some(tells("“{worked_on}” makes one file, and there is room for {free}."))), ["C12"], "where?");
 }
 
 /// 0051 section 6. The herbarium holds no archive and extracts nothing, so whatever says so here is a rule that took one app's
@@ -1611,8 +1611,16 @@ fn the_rules_say_nothing_that_only_an_archive_manager_could() {
     assert!(words.iter().any(|text| text.contains("{destination}")), "the question whether to go ahead is among them");
     assert_eq!(said_only_of_archives(&words), Vec::<&String>::new());
     // It finds them, and does not take the name of an argument for one.
-    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{archive}”", "{activity} “{archive}”"].map(str::to_owned);
+    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{worked_on}”", "{activity} “{worked_on}”"].map(str::to_owned);
     assert_eq!(said_only_of_archives(&texts).len(), 2);
+}
+
+/// 0065 section 5: `--explain` prints what a rule states for the plan of any app, the herbarium's too.
+#[test]
+fn what_a_rule_states_is_about_any_document() {
+    let stated = statements(&KdeIdiomRules::STANDARD);
+    assert!(stated.len() > 80, "this reads the whole table, and found {} statements", stated.len());
+    assert_eq!(said_only_of_archives(&stated), Vec::<&String>::new());
 }
 
 /// 0051 sections 1 to 3: the platform says what is the matter, the store which job it is, and the operation what going on is.
@@ -1630,7 +1638,7 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
             (HerbariumOperation::Discard.id(), None),
         ],
     );
-    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{archive}”");
+    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{worked_on}”");
 
     let fails = |property: &str, says: &str, change: &dyn Fn(&mut KdePlan)| {
         let mut plan = plan();
@@ -1643,7 +1651,7 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
         let KdeGuiItem::Custom { label, .. } = &mut plan.job_questions.go_ahead.message_box.buttons.to_mut()[0].gui_item else { panic!("it has words of its own") };
         *label = PlanLabel::platform("Extract Anyway");
     });
-    fails("C12", "does not say which job asks", &|plan: &mut KdePlan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{archive}”"));
+    fails("C12", "does not say which job asks", &|plan: &mut KdePlan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{worked_on}”"));
     fails("C12", "does not say which job asks", &|plan: &mut KdePlan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
     fails("C12", "into its own words", &|plan: &mut KdePlan| plan.job_questions.go_ahead.lacks_bytes.title = PlanLabel::platform("{activity} Without Enough Space?"));
     fails("C12", "into its own words", &|plan: &mut KdePlan| plan.job_questions.go_ahead.lacks_files.text = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));

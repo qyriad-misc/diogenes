@@ -4,7 +4,7 @@
 use std::fmt;
 use std::sync::OnceLock;
 
-use diogenes_plan::kde::{KdePlan, KdeTitleOfAnArchive};
+use diogenes_plan::kde::{KdePlan, KdeTitleOfWorkedOn};
 use diogenes_plan::{PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
 use diogenes_store::job::JobFailure;
 use diogenes_store::legible_text;
@@ -32,33 +32,34 @@ impl KdeWording {
         render_label_with_mnemonic(label, self.phrases, PlanMnemonicMarker::Ampersand)
     }
 
-    /// `line` with this archive and message in it; the message alone if the archive has no name that may be shown.
-    pub(crate) fn about_an_archive(self, line: &PlanLabel, archive: &str, message: String) -> String {
-        if archive.is_empty() {
+    /// `line` with this message in it and, under its argument's name, what the message is about; the message alone if that has no name that may be shown.
+    /// The line of a job has it as `worked_on`, and that of a refusal as `name`, for it may be a setting (0065 section 4).
+    pub(crate) fn about_a_thing(self, line: &PlanLabel, (argument, called): (&str, &str), message: String) -> String {
+        if called.is_empty() {
             return message;
         }
         fill(&self.plain(line), |name| match name {
-            "archive" => Some(archive.to_owned()),
             "message" => Some(message.clone()),
+            name if name == argument => Some(called.to_owned()),
             _ => None,
         })
     }
 
-    /// The title of a box about this archive, which has been through `legible_text`; the nameless one if it has no name that may be shown.
-    pub(crate) fn title_about_an_archive(self, title: &KdeTitleOfAnArchive, archive: &str) -> String {
-        self.filled_title(title, archive, None)
+    /// The title of a box about a job that worked on this, which has been through `legible_text`; the nameless one if it has no name that may be shown.
+    pub(crate) fn title_about_worked_on(self, title: &KdeTitleOfWorkedOn, worked_on: &str) -> String {
+        self.filled_title(title, worked_on, None)
     }
 
-    /// What a box is called that says that this was not done to the archive, or to several if that is empty. `None` if the plan has no such job.
-    pub(crate) fn title_of_what_was_not_done(self, plan: &KdePlan, operation: OperationId, archive: &str) -> Option<String> {
+    /// What a box is called that says that this was not done to it, or to several if that is empty. `None` if the plan has no such job.
+    pub(crate) fn title_of_what_was_not_done(self, plan: &KdePlan, operation: OperationId, worked_on: &str) -> Option<String> {
         let job = plan.jobs.iter().find(|planned| planned.operation == operation)?;
-        Some(self.filled_title(&plan.not_done.title, archive, Some(&self.plain(&job.act))))
+        Some(self.filled_title(&plan.not_done.title, worked_on, Some(&self.plain(&job.act))))
     }
 
-    fn filled_title(self, KdeTitleOfAnArchive { named, nameless }: &KdeTitleOfAnArchive, archive: &str, act: Option<&str>) -> String {
-        let title = if archive.is_empty() { nameless } else { named };
+    fn filled_title(self, KdeTitleOfWorkedOn { named, nameless }: &KdeTitleOfWorkedOn, worked_on: &str, act: Option<&str>) -> String {
+        let title = if worked_on.is_empty() { nameless } else { named };
         fill(&self.plain(title), |name| match name {
-            "archive" => Some(archive.to_owned()),
+            "worked_on" => Some(worked_on.to_owned()),
             "act" => act.map(str::to_owned),
             _ => None,
         })
@@ -72,7 +73,7 @@ impl KdeWording {
 /// `text` with the value of each `{name}` in its place (0003 D5.5).
 ///
 /// In one pass, because a value may have an argument's name in it: an archive may be called
-/// `{entry}.zip`. A name that nobody has a value for stays as it is, and is noticed.
+/// `{item}.zip`. A name that nobody has a value for stays as it is, and is noticed.
 pub(crate) fn fill(text: &str, value_of: impl Fn(&str) -> Option<String>) -> String {
     let mut filled = String::with_capacity(text.len());
     let mut rest = text;
@@ -134,12 +135,12 @@ mod tests {
     #[test]
     fn a_value_is_put_in_once_whatever_is_in_it() {
         let value_of = |name: &str| match name {
-            "entry" => Some("{archive}{.txt".to_owned()),
-            "archive" => Some("shore.zip".to_owned()),
+            "item" => Some("{worked_on}{.txt".to_owned()),
+            "worked_on" => Some("shore.zip".to_owned()),
             _ => None,
         };
-        assert_eq!(fill("“{entry}” in “{archive}”", value_of), "“{archive}{.txt” in “shore.zip”");
-        assert_eq!(fill("{sand} of {archive}, {", value_of), "{sand} of shore.zip, {");
+        assert_eq!(fill("“{item}” in “{worked_on}”", value_of), "“{worked_on}{.txt” in “shore.zip”");
+        assert_eq!(fill("{sand} of {worked_on}, {", value_of), "{sand} of shore.zip, {");
     }
 
     /// One inside another has no name to show, and a title must not end in "from ".
@@ -148,8 +149,8 @@ mod tests {
         use crate::toy_plans::written::KDE_PLAN as PLAN;
         let wording = KdeWording { phrases: &[], messages: &[] };
         let titles = [&PLAN.job_endings.left_behind_title, &PLAN.job_endings.report.title];
-        assert_eq!(titles.map(|title| wording.title_about_an_archive(title, "{act}{archive}.zip")), ["Unfinished Files from {act}{archive}.zip", "Details for {act}{archive}.zip"]);
-        assert_eq!(titles.map(|title| wording.title_about_an_archive(title, "")), ["Unfinished Files", "Details"]);
+        assert_eq!(titles.map(|title| wording.title_about_worked_on(title, "{act}{worked_on}.zip")), ["Unfinished Files from {act}{worked_on}.zip", "Details for {act}{worked_on}.zip"]);
+        assert_eq!(titles.map(|title| wording.title_about_worked_on(title, "")), ["Unfinished Files", "Details"]);
         assert_eq!(wording.title_of_what_was_not_done(&PLAN, OperationId("nobody-planned-this"), "a.zip"), None);
     }
 

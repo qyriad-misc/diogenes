@@ -435,11 +435,11 @@ impl<'a> Check<'a> {
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
         let texts = [
-            ("its heading for one thing", says(one), &["{activity}", "{archive}"][..]),
+            ("its heading for one thing", says(one), &["{activity}", "{worked_on}"][..]),
             ("its heading for one operation", says(same_operation), &["{activity}"]),
             ("its heading for settings that were not saved", says(settings_not_saved), &[]),
             ("its heading for anything else", says(other), &[]),
-            ("its line for each thing", says(line), &["{archive}", "{message}"]),
+            ("its line for each thing", says(line), &["{name}", "{message}"]),
             ("its line for the rest", tells(more), &["{count}"]),
             ("what it says of a mistake", tells(mistake), &[]),
             ("its button", says(close), &[]),
@@ -503,7 +503,7 @@ impl<'a> Check<'a> {
             self.fail("C12", format!("a job's question without a window comes {:?} and is {} wide", without_window.arrives, without_window.width));
         }
         let one = render_label(&self.plan.job_presentation.one, self.definition.phrases);
-        if !one.contains("{archive}") {
+        if !one.contains("{worked_on}") {
             self.fail("C12", format!("a question without a window is titled “{one}”, and does not say of which archive"));
         }
         // 0008 amendment 60: it would not do what it says.
@@ -515,7 +515,7 @@ impl<'a> Check<'a> {
             self.fail("C12", format!("a running job asks about a name that is taken, and “{says}” does not say in which folder"));
         }
         let about = render_label(&name_taken.about, self.definition.phrases);
-        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !about.contains(*argument)) {
+        for argument in ["{activity}", "{worked_on}"].into_iter().filter(|argument| !about.contains(*argument)) {
             self.fail("C12", format!("a running job asks about a name that is taken, and “{about}” does not have {argument}, so nobody knows whose question it is"));
         }
         let of_jobs = [
@@ -569,7 +569,7 @@ impl<'a> Check<'a> {
         let MacosGoAheadPlan { alert, about, informative_text_of_one, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
         let words = |words: &MacosGoAheadWords| (render_label(&words.message_text, self.definition.phrases), render_message(&words.informative_text, self.definition.messages));
         let of_all = (render_label(&alert.message_text, self.definition.phrases), alert.informative_text.as_ref().map(|informative_text| render_message(informative_text, self.definition.messages)).unwrap_or_default());
-        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
+        let (folders, room) = (&["{worked_on}", "{item_count}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
         let texts = [
             ("many folders", of_all, &folders[..]),
             ("many folders so far", words(so_far), folders),
@@ -589,14 +589,14 @@ impl<'a> Check<'a> {
             }
         }
         let says_who = render_label(about, self.definition.phrases);
-        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
+        for argument in ["{activity}", "{worked_on}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
             self.fail("C12", format!("the question whether to go ahead does not say which job asks: “{says_who}” has no `{argument}`"));
         }
         self.c12_what_goes_on_is_called_by_its_operation();
         // A number that may be 1 has a text for that, in which it is a word.
         let of_one = [
-            ("many folders", Some(informative_text_of_one), &["{archive}", "{folders}"][..], "{entries}"),
-            ("many folders so far", so_far.informative_text_of_one.as_ref(), &["{archive}", "{folders}"], "{entries}"),
+            ("many folders", Some(informative_text_of_one), &["{worked_on}", "{folders}"][..], "{item_count}"),
+            ("many folders so far", so_far.informative_text_of_one.as_ref(), &["{worked_on}", "{folders}"], "{item_count}"),
             ("too few files", lacks_files.informative_text_of_one.as_ref(), &["{destination}", "{free}"], "{needed}"),
         ];
         for (of, text, arguments, counted) in of_one {
@@ -827,7 +827,7 @@ impl<'a> Check<'a> {
         }
         for (what, text, argument) in [
             ("where a thing is now that has another name", tells(&presentation.report.now_called), "{name}"),
-            ("which archive a report is about", render_label(&presentation.report.heading, self.definition.phrases), "{archive}"),
+            ("which archive a report is about", render_label(&presentation.report.heading, self.definition.phrases), "{worked_on}"),
         ] {
             if !text.contains(argument) {
                 self.fail("MACOS", format!("the plan does not say {what}: “{text}” has no {argument}"));

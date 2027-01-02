@@ -2013,10 +2013,10 @@ pub enum KdeNameTakenSource {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeJobPasswordPlan {
-    /// `setPrompt`, which reads it as HTML, if `for_entry` names one. Its arguments are `{entry}` and `{archive}`.
+    /// `setPrompt`, which reads it as HTML, if `for_entry` names one. Its arguments are `{item}` and `{worked_on}`.
     pub prompt_for_entry: PlanMessage,
-    /// The same if the archive as a whole is locked: `{archive}`.
-    pub prompt_for_archive: PlanMessage,
+    /// The same if all of it is locked: `{worked_on}`.
+    pub prompt_for_the_whole: PlanMessage,
     /// `showErrorMessage`, from the second `attempt` on.
     pub after_a_wrong_one: PlanMessage,
     /// What its "Cancel" does.
@@ -2048,7 +2048,7 @@ pub struct KdeEntryFailedPlan {
 ///
 /// | `JobDoubt` | Its words | Arguments |
 /// |---|---|---|
-/// | `ManyUnlistedFolders`, all of them counted | those of [`message_box`](Self::message_box) | `{archive}`, `{entries}`, `{folders}` |
+/// | `ManyUnlistedFolders`, all of them counted | those of [`message_box`](Self::message_box) | `{worked_on}`, `{item_count}`, `{folders}` |
 /// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
 /// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
@@ -2058,7 +2058,7 @@ pub struct KdeEntryFailedPlan {
 /// part of the archive: so no text says that the archive *is* so much.
 ///
 /// Where the number that a text counts by is 1 it has another text: [`text_of_one`](Self::text_of_one), and that of
-/// [`KdeGoAheadWords`]. That number is `{entries}` where folders are asked about, and `{needed}` of files.
+/// [`KdeGoAheadWords`]. That number is `{item_count}` where folders are asked about, and `{needed}` of files.
 ///
 /// The texts are true of every operation and name none (0051). What "this" is stands above whichever is said, as a paragraph of
 /// its own: [`about`](Self::about), then an empty line, in the text of the message box. The answer [`Proceed`](KdeMessageBoxAnswer::Proceed) is
@@ -2069,7 +2069,7 @@ pub struct KdeGoAheadPlan {
     /// The box. Its [`Proceed`](KdeMessageBoxAnswer::Proceed) is `JobPromptAnswer::GoAhead`, and its
     /// [`Dismiss`](KdeMessageBoxAnswer::Dismiss) is [`cancel`](Self::cancel).
     pub message_box: KdeMessageBoxPlan,
-    /// "{activity} “{archive}”", as the job is called in its row: a paragraph above whichever text is said, always.
+    /// "{activity} “{worked_on}”", as the job is called in its row: a paragraph above whichever text is said, always.
     pub about: PlanLabel,
     /// In place of its text, if it is one item that would make so many.
     pub text_of_one: PlanMessage,
@@ -2109,11 +2109,11 @@ pub enum KdeJobQuestionCancel {
     Dismiss,
 }
 
-/// The title of a box that is about one archive. KDE adds the app's name.
+/// The title of a box that is about what one job works on, or was to. KDE adds the app's name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
-pub struct KdeTitleOfAnArchive {
-    /// With its `{archive}`.
+pub struct KdeTitleOfWorkedOn {
+    /// With its `{worked_on}`.
     pub named: PlanLabel,
     /// For one that has no name to show, being inside another (0006 D1.2).
     pub nameless: PlanLabel,
@@ -2124,9 +2124,9 @@ pub struct KdeTitleOfAnArchive {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeNotDonePlan {
-    /// "Could Not {act} {archive}", and "Could Not {act}", which is also for several things of one operation. `{act}` is
+    /// "Could Not {act} {worked_on}", and "Could Not {act}", which is also for several things of one operation. `{act}` is
     /// [`KdeJobPlan::act`].
-    pub title: KdeTitleOfAnArchive,
+    pub title: KdeTitleOfWorkedOn,
     /// Why so.
     pub because: Because,
 }
@@ -2181,10 +2181,10 @@ pub struct KdeJobEndingsPlan {
     pub in_place_some: PlanMessage,
     /// `may_be_more`, and none is certain.
     pub in_place_perhaps: PlanMessage,
-    /// Which `{archive}` it is about, and the `{message}`.
+    /// Which `{worked_on}` it is about, and the `{message}`.
     pub line: PlanLabel,
     /// The title of the box about what a cancelled job left behind.
-    pub left_behind_title: KdeTitleOfAnArchive,
+    pub left_behind_title: KdeTitleOfWorkedOn,
     /// How it is said in the window of the job's document.
     pub message: KdeJobEndMessagePlan,
     /// Which things were not done as asked, and why.
@@ -2237,8 +2237,8 @@ pub struct KdeJobEndMessagePlan {
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeJobReportPlan {
     /// Its title, whether somebody asked for it or it came by itself.
-    pub title: KdeTitleOfAnArchive,
-    /// What stands above the list: `{archive}`.
+    pub title: KdeTitleOfWorkedOn,
+    /// What stands above the list: `{worked_on}`.
     pub text: PlanMessage,
     /// Where a thing is that has another name: `{name}` is its place, from the destination on.
     pub now_called: PlanMessage,
@@ -2296,7 +2296,7 @@ pub struct KdeLeftoverMessagePlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeRefusalsPlan {
-    /// What is said of each: the `{archive}` and the `{message}`. Of one too, since a title may be cut. What it was to
+    /// What is said of each: the `{name}` and the `{message}`. Of one too, since a title may be cut. What it was to
     /// be done to may have no name to show; then the message alone.
     pub line: PlanLabel,
     /// What stands above the list, if there are several.

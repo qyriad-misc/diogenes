@@ -636,10 +636,10 @@
             job(HerbariumOperation::Discard, "discarding", None),
         ],
         job_presentation: MacosJobPresentationPlan {
-            one: words("{activity} “{archive}”"),
+            one: words("{activity} “{worked_on}”"),
             waiting: words("Waiting for an answer"),
             ended: MacosJobEndingWords {
-                completed: words("{activity} “{archive}” Has Finished"),
+                completed: words("{activity} “{worked_on}” Has Finished"),
                 left_out_one: platform_says("One item was left out."),
                 left_out_many: platform_says("{count} items were left out."),
                 left_incomplete_one: platform_says("One unfinished file could not be removed."),
@@ -652,8 +652,8 @@
                 in_place_many: platform_says("{count} items were finished before this stopped, and were not removed."),
                 in_place_some: platform_says("Some items were finished before this stopped, and were not removed."),
                 in_place_perhaps: platform_says("Some items may have been finished before this stopped."),
-                cancelled: words("{activity} “{archive}” Was Cancelled"),
-                failed: words("{activity} “{archive}” Has Failed"),
+                cancelled: words("{activity} “{worked_on}” Was Cancelled"),
+                failed: words("{activity} “{worked_on}” Has Failed"),
             },
             row: MacosJobRowPlan {
                 line: PlanJobLineOrder { steps: list![
@@ -686,7 +686,7 @@
                 because: rule("macos.job.row", CHECKLIST),
             },
             report: MacosJobReportPlan {
-                heading: words("Not everything in “{archive}” is as you asked."),
+                heading: words("Not everything in “{worked_on}” is as you asked."),
                 width: 480,
                 height: 360,
                 now_called: platform_says("It is now “{name}”."),
@@ -720,7 +720,7 @@
                     ],
                     presented: MacosPresentation::Sheet,
                 },
-                about: words("{activity} “{archive}”"),
+                about: words("{activity} “{worked_on}”"),
                 left: MacosJobQuestionLeft::SetsAside,
                 existing: words("Already There"),
                 incoming: words("New"),
@@ -761,7 +761,7 @@
             entry_failed: MacosEntryFailedPlan {
                 alert: MacosAlertPlan {
                     critical: false,
-                    message_text: words("There is a problem with “{entry}”."),
+                    message_text: words("There is a problem with “{item}”."),
                     informative_text: None,
                     buttons: list![
                         answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::TryAgain), "Try Again", false, MacosAlertKey::None),
@@ -778,17 +778,17 @@
                 alert: MacosAlertPlan {
                     critical: false,
                     message_text: words("Make {folders} folders?"),
-                    informative_text: Some(platform_says("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
+                    informative_text: Some(platform_says("{item_count} items from “{worked_on}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     buttons: list![
                         answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::GoAhead), "{go_on}", false, MacosAlertKey::None),
                         answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::StopJob), "Cancel", false, MacosAlertKey::Escape),
                     ],
                     presented: MacosPresentation::Sheet,
                 },
-                about: words("{activity} “{archive}”"),
-                informative_text_of_one: platform_says("One item from “{archive}” makes {folders} folders that it does not list."),
+                about: words("{activity} “{worked_on}”"),
+                informative_text_of_one: platform_says("One item from “{worked_on}” makes {folders} folders that it does not list."),
                 left: MacosJobQuestionLeft::PressesItsButton,
-                so_far: MacosGoAheadWords { message_text: words("Make more than {folders} folders?"), informative_text: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), informative_text_of_one: Some(platform_says("The first item of “{archive}” alone makes more than {folders} folders that it does not list.")) },
+                so_far: MacosGoAheadWords { message_text: words("Make more than {folders} folders?"), informative_text: platform_says("The first {item_count} items of “{worked_on}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), informative_text_of_one: Some(platform_says("The first item of “{worked_on}” alone makes more than {folders} folders that it does not list.")) },
                 lacks_bytes: MacosGoAheadWords { message_text: words("Not enough space"), informative_text: platform_says("This takes {needed}, and “{destination}” has {free} free."), informative_text_of_one: None },
                 lacks_files: MacosGoAheadWords { message_text: words("Too many files for the disk"), informative_text: platform_says("This makes {needed} files and folders, and “{destination}” has room for {free} more."), informative_text_of_one: Some(platform_says("This makes one file or folder, and “{destination}” has room for {free} more.")) },
                 because: rule("macos.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
@@ -811,16 +811,16 @@
                 ],
                 presented: MacosPresentation::ApplicationModal,
             },
-            about: words("{activity} “{archive}”"),
+            about: words("{activity} “{worked_on}”"),
             of_several: words("{app} is still working on {count} things."),
             because: rule("macos.quit.asks-while-jobs-run", OUTLIVING),
         },
         refusals: MacosRefusalsPlan {
-            one: words("{activity} “{archive}” Has Failed"),
+            one: words("{activity} “{worked_on}” Has Failed"),
             same_operation: words("{activity} Has Failed"),
             settings_not_saved: words("Settings Not Saved"),
             other: words("This Was Not Done"),
-            line: words("“{archive}”: {message}"),
+            line: words("“{name}”: {message}"),
             lines: 3,
             more: platform_says("And {count} more."),
             mistake: platform_says("That is a mistake in this app. Its log says more."),
@@ -980,7 +980,7 @@
         runtime_classes: list![
             MacosRuntimeClassPlan { name: text!("DiogenesMacosDocument"), looked_up_by: MacosClassLookup::InfoPlist },
             MacosRuntimeClassPlan { name: text!("DiogenesMacosDocumentController"), looked_up_by: MacosClassLookup::Nobody },
-            MacosRuntimeClassPlan { name: text!("DiogenesMacosArchiveWindowController"), looked_up_by: MacosClassLookup::Nobody },
+            MacosRuntimeClassPlan { name: text!("DiogenesMacosDocumentWindowController"), looked_up_by: MacosClassLookup::Nobody },
             MacosRuntimeClassPlan { name: text!("DiogenesMacosScriptDocument"), looked_up_by: MacosClassLookup::ScriptingDefinition },
             MacosRuntimeClassPlan { name: text!("DiogenesMacosScriptEntry"), looked_up_by: MacosClassLookup::ScriptingDefinition },
             MacosRuntimeClassPlan { name: text!("DiogenesMacosScriptCommand"), looked_up_by: MacosClassLookup::ScriptingDefinition },

@@ -307,7 +307,7 @@ impl<'a> KdeResolver<'a> {
             name_taken_by_a_folder: KdeNameTakenByAFolderPlan { title: words(folder_title), because: folder_rule.because() },
             password: KdeJobPasswordPlan {
                 prompt_for_entry: wording::platform_tells(password.for_entry),
-                prompt_for_archive: wording::platform_tells(password.for_archive),
+                prompt_for_the_whole: wording::platform_tells(password.for_the_whole),
                 after_a_wrong_one: wording::platform_tells(password.after_a_wrong_one),
                 cancel: password.cancel,
                 because: password.rule.because(),

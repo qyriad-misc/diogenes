@@ -259,7 +259,7 @@ impl SharePercent {
 /// The values that fill the `{names}` in a phrase or a message (0002 D8.1;
 /// 0015 D2.5). No ruling fixes this shape.
 ///
-/// A value, never a sentence: `"{archive} is locked."` takes a name. Words that
+/// A value, never a sentence: `"{document} is locked."` takes a name. Words that
 /// arrive at run time are shown beside a message, not inside one. Each platform
 /// formats a value its own way, so a size is given as a `ByteCount` and not as
 /// text.
