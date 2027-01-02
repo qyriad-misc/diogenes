@@ -703,6 +703,37 @@ The message breaks no line at this width, and its buttons are below the text, as
 
 **Not checked:** a Plasma session, and so what its own list says of a cancelled job; a screen reader.
 
+## Arguments by their names (M3.AL; 0065)
+
+2027-01-02. No word that a person sees has changed; what has is what a plan calls the things that are filled in, and who notices when one is not.
+
+**Before and after.** `cargo xtask verify kde` ran whole at `12a363ab`, without the package, and with its two commits on top of that: 274 pass both times on Qt 6.12.1, and 274 both times on the floor, Qt 6.11.3; none differs, none is unchecked. The texts of the 270 accessibility dumps that each run writes were laid side by side, numbers left out. 185 have the same. They differ only in what the machine's pace decides: which file is asked about first, and whether a label of the panel that is *not showing* still has "Still being read", which goes either way. No dump has a name in braces that it did not have before. At `582a3d0f`, the second commit on top of what others had pushed meanwhile, it ran whole again: 274 pass on either Qt, none differs, none is unchecked.
+
+Each picture was opened, and laid beside the one from before:
+
+| Window | What is filled in | Picture, `kde-arguments-` |
+|---|---|---|
+| a job that failed, in the gallery | "Could Not Lend north shore.csv", "“north shore.csv”: Nobody wants to borrow a shell." | `failed.png` |
+| a refusal without a window | "Could Not Extract photos-01.zip" | `refused.png` |
+| too little room | "Extracting “backup.zip”", "This takes 7.8 TiB, and “…” has 15.7 GiB free." | `no-room.png` |
+| a folder on the way to a find, the pointer at rest on its cell | "+12,356", and "1 of 12,357 files" | `partly-shown.png` |
+
+The last was driven by hand, with the program of before and that of after: the same dump, and the same picture but for the text cursor.
+
+**What is rough,** and was before: a refusal names the archive in its title and twice in its one sentence.
+
+**Broken on purpose,** each by itself, and what went red:
+
+| The breakage | Caught by |
+|---|---|
+| the realiser does not put in `{more_files}` | `whatever_is_said_of_a_folder_shown_in_part_is_filled`, and `search` |
+| it does not put in `{app}` in the question before quitting | `whatever_the_question_before_quitting_takes_is_filled`, and nothing else |
+| the rule's sentence is "Some of {total} files" | `plan --write`: "the sentence about a folder that a search shows in part says “Some of {total} files”: it has no `{files}`, which is how many files of a folder are shown, a number" |
+| the walk over the plan leaves out the sentence for a folder of one file | `no_text_of_the_platform_is_left_out`, and `resolve_toy` |
+| `verify` takes "1" for `{more_files}`, without its plus | `a_hole_takes_what_it_is_for` in `xtask` |
+
+**Not checked:** a Plasma session; a screen reader by ear; macOS and Windows, which have plans alone.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.

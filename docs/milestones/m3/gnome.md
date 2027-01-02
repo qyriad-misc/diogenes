@@ -509,6 +509,36 @@ The last is in doubt too. In a search the place is before both. Orca says it so 
 
 **Not checked:** a GNOME Shell session, so how long its notification stays and what it cuts; a screen reader by ear.
 
+## Arguments by their names (M3.AL; 0065)
+
+2027-01-02. No word that a person sees has changed; what has is what a plan calls the things that are filled in, and who notices when one is not.
+
+**Before and after.** `cargo xtask verify gnome` ran whole at `12a363ab`, without the package, and with its two commits on top of that: 277 pass both times, none differs, none is unchecked. The texts of the 303 accessibility dumps that each run writes were laid side by side, numbers left out. 286 have the same. They differ only in what the machine's pace decides: which of six files is asked about first, whether an amount of bytes had come yet, and the name of a temporary folder. No dump has a name in braces that it did not have before. At `582a3d0f`, the second commit on top of what others had pushed meanwhile, it ran whole again: 277 pass, none differs, none is unchecked.
+
+Each picture was opened, and laid beside the one from before:
+
+| Window | What is filled in | Picture, `gnome-arguments-` |
+|---|---|---|
+| a job that failed, 360 pixels wide | "Failed to Extract “backup.zip”" | `failed.png` |
+| a refusal without a window | "Failed to Extract “photos-01.zip”" | `refused.png` |
+| a name that is taken | "Replace “one.bin”?", "Extracting “backup.zip”", the folder, two sizes and two dates | `name-taken.png` |
+| a search from within a folder | "Elsewhere in “photos-and-papers.zip”" | `search.png` |
+
+The search was driven by hand, with the program of before and that of after: the same dump, and the same picture but for the ring around the search field and its cursor.
+
+**What is rough,** and was before: at 360 pixels the title over the alert is "b… ip".
+
+**Broken on purpose,** each by itself, and what went red:
+
+| The breakage | Caught by |
+|---|---|
+| the realiser does not put in `{act}` where a refusal is about several things | `whatever_the_words_of_a_refusal_take_is_filled`, and five older tests |
+| it does not put in `{destination}` in a question | `whatever_the_words_of_a_question_take_is_filled`, and three older tests |
+| the slot of the question about a taken name also lets `{document}` stand there, which nobody fills | `whatever_the_words_of_a_question_take_is_filled`, and nothing else |
+| `{workedon}` in the rule for the title of a job that failed | `plan --write`: "the title of a job that failed says “Failed to {act} “{workedon}””: `{workedon}` is no argument: a person would see the braces; it has no `{worked_on}`, which is the name of what an operation works on, or was to; it may have `{worked_on}`, `{act}`, `{activity}`", and the files where it may be mended |
+
+**Not checked:** a GNOME Shell session; a screen reader by ear.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.
