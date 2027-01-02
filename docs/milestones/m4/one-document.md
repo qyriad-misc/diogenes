@@ -23,7 +23,7 @@ Looked at with the staged apps in headless sessions of GNOME and KDE. For a seco
 
 > “…/set.zip” is compared by its path alone, because the disk did not say in time where it is. If it is open by another path it may be shown in a second window, and a job on it cannot be held to its place: should the path lead elsewhere before that begins, only what was listed is a guard
 
-An app that is asked to quit in that second closes its windows, gives its name on the bus back and refuses what waited. With the FUSE file system the process itself stays, defunct, until the file system answers or is ended: a thread that the kernel holds cannot be killed.
+An app that is asked to quit in that second closes its windows, gives its name on the bus back and refuses what waited, so no window comes after them (since 2027-01-02: until then nothing was refused, and on GNOME the window came when the disk answered). The log says "This app is quitting. Open it again when it has, and ask once more." With the FUSE file system the process itself stays, defunct, until the file system answers or is ended: a thread that the kernel holds cannot be killed.
 
 ## One window for an archive and a link to it
 

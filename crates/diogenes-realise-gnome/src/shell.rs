@@ -292,20 +292,17 @@ impl GnomeShell {
     }
 
     /// `GnomeActionEffect::CloseEveryWindow`. Those with a document go in the turn that finds it closed.
-    /// Nothing ends the process: it ends by itself, once nothing holds it.
+    /// Nothing ends the process: it ends by itself, once nothing holds it. What waits to be opened is refused, and holds it no longer.
     ///
     /// The small window for jobs stays, with whatever runs in it and with an end that nobody has read: that is written down nowhere
     /// else yet (0053 section 8).
     pub(crate) fn close_every_window(&self) {
         self.store.with(|store| {
-            let documents: Vec<_> = store.view().documents().collect();
             for window in self.windows().iter().filter(|window| window.document().is_none()) {
                 self.forget(&window.widget, store.view());
                 window.widget.destroy();
             }
-            if !documents.is_empty() {
-                self.store.dispatch(Intent::CloseRequested { documents });
-            }
+            self.store.dispatch(Intent::CloseEverythingRequested);
         });
         self.jobs.close_report_by_itself();
         self.jobs.not_done.close_all();

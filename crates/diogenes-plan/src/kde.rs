@@ -2349,7 +2349,7 @@ pub struct KdeSettingNotWrittenPlan {
 /// program. By itself it would close every window there is, KDE's of a running job included,
 /// which cancels that, and end the process (0027 item 5).
 ///
-/// Instead every window of the app closes, by one `Intent::CloseRequested` for all documents, and
+/// Instead every window of the app closes, by `Intent::CloseEverythingRequested`, and
 /// a job that serves the person goes on. The process ends when there is nothing left of either.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]

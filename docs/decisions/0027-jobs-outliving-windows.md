@@ -470,3 +470,7 @@ Built with roadmap M3.W, in the plans; neither platform has a realiser yet.
 
 49. **Amendment 11, "if the end of a job has something to tell (it failed, left entries out, or left something behind)":** a cancelled job that left finished things in place, or of which nobody can know, has something to tell as well. So its row waits for the next window (amendment 23), stays until it is closed (amendment 38), and is in the small window for jobs where notifications do not last.
 50. **Item 4.6, on GNOME:** the notification of such an end has the sentence of 0070 section 3 as its body.
+
+### 2027-01-02: by 0066 amendment 20 (third reading at the end of M3)
+
+51. **Item 5, "The realiser dispatches one `CloseRequested` with all open documents" (departs in the means, not in what is ruled):** on GNOME, on KDE for a `quit` from outside, and on Windows it dispatches `CloseEverythingRequested`. That closes the same documents, and refuses what still waits for its place besides. Nothing asks, and the jobs go on, as before.

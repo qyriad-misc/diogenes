@@ -274,8 +274,8 @@ pub enum WindowsActionEffect {
     ShowFrame(SceneId),
     /// Closes the frame it was invoked in: dispatches `Intent::CloseRequested`.
     CloseFrame,
-    /// Closes every frame of the app: dispatches one `Intent::CloseRequested` with all open
-    /// documents, none if there is none, and closes the frames that hold no document. Nothing is
+    /// Closes every frame of the app: dispatches `Intent::CloseEverythingRequested`,
+    /// and closes the frames that hold no document. Nothing is
     /// asked. The process ends when no frame is left, and a job that somebody still wants has its
     /// [`ProgressFrame`](WindowsJobSurface::ProgressFrame) until it is done, which this does not
     /// close (0027 item 5).

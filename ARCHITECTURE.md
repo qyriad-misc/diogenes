@@ -286,7 +286,8 @@ link, `..` or other capitals bring the open window forward, and a link that lead
   that nobody waits for longer than `StoreTuning::place_patience`, a second, and of which four at most are out. The function itself is the engine's, `resolved_place`, because
   a job compares with it too.
 - **What waits:** every `OpenRequested` but the first file of an app that has none open, a call over files that an app answers one by one, and an operation on a document that
-  starts a job, for that document's place alone. None waits for another, and quitting refuses them. `StoreView::is_a_request_waiting` is what keeps an app without a window.
+  starts a job, for that document's place alone. None waits for another. Quitting refuses them, by `CloseEverythingRequested` where it only closes the windows and by `QuitRequested` where it ends
+  the process: who called is told, and who quit by hand is not. `StoreView::is_a_request_waiting` is what keeps an app without a window.
 - **A job is called by the name that the request had** for the archive, opens that path, and puts what it makes beside it (`OperationThing::Document { named }`; 0068). It is held to
   the place of the open document that it belongs to (`JobArchiveHold`), and stops with `ArchiveLeadsElsewhere` before it reads anything if the path leads elsewhere by then. Where that place is not known the
   job goes on, and the log says that it is not held.

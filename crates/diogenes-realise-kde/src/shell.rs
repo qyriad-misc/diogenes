@@ -54,7 +54,8 @@ pub(crate) struct KdeShell {
     has_begun: Cell<bool>,
     /// The program ends with its last window. This keeps it while something waits to be opened (0066 section 6).
     opening: RefCell<Option<KdeApplicationHold>>,
-    /// Something outside has asked it to end, and what waits to be opened keeps it no longer.
+    /// Something outside has asked it to end. What waits to be opened keeps it no longer, also where a window asks first and nothing
+    /// has been refused; and it shows no window that nobody has asked for.
     asked_to_end: Cell<bool>,
     /// The gestures that no turn has followed yet.
     invoked: RefCell<Vec<KdeInvocation>>,
@@ -219,11 +220,8 @@ impl KdeShell {
     pub(crate) fn quit_from_outside(&self, ui: KdeUiThread) {
         let asks = self.plan.quit_from_outside.asks_before_closing_several;
         if !asks {
-            // One request for all of them. The windows below find nothing left to ask for.
-            let documents: Vec<_> = self.store.with(|store| store.view().documents().collect());
-            if !documents.is_empty() {
-                self.store.dispatch(Intent::CloseRequested { documents });
-            }
+            // One request for all of them, which refuses what waits to be opened as well. The windows below find nothing left to ask for.
+            self.store.dispatch(Intent::CloseEverythingRequested);
         }
         for window in self.windows() {
             let _ = window.close(ui, asks); // Gone: then it has closed.
@@ -260,8 +258,9 @@ impl KdeShell {
         }
 
         // Started with something that is not done, it says so, and opens no empty window beside that. Nor while what it was
-        // started with is still waited for.
+        // started with is still waited for, nor if it was asked to end meanwhile.
         if !view.is_a_request_waiting()
+            && !self.asked_to_end.get()
             && !self.has_begun.replace(true)
             && self.windows.borrow().is_empty()
             && turn.refusals.is_empty()

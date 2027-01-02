@@ -182,10 +182,9 @@ pub enum GnomeActionEffect {
     PresentWindow(SceneId),
     /// Closes the window it was activated in: dispatches `Intent::CloseRequested`.
     CloseWindow,
-    /// Closes every window, and is what Quit does (0027 item 5): dispatches one
-    /// `Intent::CloseRequested` that names every open document, and closes the windows that have
-    /// none. Not `g_application_quit`, which ignores the application's hold: the process ends by
-    /// itself, when no job is left that outlives the windows.
+    /// Closes every window, and is what Quit does (0027 item 5): dispatches
+    /// `Intent::CloseEverythingRequested`, and closes the windows that have no document. Not
+    /// `g_application_quit`, which ignores the application's hold: the process ends by itself, when no job is left that outlives the windows.
     CloseEveryWindow,
     /// Ends the process: dispatches `Intent::QuitRequested`, and the store decides, which may
     /// put [`GnomePlan::quit_with_jobs`]. By no standard rule; for a caller whose Quit has to
