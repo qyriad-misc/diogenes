@@ -287,8 +287,8 @@ impl KdeIdiomRules {
             descending: "Descending",
             rule: KdeRule::new(
                 "kde.collection.sort-by-command",
-                "What a click on the header does, the View menu does too, for every column, whether it is there or not, \
-                 so the order stays when its column is put away; on a toolbar a click opens the same menu.",
+                "Like a click on the header, the View menu sorts by every column, there or not, and it marks the one in force, \
+                 so the order can stay when its column is put away; on a toolbar a click opens this menu.",
                 "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: \
                  https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; \
                  docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
@@ -481,9 +481,9 @@ impl KdeIdiomRules {
                 "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp#L228, against \
                  https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2538",
             ),
-            // Ark takes what its panel asks for (`app/mainwindow.cpp` 217), which has no archive then. This is what a date with the time needs
-            // beside its label: 230 pixels in KDE's own font at its own size, which leaves 616 of the window's 846 to the list. The number is our
-            // own.
+            // Ark takes what its panel asks for (`app/mainwindow.cpp` 217), which has no archive then. The number is our own: 230 pixels in
+            // KDE's own font at its own size, which leaves 616 of the window's 846 to the list. A short date with its time has one line beside the
+            // widest label then, and a long one, "12/31/26 12:00 PM", has two (0075 amendment 5).
             characters_at_first: 29,
             // Ark's (`InfoPanel::getPixmap`).
             icon_size: 48,
