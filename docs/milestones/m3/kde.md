@@ -698,6 +698,8 @@ The message breaks no line at this width, and its buttons are below the text, as
 | the message has no button | two of `tests/jobs.rs` |
 | the log's line has other words | `verify`, `job-is-cancelled-without-a-window` |
 
+`cargo xtask verify kde` ran whole with the code of `eba7260`: 274 pass on Qt 6.12.1, and 274 on the floor, Qt 6.11.3. None differs, none is unchecked.
+
 **Not checked:** a Plasma session, and so what its own list says of a cancelled job; a screen reader.
 
 ## What M3 is to be run and looked at for

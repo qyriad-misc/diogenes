@@ -504,6 +504,8 @@ The last is in doubt too. In a search the place is before both. Orca says it so 
 | the toast stays when the row is closed | `verify`, "its toast when the row is closed". **At first not:** the run looked six seconds after the end, when a toast has gone by itself. It looks within four now, and says "not checked" if it takes longer |
 | a job without a destination, or one that failed, has the button | the realiser's `a_row_offers_the_folder_of_a_cancelled_job_that_may_have_left_something_there`, which was written because no other test saw it |
 
+`cargo xtask verify gnome` ran whole with the code of `eba7260`: 277 pass, none differs, none is unchecked.
+
 **Not checked:** a GNOME Shell session, so how long its notification stays and what it cuts; a screen reader by ear.
 
 ## What M3 is to be run and looked at for
