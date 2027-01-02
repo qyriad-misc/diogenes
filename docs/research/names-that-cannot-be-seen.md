@@ -84,7 +84,7 @@ Twice as long takes twice as long. A build for tests takes hardly more. The test
 
 - **GTK 4 falls over at a tool tip of a long name.** Its own label there breaks no line inside a word, so that the surface is as wide as the name. "Gdk-CRITICAL: Unable to create Cairo image surface: invalid value (typically too big)" (`gdk/wayland/gdkshm.c:204`) is followed by a segmentation fault. Seen with 65,000 × "a" and a pointer at rest on the row, in Files' way of showing a name that is cut. Mended on our side (0071, amendment 3); nobody was told. On 2027-01-02 the heading of a search still did it, and was mended too.
 - **Qt** shows all of 147,000 characters in a tool tip as high as it takes, and covers the screen. It stays alive. The value in KDE's panel, a `KSqueezedTextLabel`, still does that with its own tool tip.
-- **The pane on GNOME** takes 4.6 to 6.4 seconds of the UI thread for a name of 65,000 characters. **That is so without anything hidden,** and was not mended.
+- **The pane on GNOME** takes 4.6 to 6.4 seconds of the UI thread for a name of 65,000 characters. **That is so without anything hidden.** On 2027-01-02, in the same staged app and another run, it was far longer: more than 60 seconds twice, more than 200 once, in `gtk_label_measure` both times that a debugger looked. By length, one value put into a row, in a build for tests: 2,048 × "b" 0.36 s, 8,000 × "b" 6.6 s; 20,000 characters of words 0.33 s, 65,000 of words 2.0 s. Since then a value of more than 2,048 characters loses its middle there, and the app answers after 0.14 to 0.18 s (0071, the amendments of that day).
 
 *To falsify:* the same names in a ZIP, `tools/headless/pointer.py` on the row.
 

@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeFactRowPlan, GnomePartRealisation, GnomePlanCondition, GnomeWindowPlan, GnomeWindowTitle};
-use diogenes_store::{DocumentId, Intent, StoreHandle, StoreTurn, StoreView, StoredCellValue};
+use diogenes_store::{DocumentId, Intent, StoreHandle, StoreTurn, StoreView, StoredCellValue, fit_for_a_tooltip};
 use diogenes_ui_model::{CollectionId, FactId, PartId};
 use gtk::{gio, glib};
 
@@ -24,7 +24,15 @@ use crate::wording::{GnomeWording, fill, name_of};
 #[derive(Debug)]
 struct GnomeFactRows {
     group: adw::PreferencesGroup,
-    rows: Vec<(FactId, adw::ActionRow)>,
+    rows: Vec<GnomeFactRow>,
+}
+
+#[derive(Debug)]
+struct GnomeFactRow {
+    fact: FactId,
+    row: adw::ActionRow,
+    /// As `GnomeFactRowPlan` has it.
+    without_its_middle_if_longer_than_a_tooltip: bool,
 }
 
 impl GnomeFactRows {
@@ -35,7 +43,7 @@ impl GnomeFactRows {
             // Not markup: a value may be a name from an archive.
             let row = adw::ActionRow::builder().title(wording.plain(&planned.title)).use_markup(false).subtitle_selectable(true).css_classes(["property"]).visible(false).build();
             group.add(&row);
-            (planned.fact, row)
+            GnomeFactRow { fact: planned.fact, row, without_its_middle_if_longer_than_a_tooltip: planned.without_its_middle_if_longer_than_a_tooltip }
         };
         let rows = planned.iter().map(row).collect();
         Self { group, rows }
@@ -43,8 +51,9 @@ impl GnomeFactRows {
 
     fn show(&self, facts: &[(FactId, StoredCellValue)]) {
         let format = GnomeCellFormat::of_the_desktop();
-        for (fact, row) in &self.rows {
+        for GnomeFactRow { fact, row, without_its_middle_if_longer_than_a_tooltip } in &self.rows {
             let text = facts.iter().find(|(known, _)| known == fact).map(|(_, value)| format.text(value.as_cell())).unwrap_or_default();
+            let text = if *without_its_middle_if_longer_than_a_tooltip { fit_for_a_tooltip(&text) } else { text.as_str().into() };
             row.set_visible(!text.is_empty());
             row.set_subtitle(&text);
         }
@@ -311,6 +320,7 @@ mod tests {
 
     use diogenes_store::testing::{CountingWaker, RecordingApplication, RecordingExecutor, RecordingSettingStorage, SYNTHETIC_APP};
     use diogenes_store::{AppState, DocumentLocation, RequestOrigin, Store, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning};
+    use diogenes_plan::PlanLabel;
     use diogenes_ui_model::Platform;
 
     use super::*;
@@ -392,12 +402,30 @@ mod tests {
             PLAN.windows.iter().flat_map(|window| window.parts.iter()).find_map(|part| if let GnomePartRealisation::PropertyRows { rows } = &part.realised_as { Some(rows) } else { None }).unwrap(),
             WORDING,
         );
-        let shown = || rows.rows.iter().filter(|(_, row)| row.get_visible()).map(|(fact, row)| (*fact, row.subtitle().unwrap().to_string())).collect::<Vec<_>>();
+        let shown = || rows.rows.iter().filter(|row| row.row.get_visible()).map(|row| (row.fact, row.row.subtitle().unwrap().to_string())).collect::<Vec<_>>();
         assert_eq!(shown(), []);
         rows.show(&[(FACT_CURATOR, StoredCellValue::Text("<b>A & B".to_owned())), (FACT_TOTAL_SIZE, StoredCellValue::ByteCount(12))]);
         assert_eq!(shown(), [(FACT_CURATOR, "<b>A & B".to_owned()), (FACT_TOTAL_SIZE, "12 bytes".to_owned())]);
-        assert!(!rows.rows[0].1.uses_markup());
+        assert!(!rows.rows[0].row.uses_markup());
         rows.show(&[(FACT_TOTAL_SIZE, StoredCellValue::ByteCount(12)), (FACT_CURATOR, StoredCellValue::Text(String::new()))]);
         assert_eq!(shown().len(), 1);
+    }
+
+    /// GTK looked for the lines of one with 65,000 letters for minutes, and nothing else went on. Whatever a disk can hold is there whole, spelled out too.
+    #[gtk::test]
+    fn a_value_that_is_longer_than_any_tooltip_has_lost_its_middle() {
+        let planned = |without_its_middle_if_longer_than_a_tooltip| [GnomeFactRowPlan { fact: FACT_CURATOR, title: PlanLabel::platform("Curator"), without_its_middle_if_longer_than_a_tooltip }];
+        let shown = |rows: &GnomeFactRows, text: &str| {
+            rows.show(&[(FACT_CURATOR, StoredCellValue::Text(text.to_owned()))]);
+            rows.rows[0].row.subtitle().unwrap().to_string()
+        };
+        let rows = GnomeFactRows::new(&planned(true), WORDING);
+        let endless = format!("{}.exe", "b".repeat(65_000));
+        let short = shown(&rows, &endless);
+        assert!(short.chars().count() <= 2048 && short.starts_with("bb") && short.contains("b…b") && short.ends_with("b.exe"), "{} letters", short.chars().count());
+        for whole in ["b".repeat(255), "⟨U+200F⟩".repeat(255)] {
+            assert_eq!(shown(&rows, &whole), whole);
+        }
+        assert_eq!(shown(&GnomeFactRows::new(&planned(false), WORDING), &endless), endless, "an app that would rather wait says so in its plan");
     }
 }

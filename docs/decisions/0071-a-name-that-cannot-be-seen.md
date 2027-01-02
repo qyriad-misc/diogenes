@@ -258,3 +258,11 @@ Nothing above this heading was changed.
    - **Left alone:** code points that have no character *yet*, those of private use, and U+FFF9 to U+FFFB. They are not hidden: they have a picture in some fonts, and a box in the others.
 
    What Qt and GTK do with each, and what Unicode says: `docs/research/names-that-cannot-be-seen.md`, section 10. Captures: `docs/milestones/m3/gnome-name-spelled-noncharacter.png` and `kde-name-spelled-noncharacter.png`.
+
+### 2027-01-02: by the third reading at the end of M3
+
+10. **How long a value in GNOME's pane may be. This fills a gap,** and is GNOME's counterpart of 0075 amendment 1. The values of the pane stand in as many lines as they take, and nothing said how many that may be. A name of 65,000 × "b" that was selected with the pane open held the window for more than a minute: twice no answer on the bus within 60 seconds, and once not within 200. (An earlier measurement had 4.6 to 6.4 seconds.) GTK looks for the ends of the lines again for every width that it tries, in letters between which there is no place to end one: 2,048 of them take 0.36 seconds in a build for tests, 8,000 take 6.6. Words are quicker, 2 seconds for 65,000 characters.
+   - **A value of more than 2,048 characters has lost its middle** (`fit_for_a_tooltip`, as in a tool tip and in KDE's field). The window then answers after 0.14 to 0.18 seconds. That holds for every value, a comment too, and in "Properties": any of them can be one word.
+   - **The plan says it:** `GnomeFactRowPlan::without_its_middle_if_longer_than_a_tooltip`, `true` by the rule `gnome.detail.values-longer-than-a-tooltip-lose-their-middle`. An app that would rather wait sets it otherwise.
+   - **Nothing that a disk can hold is that long:** 2,040 characters at the most, spelled out (amendment 3).
+   - **What it costs:** what stands in the middle of a longer one, a hidden character among it, can be read nowhere in the app; the same as 0075 amendment 1 says of KDE.
