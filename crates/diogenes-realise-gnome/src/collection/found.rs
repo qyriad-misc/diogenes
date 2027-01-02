@@ -8,6 +8,7 @@ use gtk::pango;
 use gtk::prelude::*;
 
 use super::GnomeCollectionModel;
+use crate::tooltip::has_tooltip;
 use crate::wording::fill;
 
 /// Of a way that is longer only its end is said. An archive can put a folder into ten thousand others, and each row on the screen would go
@@ -73,6 +74,8 @@ impl GnomeFoundHeadings {
         factory.connect_setup(|_, header| {
             // It can be longer than the window is wide.
             let label = gtk::Label::builder().xalign(0.0).single_line_mode(true).ellipsize(pango::EllipsizeMode::Middle).build();
+            // The name of a folder is in it, which the archive has a say in.
+            has_tooltip(&label, |label| Some(label.text().into()));
             header_of(header).set_child(Some(&label));
         });
         let model = model.downgrade();
@@ -82,7 +85,6 @@ impl GnomeFoundHeadings {
             if let Some(label) = header.child().and_downcast::<gtk::Label>() {
                 let text = if header.start() < nearest { &self.near } else { &self.elsewhere };
                 label.set_text(text);
-                label.set_tooltip_text(Some(text));
             }
         });
         factory

@@ -221,6 +221,24 @@ fn each_find_says_where_it_is_and_a_heading_stands_over_each_part() {
     walk(archive.adapter.column_view().upcast_ref(), &mut |widget| assert!(!(widget.has_css_class("caption") && widget.is_mapped()), "a line for the place of what is where one looks"));
 }
 
+/// GTK draws its own tooltip as wide as a name that has no place to break, and that ended the app with the pointer at rest on the heading. So nothing in the
+/// list has one with a text from the archive, and the heading has ours (`tooltip.rs`, which holds how large that gets).
+#[gtk::test]
+fn a_heading_with_an_endless_name_in_it_does_not_leave_its_tooltip_to_gtk() {
+    let folder = "a".repeat(65_000);
+    let archive = Archive::new(&[&format!("{folder}/"), &format!("{folder}/some.txt"), "some other.txt"]);
+    archive.go_to(Some(&folder));
+    archive.search("some");
+    archive.settle();
+    let mut headings = 0;
+    walk(archive.adapter.column_view().upcast_ref(), &mut |widget| {
+        let of_gtk = widget.tooltip_text().map_or(0, |text| text.len());
+        assert!(of_gtk < 100, "{of_gtk} bytes in a tooltip of GTK's own, on {widget:?}");
+        headings += u32::from(widget.has_tooltip() && widget.parent().is_some_and(|parent| parent.css_name() == "header"));
+    });
+    assert_eq!(headings, 2);
+}
+
 /// An archive can put a file into any number of folders. What is said of the way is its end, and as much for each row whatever the depth.
 #[gtk::test]
 fn of_a_very_long_way_the_end_is_said() {

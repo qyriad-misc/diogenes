@@ -82,7 +82,7 @@ Twice as long takes twice as long. A build for tests takes hardly more. The test
 
 **The toolkits are what it costs more,** and not because of what is hidden:
 
-- **GTK 4 falls over at a tool tip of a long name.** Its own label there breaks no line inside a word, so that the surface is as wide as the name. "Gdk-CRITICAL: Unable to create Cairo image surface: invalid value (typically too big)" (`gdk/wayland/gdkshm.c:204`) is followed by a segmentation fault. Seen with 65,000 × "a" and a pointer at rest on the row, in Files' way of showing a name that is cut. Mended on our side (0071, amendment 3); nobody was told.
+- **GTK 4 falls over at a tool tip of a long name.** Its own label there breaks no line inside a word, so that the surface is as wide as the name. "Gdk-CRITICAL: Unable to create Cairo image surface: invalid value (typically too big)" (`gdk/wayland/gdkshm.c:204`) is followed by a segmentation fault. Seen with 65,000 × "a" and a pointer at rest on the row, in Files' way of showing a name that is cut. Mended on our side (0071, amendment 3); nobody was told. On 2027-01-02 the heading of a search still did it, and was mended too.
 - **Qt** shows all of 147,000 characters in a tool tip as high as it takes, and covers the screen. It stays alive. The value in KDE's panel, a `KSqueezedTextLabel`, still does that with its own tool tip.
 - **The pane on GNOME** takes 4.6 to 6.4 seconds of the UI thread for a name of 65,000 characters. **That is so without anything hidden,** and was not mended.
 
