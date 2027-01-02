@@ -499,7 +499,8 @@ pub enum StorePlatformRequest {
     /// that the action is offered and enabled.
     ///
     /// Where that is to close or to quit, dispatch
-    /// [`CloseRequested`](Intent::CloseRequested) or
+    /// [`CloseRequested`](Intent::CloseRequested),
+    /// [`CloseEverythingRequested`](Intent::CloseEverythingRequested) or
     /// [`QuitRequested`](Intent::QuitRequested).
     CarryOut {
         /// Which action.

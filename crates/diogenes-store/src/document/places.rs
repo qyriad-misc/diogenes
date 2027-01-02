@@ -342,12 +342,14 @@ impl Flow<'_> {
         true
     }
 
-    /// Nothing is begun from here on.
+    /// Somebody quits. Whoever called is told, and the log is; a person who did this themself closes everything that says something
+    /// was refused (0053 section 8), and is told nothing new.
     pub(crate) fn refuse_all_that_wait(&mut self) {
         let waiting = std::mem::take(&mut self.store.places.waiting);
         self.store.places.underway.retain(|_, search| matches!(search.whose, PlaceSearchedFor::Document(_)));
         for WaitingRequest { work, audience, .. } in waiting.into_values() {
             let outcome = IntentOutcome::Refused(refused_while_quitting());
+            let audience = Audience { is_a_gesture: false, ..audience };
             if let WaitingWork::Open { locations, .. } = work {
                 self.say_what_was_served(locations, &outcome);
             }

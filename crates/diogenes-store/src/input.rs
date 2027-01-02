@@ -204,9 +204,17 @@ pub enum Intent {
         /// Which. One that is not open is recorded, and the others are closed.
         documents: Vec<DocumentId>,
     },
+    /// The user quits, or something outside asks the app to, where that closes the windows and does not end the
+    /// process by itself: GNOME's Quit, Exit on Windows, `quit` on the session bus of KDE (0027 item 5).
+    ///
+    /// Every open document closes, as by one [`CloseRequested`](Self::CloseRequested), and **whatever waits until it is
+    /// known where its files are is refused** (0066 section 3): a window that came a second after everything was closed
+    /// would be nobody's wish. Jobs that outlive windows go on. What is asked for from then on is done as ever, since
+    /// one of them may keep the process.
+    CloseEverythingRequested,
     /// The user, or the platform, wants the process to end, whatever is being done. **Not for a
-    /// Quit that only closes the windows**, as it does on GNOME, KDE and Windows: that is one
-    /// [`CloseRequested`](Self::CloseRequested) of all documents, and the jobs go on
+    /// Quit that only closes the windows**, as it does on GNOME, KDE and Windows: that is
+    /// [`CloseEverythingRequested`](Self::CloseEverythingRequested), and the jobs go on
     /// (0027 item 5).
     ///
     /// If a job is running that outlives windows, a person is asked, by
@@ -291,6 +299,7 @@ impl Intent {
             Self::OperationRequested { .. } => "Intent::OperationRequested",
             Self::OpenRequested { .. } => "Intent::OpenRequested",
             Self::CloseRequested { .. } => "Intent::CloseRequested",
+            Self::CloseEverythingRequested => "Intent::CloseEverythingRequested",
             Self::QuitRequested { .. } => "Intent::QuitRequested",
             Self::JobControlRequested { .. } => "Intent::JobControlRequested",
             Self::JobQuestionSetAside { .. } => "Intent::JobQuestionSetAside",

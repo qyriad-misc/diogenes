@@ -662,6 +662,7 @@ impl Flow<'_> {
             Intent::OpenRequested { .. } if self.store.is_ending() => return Ok(IntentOutcome::Refused(refused_while_quitting())),
             Intent::OpenRequested { locations, origin, beside: _ } => return Ok(self.when_places_are_known(WaitingWork::Open { locations, origin })),
             Intent::CloseRequested { documents } => self.close_all(documents)?,
+            Intent::CloseEverythingRequested => self.close_everything(),
             Intent::QuitRequested { attendance } => return Ok(self.quit_requested(attendance)),
             Intent::JobControlRequested { job, control } => {
                 self.effects.extend(self.store.control_job(job, control));

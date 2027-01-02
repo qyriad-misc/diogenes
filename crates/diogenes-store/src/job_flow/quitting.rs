@@ -1,5 +1,5 @@
-//! The end of the app, where jobs stand against it (0027 item 5). Only for a Quit that has to end
-//! the process; one that closes the windows is `CloseRequested`, and nothing here hears of it.
+//! The end of the app, where jobs stand against it (0027 item 5): for a Quit that has to end the process. One that
+//! closes the windows is `CloseEverythingRequested`, which begins nothing that could still be taken back.
 
 use diogenes_ui_model::{OperationId, OperationRuns};
 
@@ -135,6 +135,17 @@ impl Flow<'_> {
         Ok(IntentOutcome::Completed)
     }
 
+    /// Of a Quit that leaves the jobs alone.
+    pub(crate) fn close_everything(&mut self) {
+        self.refuse_all_that_wait();
+        self.close_every_document();
+    }
+
+    fn close_every_document(&mut self) {
+        let open: Vec<_> = self.store.documents.keys().copied().collect();
+        open.into_iter().for_each(|document| self.close(document));
+    }
+
     fn stop_everything(&mut self, requests: u32) {
         // First, so that what the application starts when it hears of the closing stops as well.
         self.store.quit = QuitProgress::Stopping { requests };
@@ -143,8 +154,7 @@ impl Flow<'_> {
         for job in jobs {
             self.effects.extend(self.store.control_job(job, JobControl::Cancel));
         }
-        let open: Vec<_> = self.store.documents.keys().copied().collect();
-        open.into_iter().for_each(|document| self.close(document));
+        self.close_every_document();
         // What is left was asked by the app about no document, this question among them.
         self.store.prompts.clear();
     }

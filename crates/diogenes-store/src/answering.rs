@@ -66,6 +66,7 @@ pub(crate) fn is_a_gesture(intent: &Intent) -> bool {
         | Intent::LocationRequested { .. }
         | Intent::FoundEntryShownInFolder { .. }
         | Intent::CloseRequested { .. }
+        | Intent::CloseEverythingRequested
         | Intent::JobControlRequested { .. }
         | Intent::JobQuestionSetAside { .. }
         | Intent::JobQuestionsBroughtBack { .. }

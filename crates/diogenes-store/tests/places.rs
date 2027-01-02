@@ -557,6 +557,35 @@ fn quitting_refuses_what_waits() {
     assert_eq!(desk.view().place(set), None);
 }
 
+/// What GNOME, KDE and Windows do when somebody quits: the process may go on for a job, and then begins what is asked for later.
+#[test]
+fn a_quit_that_only_closes_the_windows_refuses_what_waits_too() {
+    let mut desk = Desk::new();
+    desk.open(&["/set.zip"]);
+    let by_a_script = desk.call(open("/b.zip", RequestOrigin::Automation));
+    let extraction = desk.call(extract(files(&["/c.zip"])));
+    desk.opens(&["/d.zip"]);
+    desk.intent(Intent::CloseEverythingRequested);
+    for pending in [by_a_script, extraction] {
+        let Some(Err(refusal)) = pending.outcome() else { panic!("{pending:?}") };
+        assert!(refusal.message.starts_with("This app is quitting."), "{refusal:?}");
+    }
+    assert_eq!((desk.documents(), desk.view().is_a_request_waiting()), (vec![], false));
+    let not_open = |path| vec![(file(path), OpenedDocument::NotOpen)];
+    assert_eq!(desk.served(), [not_open("/b.zip"), not_open("/d.zip")]);
+    assert_eq!(refusals(&desk.state.store), [], "nobody who quits is to read why what they opened is not there");
+    desk.answer_all();
+    assert_eq!((desk.documents(), desk.jobs.len()), (vec![], 0), "the disk speaks, and nobody listens");
+
+    // It quits no more than that.
+    desk.open(&["/set.zip"]);
+    desk.open(&["/d.zip"]);
+    assert_eq!(desk.documents().len(), 2);
+    desk.intent(Intent::CloseEverythingRequested);
+    desk.intent(Intent::CloseEverythingRequested);
+    assert_eq!((desk.documents(), desk.diagnostics().len()), (vec![], 3), "and with nothing open there is nothing to complain of");
+}
+
 /// A document closes while it is being found out where it is; and one is asked for again at once.
 #[test]
 fn what_is_said_of_a_document_that_has_closed_is_not_heard() {
