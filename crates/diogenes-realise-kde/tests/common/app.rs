@@ -4,6 +4,7 @@
 #![allow(dead_code, reason = "each binary that includes this uses a part of it")]
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::sync::Arc;
@@ -19,11 +20,18 @@ use diogenes_plan::{Because, PlanDigest, PlanJobLineOrder, PlanLabel, PlanMessag
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
 use diogenes_store::testing::{RecordedApplicationCall, RecordingApplication, RecordingExecutor};
 use diogenes_store::{
-    AppState, DocumentId, EffectExecutor, DocumentLocation, Intent, RequestOrigin, SettingStorage, Store, StoreApplication, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DocumentId, EffectExecutor, DocumentLocation, Intent, RequestOrigin, SettingStorage, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 };
 use diogenes_ui_model::{ActionId, AppDefinition, Platform, SceneId};
 
 const CASE: &str = "DIOGENES_APP_TEST_CASE";
+
+/// What a case ends with that passed, and in which an `update` was over its budget.
+const WAS_SLOW: u8 = 3;
+/// Which those were, for the program that started the case: a line for each, its input and what the store said. Beside the case's settings.
+const SLOW_UPDATES: &str = "slow-updates";
+/// How often an `update` has to be over its budget, each time that the same is done, to be believed slow (0040 item 1).
+const SESSIONS_TO_JUDGE_BY: usize = 5;
 
 pub const QUIT: ActionId = ActionId("quit");
 pub const SCENE: SceneId = SceneId("browser");
@@ -43,9 +51,7 @@ pub fn run<Case: Copy>(cases: &[(&str, Case)], run_here: impl Fn(Case) -> ExitCo
     let all_settings = std::env::temp_dir().join(format!("diogenes-app-test-{}", std::process::id()));
     let mut all_passed = true;
     for (nth, (name, _)) in cases.iter().enumerate() {
-        let settings = all_settings.join(nth.to_string());
-        std::fs::create_dir_all(&settings).expect("there is room for a test's files");
-        let outcome = run_in_its_own_process(name, &settings);
+        let outcome = run_until_judged(name, &all_settings.join(nth.to_string()));
         println!("{}  {name}", if outcome.is_ok() { "ok" } else { "FAILED" });
         if let Err(problem) = outcome {
             println!("    {problem}");
@@ -56,7 +62,45 @@ pub fn run<Case: Copy>(cases: &[(&str, Case)], run_here: impl Fn(Case) -> ExitCo
     if all_passed { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
 
-fn run_in_its_own_process(name: &str, settings: &Path) -> Result<(), String> {
+/// For the end of a case that passed: whether every `update` in it kept its budget.
+///
+/// The budget goes by the clock on the wall, so a machine that is held up for a moment puts an `update` over it that is not slow. So one case
+/// does not decide. Whoever started it does the same again, and only an input that is over each time fails the test.
+pub fn judged_by_its_budget(store: &StoreHandle) -> ExitCode {
+    let slow: String = store.with(|store| {
+        let over = store.diagnostics().filter_map(|said| if let StoreDiagnostic::UpdateOverBudget { input, .. } = said { Some(format!("{input}\t{said}\n")) } else { None });
+        over.collect()
+    });
+    if slow.is_empty() {
+        return ExitCode::SUCCESS;
+    }
+    std::fs::write(slow_updates_file(&PathBuf::from(std::env::var_os("XDG_CONFIG_HOME").expect("`run` sets it"))), slow).expect("the directory is this case's own");
+    ExitCode::from(WAS_SLOW)
+}
+
+fn slow_updates_file(settings: &Path) -> PathBuf {
+    settings.join(SLOW_UPDATES)
+}
+
+/// A case, and again while an `update` was over its budget in it that was so each time before, up to [`SESSIONS_TO_JUDGE_BY`] times.
+fn run_until_judged(name: &str, all_settings: &Path) -> Result<(), String> {
+    let mut always_slow: Option<BTreeMap<String, String>> = None;
+    for session in 0..SESSIONS_TO_JUDGE_BY {
+        let settings = all_settings.join(session.to_string());
+        std::fs::create_dir_all(&settings).expect("there is room for a test's files");
+        let mut slow = run_in_its_own_process(name, &settings)?;
+        slow.retain(|input, _| always_slow.as_ref().is_none_or(|always| always.contains_key(input)));
+        if slow.is_empty() {
+            return Ok(());
+        }
+        always_slow = Some(slow);
+    }
+    let said: Vec<String> = always_slow.unwrap_or_default().into_values().collect();
+    Err(format!("over its budget in each of {SESSIONS_TO_JUDGE_BY} sessions, and in the last: {}", said.join("; ")))
+}
+
+/// Every `update` that was over its budget in it, by its input, with what the store said.
+fn run_in_its_own_process(name: &str, settings: &Path) -> Result<BTreeMap<String, String>, String> {
     const DEADLINE: Duration = Duration::from_secs(60);
     let mut command = Command::new(std::env::current_exe().map_err(|problem| problem.to_string())?);
     command.env(CASE, name).env("XDG_CONFIG_HOME", settings).stdin(Stdio::null());
@@ -67,7 +111,11 @@ fn run_in_its_own_process(name: &str, settings: &Path) -> Result<(), String> {
     let started = Instant::now();
     loop {
         match app.try_wait().map_err(|problem| problem.to_string())? {
-            Some(status) if status.success() => return Ok(()),
+            Some(status) if status.success() => return Ok(BTreeMap::new()),
+            Some(status) if status.code() == Some(i32::from(WAS_SLOW)) => {
+                let slow = std::fs::read_to_string(slow_updates_file(settings)).map_err(|problem| problem.to_string())?;
+                return Ok(slow.lines().filter_map(|line| line.split_once('\t')).map(|(input, said)| (input.to_owned(), said.to_owned())).collect());
+            }
             Some(status) => return Err(format!("the app ended with {status}")),
             None if started.elapsed() > DEADLINE => {
                 app.kill().and_then(|()| app.wait()).map_err(|problem| problem.to_string())?;

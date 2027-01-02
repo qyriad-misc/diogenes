@@ -37,14 +37,14 @@ mod linux {
     use diogenes_store::testing::{COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, each_is_where_it_says, entry_record, job_finds};
     use diogenes_store::{
         CellKind, CellValue, DerivationRequest, DerivationWorkers, DocumentId, DocumentLocation, Effect, EffectExecutor, EntryFact, EntryPresentation, FactBasis, FactSubject, Intent, Message, SnapshotRow,
-        StoreFactSource, StoreHandle, StoreInbox, StoreTuning, StoreView, StoredCellKind, StoredCellValue, fit_for_a_tooltip,
+        StoreDiagnostic, StoreFactSource, StoreHandle, StoreInbox, StoreTuning, StoreView, StoredCellKind, StoredCellValue, fit_for_a_tooltip,
     };
     use diogenes_ui_model::{
         ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, CellValueType, CollectionPart, ColumnId, DetailPart, FactDeclaration,
         FactId, FactSheetDeclaration, FactSheetId, FactSheetSceneDeclaration, PartId, PhraseKey, SceneDeclaration, SceneId,
     };
 
-    use crate::app::{BECAUSE, QUIT, SCENE, TAB_NAMES, action, choose, documents, open_from_outside, plan, settle, start_over};
+    use crate::app::{BECAUSE, QUIT, SCENE, TAB_NAMES, action, choose, documents, judged_by_its_budget, open_from_outside, plan, settle, start_over};
     use crate::common;
 
     const PROPERTIES: ActionId = ActionId("properties");
@@ -210,13 +210,19 @@ mod linux {
             let (case, plan) = match case {
                 OfDocuments(case) => (case, plan_with_facts()),
                 WholeBelowItsLabel(case) => (case, plan_with_a_whole()),
-                OfRows(case) => return case(app_that_lists()),
+                OfRows(case) => return within_its_budget(case, app_that_lists()),
             };
             let asked = Asked::default();
             let kept = Rc::clone(&asked);
             let (ui, app, store) = start_over(&DEFINITION, plan, RecordingApplication::default(), |inbox| Knowing { inbox: inbox.clone(), asked });
-            case(App { ui, app, store, asked: kept })
+            within_its_budget(case, App { ui, app, store, asked: kept })
         })
+    }
+
+    fn within_its_budget(case: fn(App) -> ExitCode, app: App) -> ExitCode {
+        let store = app.store.clone();
+        let outcome = case(app);
+        if outcome == ExitCode::SUCCESS { judged_by_its_budget(&store) } else { outcome }
     }
 
     /// With rows, and facts that are worked out from them. It has one archive open, and in `asked` the job that lists that.
@@ -274,9 +280,10 @@ mod linux {
             asked
         }
 
-        /// Something was dispatched that the store could make nothing of.
-        fn mistakes(&self) -> usize {
-            self.store.with(|store| store.diagnostics().count())
+        /// Something was dispatched that the store could make nothing of. That an `update` took long is none: that is judged at the end of the case, by
+        /// more than one of them.
+        fn mistakes(&self) -> Vec<String> {
+            self.store.with(|store| store.diagnostics().filter(|said| !matches!(said, StoreDiagnostic::UpdateOverBudget { .. })).map(ToString::to_string).collect())
         }
 
         fn close(&self, document: DocumentId) {
@@ -295,7 +302,7 @@ mod linux {
         app.choose(0, "activate_next_tab");
         assert_eq!((app.beside(0), app.asked()), (known(first), vec![(first, BESIDE)]));
         app.close(first);
-        assert_eq!((app.beside(0), app.asked().contains(&(second, BESIDE)), app.mistakes()), (known(second), true, 0));
+        assert_eq!((app.beside(0), app.asked().contains(&(second, BESIDE)), app.mistakes()), (known(second), true, vec![]));
         ExitCode::SUCCESS
     }
 
@@ -341,7 +348,7 @@ mod linux {
         app.choose(0, "activate_next_tab");
         assert_eq!((app.app.facts()[0].shown.clone(), app.asked()), (known(second), vec![(first, BESIDE), (second, TO_READ)]));
         app.close(second);
-        assert_eq!((app.app.facts().len(), app.mistakes()), (0, 0));
+        assert_eq!((app.app.facts().len(), app.mistakes()), (0, vec![]));
         assert!(open[0].dialog.window_title(app.ui).is_err(), "it is about nothing any more");
         ExitCode::SUCCESS
     }
@@ -364,7 +371,7 @@ mod linux {
         app.choose(1, "merge_all_windows");
         assert_eq!(app.app.windows_and_tabs().len(), 1);
         assert_eq!(app.app.facts().iter().map(|open| (open.document, open.shown.clone())).collect::<Vec<_>>(), [(second, known(second))]);
-        assert!(app.asked().contains(&(second, TO_READ)) && app.mistakes() == 0 && third != second);
+        assert!(app.asked().contains(&(second, TO_READ)) && app.mistakes().is_empty() && third != second);
         ExitCode::SUCCESS
     }
 
@@ -374,12 +381,12 @@ mod linux {
         assert_eq!(app.asked(), [(only, BESIDE), (only, TO_READ)]);
         app.app.facts()[0].dialog.close(app.ui).unwrap();
         settle(app.ui);
-        assert_eq!((app.app.facts().len(), app.asked(), app.mistakes()), (0, vec![(only, BESIDE)], 0));
+        assert_eq!((app.app.facts().len(), app.asked(), app.mistakes()), (0, vec![(only, BESIDE)], vec![]));
         app.choose(0, "properties");
         assert_eq!(app.app.facts()[0].shown, known(only));
         // With both open, the window and the app go as always.
         app.close(only);
-        assert_eq!((app.app.facts().len(), app.app.windows_and_tabs().len(), app.mistakes()), (0, 0, 0));
+        assert_eq!((app.app.facts().len(), app.app.windows_and_tabs().len(), app.mistakes()), (0, 0, vec![]));
         ExitCode::SUCCESS
     }
 

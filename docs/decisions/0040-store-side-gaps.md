@@ -211,3 +211,9 @@ The message of the commit that built item 1 calls this record 0038, which was ta
 ### 2026-12-27: by M3.P, as built
 
 7. **Amendment 6 is built.** `run_scale_session` says so too.
+
+### 2027-01-01: after the third reading, on a test that failed now and then
+
+8. **Item 1.2 holds in the KDE realiser's tests of facts too. This fills a gap.** `tests/facts.rs` counted every diagnostic of the store, and its store has the app's budget of 2 ms, by the clock on the wall. So one `update` that the machine held up failed a test about something else. Made to fail on purpose: 24 of the test program at once on four cores, 200 runs, 31 failures at the five places that count, and each diagnostic that was printed was "`update` took … ms … it may take 2ms", with 3 to 100 ms for an `update` that takes microseconds.
+   The budget is kept and judged as item 1.2 has it: each case is a process that does the same each time, so one in which an `update` was over is run again, up to five times, and fails if the same *input* was over in each. Input and not place, since the store's diagnostic does not say the place; a case has few inputs. Every case is judged so, and not only the five that counted. Time that the machine gave to somebody else is not subtracted, and a wait is not believed at once (items 1.3 and 1.4): the running app's store has no clock for either.
+   200 runs at the same load afterwards: none failed by it. With 3 ms of sleep before each `Intent::FactsWatched` the cases that have one fail, after five sessions, and say which `update` it was.
