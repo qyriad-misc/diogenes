@@ -426,3 +426,23 @@ As of 2026-12-26, the same machine. The gate of a hundred documents failed besid
 passed (60 with an earlier form of the rule), and 8 of the session of a million entries; none had an `update` that was over because it waited. An application that sleeps for 3 ms is found at once, with 3.0 ms of waiting.
 
 The other failure under load was the test's. Its slow application worked *until* 6 ms had gone by, and in one run of 25 the machine had given it less than 2 of them.
+
+## What the store's thread still waits for
+
+As of 2027-01-02, Linux 6.18, glibc 2.39, 4 cores. "To falsify: the same failure with one thread", says "The thread that was to spare a wait", above. It came: the gate of a million entries, in the third session (20,000 folders, found in one list), 2.976 ms of publishing, of which the store's thread had waited 2.808 ms in one stop (`ci` 53224184793, first attempt, commit 9f122caa). The second attempt passed.
+
+*By experiment:* `strace -f -tt -T -e trace=futex,munmap,mmap,mprotect,madvise,brk` of one run of `archiver-core --test scale`, which passed. The store's thread is 20381, the one that frees is 20440, and `0x7fa814000030` is the lock of an arena that is not the store's:
+
+```
+20381 02:18:53.431980 futex(0x7fa834003c88, FUTEX_WAKE_PRIVATE, 1)         it hands a snapshot on
+20440 02:18:53.432025 <... futex resumed>)                                 the other begins to free it
+20381 02:18:53.433237 futex(0x7fa814000030, FUTEX_WAIT_PRIVATE, 2, NULL)   it wants the same arena
+20440 02:18:53.433881 futex(0x7fa814000030, FUTEX_WAKE_PRIVATE, 1) = 1
+20381 02:18:53.434156 <... futex resumed>) = 0 <0.000905>
+```
+
+That was in the third session too. Five more times in that run it found an arena's lock taken: once it stopped, for 0.14 ms, and four times the lock was free again before it had. `strace` makes every one of these longer, so 0.9 ms is no measurement of the app. Without it, 12 runs in which every stop was printed had none at all; 12 beside four busy loops on two of the processors had one, of no length.
+
+*What I take for the reason:* `Drop` of `SnapshotRows` and of `EntryTable` hands on the large columns, and whatever else belongs to the snapshot is given back by the store's own thread right after. It was made by a derivation worker too, so it goes back to the worker's arena, which the other thread is locking and unlocking for each column, and holds while it gives memory back to the system: 0.7 to 1.1 ms for 64 MB in this trace, and 2 to 5 on the hosted runner (above). Not shown: which piece it was, and that CI's wait was this one.
+
+*What could be tried:* to hand on the whole snapshot, its shell included, in one piece, so that the store's thread frees nothing that it did not make. *To falsify:* the trace above without a `FUTEX_WAIT_PRIVATE, 2` of the store's thread, in ten runs.
